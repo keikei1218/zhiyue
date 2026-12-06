@@ -1,0 +1,7 @@
+<view class="home">
+  <view class="welcome">欢迎使用智约</view>
+  <view class="desc">校园共享空间预约平台 · 学生端</view>
+  <view class="entry" bindtap="goBooking">场地预约（待接入）</view>
+  <view class="entry" bindtap="goMine">我的（待接入）</view>
+  <view class="mock-tip">Mock 演示：业务功能将在后续模块接入</view>
+</view>

@@ -1,0 +1,6 @@
+/* 智约学生端全局样式 */
+page {
+  background-color: #f5f7fa;
+  font-size: 28rpx;
+  color: #1f2d3d;
+}
