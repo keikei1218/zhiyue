@@ -33,6 +33,52 @@ class Code(IntEnum):
     UNKNOWN = 90000
 
 
+# 业务层错误码（3xxxx）：与 API 契约 12.2 节对齐。
+# 说明：字符串标识仅作为代码常量名与文档可读名，实际返回给前端的是整数 code。
+BUSINESS_CODES: dict[str, int] = {
+    # 预约相关
+    "TIME_GRANULARITY_INVALID": 30001,
+    "DURATION_TOO_SHORT": 30002,
+    "DURATION_EXCEEDED": 30003,
+    "SLOT_CONFLICT": 30004,
+    "WINDOW_EXCEEDED": 30005,
+    "TIME_IN_PAST": 30006,
+    "VENUE_UNAVAILABLE": 30007,
+    "CROSS_DAY_NOT_ALLOWED": 30008,
+    "TIME_INVALID": 30009,
+    "ACTIVE_BOOKING_LIMIT": 30010,
+    "STATE_INVALID": 30011,
+    # 认证相关
+    "AUTH_CREDENTIALS_INVALID": 30012,
+    # 签到相关
+    "QR_VENUE_MISMATCH": 30013,
+    "CHECKIN_TOO_EARLY": 30014,
+    "CHECKIN_TOO_LATE": 30015,
+}
+
+# 业务错误码常量（便于代码引用，数值与 BUSINESS_CODES 保持一致）。
+AUTH_CREDENTIALS_INVALID = BUSINESS_CODES["AUTH_CREDENTIALS_INVALID"]  # 30012
+
+# 业务错误码消息（与契约 12.2 表对齐）。
+BUSINESS_MESSAGES: dict[int, str] = {
+    30001: "时段不满足 30 分钟刻度",
+    30002: "时长不足 30 分钟",
+    30003: "时长超过 120 分钟",
+    30004: "时段冲突",
+    30005: "超出 72 小时提前预约窗口",
+    30006: "预约开始时间早于当前",
+    30007: "场地维护/停用",
+    30008: "跨天预约",
+    30009: "时间非法",
+    30010: "有效预约超上限",
+    30011: "预约状态不允许该操作",
+    30012: "账号或密码错误",
+    30013: "二维码场地与预约不匹配",
+    30014: "提前签到（早于开始前 10 分钟）",
+    30015: "超时签到（晚于开始后 20 分钟）",
+}
+
+
 CODE_MESSAGES: dict[int, str] = {
     Code.OK: "success",
     Code.BAD_REQUEST: "请求参数错误",
@@ -49,4 +95,4 @@ CODE_MESSAGES: dict[int, str] = {
 
 
 def message_of(code: int) -> str:
-    return CODE_MESSAGES.get(code, CODE_MESSAGES[Code.UNKNOWN])
+    return CODE_MESSAGES.get(code) or BUSINESS_MESSAGES.get(code, CODE_MESSAGES[Code.UNKNOWN])

@@ -11,14 +11,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.auth import router as auth_router
 from app.api.health import router as health_router
+from app.api.users import router as users_router
 from app.core.codes import Code
 from app.core.config import settings
 from app.core.logging_conf import setup_logging
-from app.core.responses import ApiError, api_error_handler, fail
+from app.core.responses import ApiError, api_error_handler, fail, ok
 
 setup_logging(settings.app_env.upper() if settings.app_env == "production" else "INFO")
 logger = logging.getLogger("app")
+
+# 生产环境安全校验：拒绝默认弱 JWT 密钥（开发环境不拦截）。
+settings.validate_jwt_secret()
 
 app = FastAPI(
     title=settings.app_name,
@@ -63,6 +68,8 @@ async def unhandled_error_handler(_request: Request, exc: Exception) -> JSONResp
 
 
 app.include_router(health_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(users_router, prefix="/api")
 
 
 @app.get("/")

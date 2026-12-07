@@ -15,6 +15,7 @@ venv/
 
 # 日志
 backend/logs/*.log
+backend/app/logs/
 
 # 前端
 node_modules/

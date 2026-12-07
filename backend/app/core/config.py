@@ -34,6 +34,22 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
 
+    def validate_jwt_secret(self) -> None:
+        """生产环境安全防线：拒绝使用默认弱密钥。
+
+        - 仅在生产环境（app_env == "production"）强制校验；
+        - 开发环境允许占位值，便于无配置启动联调。
+        若生产环境仍使用默认弱密钥（change_me 或长度 < 32 字节），
+        抛出 RuntimeError 阻止启动，避免弱默认值流入正式环境。
+        """
+        if self.app_env != "production":
+            return
+        if self.jwt_secret == "change_me" or len(self.jwt_secret.encode("utf-8")) < 32:
+            raise RuntimeError(
+                "生产环境必须通过环境变量 JWT_SECRET 配置强随机密钥（>= 32 字节），"
+                "禁止使用默认占位值 change_me。"
+            )
+
 
 @lru_cache
 def get_settings() -> Settings:
