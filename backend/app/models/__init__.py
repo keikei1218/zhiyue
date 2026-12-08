@@ -11,6 +11,7 @@ from app.models.college import College
 from app.models.user import User
 from app.models.user_role import UserRole
 from app.models.venue import Venue, VenueHours, VenueMaintenance
+from app.models.venue_special_rule import VenueSpecialRule
 from app.models.booking import Booking, BookingCheckin
 from app.models.credit import CreditAccount, CreditRecord
 from app.models.no_show import NoShowSettlement
@@ -25,6 +26,7 @@ __all__ = [
     "Venue",
     "VenueHours",
     "VenueMaintenance",
+    "VenueSpecialRule",
     "Booking",
     "BookingCheckin",
     "CreditAccount",

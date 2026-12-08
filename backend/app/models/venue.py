@@ -39,6 +39,9 @@ class Venue(Base):
     maintenances: Mapped[list["VenueMaintenance"]] = relationship(
         back_populates="venue", cascade="all, delete-orphan"
     )
+    special_rules: Mapped[list["VenueSpecialRule"]] = relationship(
+        back_populates="venue", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<Venue id={self.id} name={self.name} status={self.status}>"

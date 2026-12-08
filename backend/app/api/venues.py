@@ -31,6 +31,7 @@ from app.core.responses import ApiError, ok
 from app.models.audit_log import AuditLog
 from app.models.booking import Booking
 from app.models.venue import Venue, VenueHours, VenueMaintenance
+from app.models.venue_special_rule import VenueSpecialRule
 from app.models.user import User
 from app.schemas.venue import (
     AffectedBookingBrief,
@@ -50,6 +51,11 @@ from app.schemas.venue import (
     VenueStatusRequest,
     VenueUpdateRequest,
 )
+from app.schemas.venue_special_rule import (
+    SpecialRuleItem,
+    SpecialRulesReplaceRequest,
+    SpecialRulesResponse,
+)
 
 # 审计操作类型常量。
 _ACTION_VENUE_CREATE = "venue_create"
@@ -57,6 +63,7 @@ _ACTION_VENUE_UPDATE = "venue_update"
 _ACTION_VENUE_STATUS = "venue_status_change"
 _ACTION_VENUE_HOURS_UPDATE = "venue_hours_update"
 _ACTION_VENUE_MAINTENANCE_CREATE = "venue_maintenance_create"
+_ACTION_VENUE_SPECIAL_RULES_UPDATE = "venue_special_rules_update"
 
 # 维护窗口"受影响预约"仅统计这些仍可能受影响的活跃状态：
 # 已完成/已取消/爽约/已拒绝的预约不再受未来维护窗口影响。
@@ -548,5 +555,113 @@ def create_venue_maintenance(
         maintenance=_maintenance_to_item(maintenance),
         affected_count=len(affected),
         affected_bookings=affected,
+    )
+    return ok(data.model_dump())
+
+
+# ============================ 特殊预约条件（S3-5） ============================
+
+
+def _check_special_rules_scope(user: User, venue: Venue) -> None:
+    """特殊预约条件配置权限：仅 COLLEGE_ADMIN，且须为所属学院场地。
+
+    需求说明书 §4.1.2 明确由学院管理员在场地配置中设定判定条件，
+    场地管理员与学生均不得修改（后端强制，不信任前端隐藏按钮）。
+    越权/非本学院统一 403，不泄露资源存在性差异。
+    """
+    roles = scopes.get_user_roles(user)
+    if scopes.ROLE_COLLEGE_ADMIN not in roles:
+        raise ApiError(Code.FORBIDDEN, "仅学院管理员可配置特殊预约条件", http_status=403)
+    if venue.college_id != user.college_id:
+        raise ApiError(Code.FORBIDDEN, "无权限访问该资源", http_status=403)
+
+
+def _rule_to_item(rule: VenueSpecialRule) -> SpecialRuleItem:
+    """ORM -> 响应项（config 为 JSON，原样返回）。"""
+    return SpecialRuleItem(
+        rule_type=rule.rule_type,
+        is_enabled=rule.is_enabled,
+        config=rule.config or {},
+    )
+
+
+def _rules_summary(rules: list[SpecialRuleItem]) -> list[dict]:
+    """规则摘要（用于审计 detail，结构化）。"""
+    return [r.model_dump() for r in rules]
+
+
+@admin_router.get("/venues/{venue_id}/special-rules")
+def get_venue_special_rules(
+    venue_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """查询场地特殊预约条件：仅 COLLEGE_ADMIN（本学院）。"""
+    _require_db()
+    venue = db.get(Venue, venue_id)
+    if venue is None:
+        raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
+    _check_special_rules_scope(user, venue)
+
+    rules = sorted(venue.special_rules, key=lambda r: r.rule_type)
+    data = SpecialRulesResponse(
+        venue_id=venue.id,
+        rules=[_rule_to_item(r) for r in rules],
+    )
+    return ok(data.model_dump())
+
+
+@admin_router.put("/venues/{venue_id}/special-rules")
+def replace_venue_special_rules(
+    venue_id: int,
+    body: SpecialRulesReplaceRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """整体替换场地特殊预约条件：仅 COLLEGE_ADMIN（本学院）。
+
+    空数组清空全部规则；同一事务删除旧记录 + 写入新记录 + 审计，失败回滚。
+    """
+    _require_db()
+    venue = db.get(Venue, venue_id)
+    if venue is None:
+        raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
+    _check_special_rules_scope(user, venue)
+
+    before = [_rule_to_item(r) for r in sorted(venue.special_rules, key=lambda r: r.rule_type)]
+    before_summary = _rules_summary(before)
+
+    # 删除旧规则，再写入新规则（同一事务）。
+    for old in list(venue.special_rules):
+        db.delete(old)
+    for item in body.rules:
+        db.add(
+            VenueSpecialRule(
+                venue_id=venue_id,
+                rule_type=item.rule_type,
+                is_enabled=item.is_enabled,
+                config=item.config,
+            )
+        )
+    db.flush()
+
+    _write_audit(
+        db,
+        operator_id=user.id,
+        action=_ACTION_VENUE_SPECIAL_RULES_UPDATE,
+        target_id=venue.id,
+        detail={
+            "before": before_summary,
+            "after": _rules_summary(body.rules),
+        },
+    )
+
+    db.commit()
+    db.refresh(venue)
+
+    after = sorted(venue.special_rules, key=lambda r: r.rule_type)
+    data = SpecialRulesResponse(
+        venue_id=venue.id,
+        rules=[_rule_to_item(r) for r in after],
     )
     return ok(data.model_dump())
