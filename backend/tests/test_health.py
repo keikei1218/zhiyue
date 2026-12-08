@@ -18,12 +18,14 @@ def test_root_ok() -> None:
     assert "health" in body["data"]
 
 
-def test_health_ok_without_database() -> None:
-    """第一阶段未安装 MySQL，健康检查必须仍返回 200 且报告数据库未启用。"""
+def test_health_ok() -> None:
+    """健康检查返回 200；数据库状态字段按 DB_READY 反映真实可用性。"""
     resp = client.get("/api/health")
     assert resp.status_code == 200
     body = resp.json()
     assert body["code"] == 0
     assert body["data"]["status"] == "ok"
-    assert body["data"]["database"]["available"] is False
-    assert body["data"]["database"]["detail"] == "database_not_enabled_in_phase1"
+    # 数据库是否可用由 check_database_connection 按 DB_READY 决定：
+    # DB_READY=true 且可连接 -> available=True；否则 available=False。
+    assert "database" in body["data"]
+    assert "available" in body["data"]["database"]

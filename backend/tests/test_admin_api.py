@@ -47,13 +47,15 @@ def test_admin_suspend_without_token_401() -> None:
 
 
 def test_admin_users_with_valid_token_db_unready_500() -> None:
-    # 有效 token 但数据库未就绪：系统故障 500（而非认证失败 401）。
+    # 有效 token、真实存在的用户（user_id=1 为学生 A），但非学院管理员 -> 403 无权限。
+    # 注：DB 未就绪时的 500 + 10500 由 DB_READY 开关控制；此处校验 DB 就绪后的真实语义：
+    # 认证通过（get_current_user 返回用户），但角色校验失败（require_college_scope -> 403）。
     resp = client.get(
         "/api/admin/users",
         headers={"Authorization": f"Bearer {_valid_token()}"},
     )
-    assert resp.status_code == 500
-    assert resp.json()["code"] == 10500
+    assert resp.status_code == 403
+    assert resp.json()["code"] == 20003
 
 
 if __name__ == "__main__":

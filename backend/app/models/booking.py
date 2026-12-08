@@ -65,7 +65,10 @@ class Booking(Base):
     )
 
     venue: Mapped["Venue"] = relationship()
-    user: Mapped["User"] = relationship()
+    # Booking -> User 存在两条外键路径（user_id 与 approved_by），
+    # 必须显式指定 foreign_keys，否则 SQLAlchemy 无法判定关联（映射器配置失败）。
+    user: Mapped["User"] = relationship(foreign_keys="Booking.user_id")
+    approver: Mapped["User | None"] = relationship(foreign_keys="Booking.approved_by")
     checkin: Mapped["BookingCheckin | None"] = relationship(
         back_populates="booking", uselist=False, cascade="all, delete-orphan"
     )

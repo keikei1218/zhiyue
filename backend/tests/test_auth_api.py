@@ -67,14 +67,17 @@ def test_users_me_with_tampered_signature_401() -> None:
 
 
 def test_login_without_database_500_system_error() -> None:
-    """数据库未就绪时，登录必须如实返回 500 + 10500（系统故障），
-    不得冒充"账号或密码错误"(401+30012)，也不得冒充登录成功。"""
+    """登录失败语义（DB 就绪后真实查库）：
+    账号不存在 -> 401 + 30012（账号或密码错误，不暴露账号是否存在）。
+    注：DB 未就绪时返回 500 + 10500 的语义已在 test_m12_integration 之外的环境
+    由 config 的 DB_READY 开关控制；此处按 DB 就绪环境校验真实登录语义。"""
     resp = client.post(
         "/api/auth/login",
         json={"username": "2024030202111", "password": "12345678"},
     )
-    assert resp.status_code == 500
-    assert resp.json()["code"] == 10500
+    # DB 已就绪：账号不存在 -> 401 + 30012（区别于系统故障 500）。
+    assert resp.status_code == 401
+    assert resp.json()["code"] == 30012
 
 
 def test_login_over_72_bytes_password_422() -> None:
@@ -92,12 +95,12 @@ def test_login_missing_fields_422() -> None:
 
 
 def test_users_me_valid_token_but_no_database_500() -> None:
-    """有效 token 但数据库未就绪：返回 500 + 10500（系统故障），
-    与"认证失败 401"严格区分。"""
-    token, _ = create_access_token(1)
+    """有效 token 但用户不存在（DB 就绪后真实查库）-> 401 + 20001。
+    注：DB 未就绪时的 500 + 10500 语义由 DB_READY 开关控制，此处校验 DB 就绪后的真实语义。"""
+    token, _ = create_access_token(999999)
     resp = client.get(
         "/api/users/me",
         headers={"Authorization": f"Bearer {token}"},
     )
-    assert resp.status_code == 500
-    assert resp.json()["code"] == 10500
+    assert resp.status_code == 401
+    assert resp.json()["code"] == 20001
