@@ -1,7 +1,7 @@
 """场地模型：场地、开放时间、维护时段。"""
 from datetime import datetime, time
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Time, func
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, Time, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -22,6 +22,9 @@ class Venue(Base):
     college_id: Mapped[int | None] = mapped_column(
         ForeignKey("colleges.id", ondelete="SET NULL"), nullable=True, index=True, comment="所属学院"
     )
+    # 容量：可空，空=未配置（非无限容量）；非空时须大于 0（应用层校验）。
+    capacity: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="容量（可空，空=未配置）")
+    description: Mapped[str | None] = mapped_column(Text, nullable=True, comment="场地描述")
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now(), comment="创建时间"
     )
@@ -29,6 +32,7 @@ class Venue(Base):
         DateTime, nullable=False, server_default=func.now(), onupdate=func.now(), comment="更新时间"
     )
 
+    college: Mapped["College | None"] = relationship(back_populates="venues")
     hours: Mapped[list["VenueHours"]] = relationship(
         back_populates="venue", cascade="all, delete-orphan"
     )

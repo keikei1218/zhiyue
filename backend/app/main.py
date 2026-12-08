@@ -6,6 +6,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -15,6 +16,8 @@ from app.api.admin_users import router as admin_users_router
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.users import router as users_router
+from app.api.venues import admin_router as venues_admin_router
+from app.api.venues import router as venues_router
 from app.core.codes import Code
 from app.core.config import settings
 from app.core.logging_conf import setup_logging
@@ -49,7 +52,7 @@ app.add_exception_handler(ApiError, api_error_handler)
 async def validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
         status_code=422,
-        content=fail(Code.VALIDATION_ERROR, "参数校验失败", {"errors": exc.errors()}),
+        content=fail(Code.VALIDATION_ERROR, "参数校验失败", {"errors": jsonable_encoder(exc.errors())}),
     )
 
 
@@ -71,7 +74,9 @@ async def unhandled_error_handler(_request: Request, exc: Exception) -> JSONResp
 app.include_router(health_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(users_router, prefix="/api")
+app.include_router(venues_router, prefix="/api")
 app.include_router(admin_users_router, prefix="/api")
+app.include_router(venues_admin_router, prefix="/api")
 
 
 @app.get("/")

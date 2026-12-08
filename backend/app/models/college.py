@@ -20,6 +20,7 @@ class College(Base):
     )
 
     users: Mapped[list["User"]] = relationship(back_populates="college")
+    venues: Mapped[list["Venue"]] = relationship(back_populates="college")
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<College id={self.id} name={self.name}>"
