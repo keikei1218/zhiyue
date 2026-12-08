@@ -1,0 +1,20 @@
+{
+  "description": "智约校园共享空间预约平台 - 学生端（微信原生小程序）",
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.5.0",
+  "appid": "touristappid",
+  "projectname": "zhiyue-mini-program",
+  "condition": {}
+}
