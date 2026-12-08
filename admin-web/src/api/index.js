@@ -61,3 +61,15 @@ export function listVenueMaintenance(id) {
 export function createVenueMaintenance(id, data) {
   return request.post(`/api/admin/venues/${id}/maintenance`, data)
 }
+
+// ============ 特殊预约条件（S3-5） ============
+
+// 查询场地特殊预约条件
+export function getVenueSpecialRules(id) {
+  return request.get(`/api/admin/venues/${id}/special-rules`)
+}
+
+// 整体替换场地特殊预约条件
+export function replaceVenueSpecialRules(id, rules) {
+  return request.put(`/api/admin/venues/${id}/special-rules`, { rules })
+}

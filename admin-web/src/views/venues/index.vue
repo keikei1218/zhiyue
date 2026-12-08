@@ -59,12 +59,15 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="360" fixed="right">
+      <el-table-column label="操作" width="420" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           <el-button v-if="canEdit" link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button v-if="canEdit" link type="warning" @click="openHours(row)">开放时间</el-button>
           <el-button v-if="canEdit" link type="warning" @click="openMaintenance(row)">维护窗口</el-button>
+          <el-button v-if="canConfigSpecialRules" link type="info" @click="openSpecialRules(row)">
+            特殊条件
+          </el-button>
           <el-button
             v-if="canChangeStatus"
             link
@@ -313,6 +316,99 @@
       </template>
     </el-dialog>
 
+    <!-- 特殊预约条件配置对话框 -->
+    <el-dialog
+      v-model="specialRulesVisible"
+      :title="`特殊预约条件 - ${specialRulesVenueName}`"
+      width="680px"
+      @closed="resetSpecialRules"
+    >
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="任意一项条件命中，预约即进入待审批；由学院管理员配置。"
+        style="margin-bottom: 16px"
+      />
+
+      <div v-loading="specialRulesLoading">
+        <!-- 规则一：人数阈值 -->
+        <el-card shadow="never" class="special-rule-card">
+          <div class="special-rule-head">
+            <el-switch v-model="participantsEnabled" :disabled="specialRulesSaving" />
+            <span class="special-rule-title">预约人数达到阈值</span>
+          </div>
+          <div v-if="participantsEnabled" class="special-rule-body">
+            <div class="special-rule-field">
+              <span class="special-rule-label">人数阈值</span>
+              <el-input-number
+                v-model="participantsThreshold"
+                :min="1"
+                :max="99999"
+                controls-position="right"
+                :disabled="specialRulesSaving"
+                placeholder="如 30"
+                style="width: 200px"
+              />
+              <span class="special-rule-hint">预约人数 ≥ 阈值时命中</span>
+            </div>
+          </div>
+        </el-card>
+
+        <!-- 规则二：活动类型 -->
+        <el-card shadow="never" class="special-rule-card">
+          <div class="special-rule-head">
+            <el-switch v-model="activityEnabled" :disabled="specialRulesSaving" />
+            <span class="special-rule-title">特定活动用途需审批</span>
+          </div>
+          <div v-if="activityEnabled" class="special-rule-body">
+            <el-checkbox-group v-model="activityTypes" :disabled="specialRulesSaving">
+              <el-checkbox v-for="a in ACTIVITY_OPTIONS" :key="a.value" :label="a.value">
+                {{ a.label }}
+              </el-checkbox>
+            </el-checkbox-group>
+          </div>
+        </el-card>
+
+        <!-- 规则三：校外人员 -->
+        <el-card shadow="never" class="special-rule-card">
+          <div class="special-rule-head">
+            <el-switch v-model="externalEnabled" :disabled="specialRulesSaving" />
+            <span class="special-rule-title">涉及校外人员需审批</span>
+          </div>
+          <div v-if="externalEnabled" class="special-rule-body">
+            <span class="special-rule-hint">预约含校外人员（has_external_participants=true）时命中</span>
+          </div>
+        </el-card>
+
+        <!-- 规则四：特殊设备/布置 -->
+        <el-card shadow="never" class="special-rule-card">
+          <div class="special-rule-head">
+            <el-switch v-model="equipmentEnabled" :disabled="specialRulesSaving" />
+            <span class="special-rule-title">特殊设备或场地布置需审批</span>
+          </div>
+          <div v-if="equipmentEnabled" class="special-rule-body">
+            <el-checkbox-group v-model="equipmentTypes" :disabled="specialRulesSaving">
+              <el-checkbox v-for="e in EQUIPMENT_OPTIONS" :key="e.value" :label="e.value">
+                {{ e.label }}
+              </el-checkbox>
+            </el-checkbox-group>
+          </div>
+        </el-card>
+
+        <el-empty
+          v-if="!hasAnySpecialRule"
+          description="尚未配置特殊预约条件"
+          :image-size="60"
+        />
+      </div>
+
+      <template #footer>
+        <el-button @click="specialRulesVisible = false" :disabled="specialRulesSaving">取消</el-button>
+        <el-button type="primary" :loading="specialRulesSaving" @click="saveSpecialRules">保存</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 新增/编辑对话框 -->
     <el-dialog
       v-model="formVisible"
@@ -367,6 +463,8 @@ import {
   replaceVenueHours,
   listVenueMaintenance,
   createVenueMaintenance,
+  getVenueSpecialRules,
+  replaceVenueSpecialRules,
 } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { ROLE_COLLEGE_ADMIN, ROLE_VENUE_ADMIN } from '@/config/roles'
@@ -381,6 +479,8 @@ const canCreate = computed(() => role.value === ROLE_COLLEGE_ADMIN)
 const canEdit = computed(() => [ROLE_COLLEGE_ADMIN, ROLE_VENUE_ADMIN].includes(role.value))
 // 启停用：仅学院管理员。
 const canChangeStatus = computed(() => role.value === ROLE_COLLEGE_ADMIN)
+// 特殊预约条件配置：仅学院管理员。
+const canConfigSpecialRules = computed(() => role.value === ROLE_COLLEGE_ADMIN)
 
 // 列表状态
 const loading = ref(false)
@@ -755,6 +855,159 @@ async function submitMaintenance() {
   }
 }
 
+// ============ 特殊预约条件（S3-5） ============
+
+// 第一版固定枚举（与后端 core/special_rules.py 保持一致）。
+const ACTIVITY_OPTIONS = [
+  { value: 'ACADEMIC_LECTURE', label: '学术讲座' },
+  { value: 'COMPETITION', label: '竞赛活动' },
+  { value: 'COLLEGE_OFFICIAL_EVENT', label: '学院正式活动' },
+  { value: 'CLUB_LARGE_EVENT', label: '社团大型活动' },
+]
+const EQUIPMENT_OPTIONS = [
+  { value: 'PROFESSIONAL_AUDIO', label: '专业音响' },
+  { value: 'MULTIPLE_WIRELESS_MICROPHONES', label: '多套无线麦克风' },
+  { value: 'SPECIAL_SEATING_LAYOUT', label: '特殊桌椅布置' },
+  { value: 'EXTRA_EQUIPMENT', label: '额外设备借用' },
+]
+
+const RULE_PARTICIPANTS = 'PARTICIPANTS_THRESHOLD'
+const RULE_ACTIVITY = 'ACTIVITY_TYPE'
+const RULE_EXTERNAL = 'EXTERNAL_PARTICIPANTS'
+const RULE_EQUIPMENT = 'SPECIAL_EQUIPMENT'
+
+const specialRulesVisible = ref(false)
+const specialRulesLoading = ref(false)
+const specialRulesSaving = ref(false)
+const specialRulesVenueId = ref(null)
+const specialRulesVenueName = ref('')
+
+// 各规则的开关与配置。
+const participantsEnabled = ref(false)
+const participantsThreshold = ref(30)
+const activityEnabled = ref(false)
+const activityTypes = ref([])
+const externalEnabled = ref(false)
+const equipmentEnabled = ref(false)
+const equipmentTypes = ref([])
+
+const hasAnySpecialRule = computed(() => {
+  return participantsEnabled.value || activityEnabled.value || externalEnabled.value || equipmentEnabled.value
+})
+
+// 从后端 rules 列表填充本地表单状态。
+function applySpecialRules(rules) {
+  participantsEnabled.value = false
+  participantsThreshold.value = 30
+  activityEnabled.value = false
+  activityTypes.value = []
+  externalEnabled.value = false
+  equipmentEnabled.value = false
+  equipmentTypes.value = []
+
+  for (const r of rules || []) {
+    if (!r.is_enabled) continue
+    if (r.rule_type === RULE_PARTICIPANTS) {
+      participantsEnabled.value = true
+      participantsThreshold.value = r.config?.min_participants ?? 30
+    } else if (r.rule_type === RULE_ACTIVITY) {
+      activityEnabled.value = true
+      activityTypes.value = r.config?.activity_types || []
+    } else if (r.rule_type === RULE_EXTERNAL) {
+      externalEnabled.value = true
+    } else if (r.rule_type === RULE_EQUIPMENT) {
+      equipmentEnabled.value = true
+      equipmentTypes.value = r.config?.equipment_types || []
+    }
+  }
+}
+
+async function openSpecialRules(row) {
+  specialRulesVenueId.value = row.id
+  specialRulesVenueName.value = row.name
+  resetSpecialRules()
+  specialRulesVisible.value = true
+  specialRulesLoading.value = true
+  try {
+    const data = await getVenueSpecialRules(row.id)
+    applySpecialRules(data.rules || [])
+  } catch (err) {
+    ElMessage.error(err.message || '加载特殊预约条件失败')
+  } finally {
+    specialRulesLoading.value = false
+  }
+}
+
+function resetSpecialRules() {
+  specialRulesVenueId.value = null
+  specialRulesVenueName.value = ''
+  participantsEnabled.value = false
+  participantsThreshold.value = 30
+  activityEnabled.value = false
+  activityTypes.value = []
+  externalEnabled.value = false
+  equipmentEnabled.value = false
+  equipmentTypes.value = []
+}
+
+// 组装提交的 rules 数组（整体替换）。
+function buildSpecialRulesPayload() {
+  const rules = []
+  if (participantsEnabled.value) {
+    if (!participantsThreshold.value || participantsThreshold.value <= 0) {
+      ElMessage.warning('请填写大于 0 的人数阈值')
+      return null
+    }
+    rules.push({
+      rule_type: RULE_PARTICIPANTS,
+      is_enabled: true,
+      config: { min_participants: participantsThreshold.value },
+    })
+  }
+  if (activityEnabled.value) {
+    if (activityTypes.value.length === 0) {
+      ElMessage.warning('启用活动类型规则时，请至少选择一种活动类型')
+      return null
+    }
+    rules.push({
+      rule_type: RULE_ACTIVITY,
+      is_enabled: true,
+      config: { activity_types: activityTypes.value },
+    })
+  }
+  if (externalEnabled.value) {
+    rules.push({ rule_type: RULE_EXTERNAL, is_enabled: true, config: {} })
+  }
+  if (equipmentEnabled.value) {
+    if (equipmentTypes.value.length === 0) {
+      ElMessage.warning('启用设备规则时，请至少选择一种设备或布置')
+      return null
+    }
+    rules.push({
+      rule_type: RULE_EQUIPMENT,
+      is_enabled: true,
+      config: { equipment_types: equipmentTypes.value },
+    })
+  }
+  return rules
+}
+
+async function saveSpecialRules() {
+  if (!specialRulesVenueId.value) return
+  const rules = buildSpecialRulesPayload()
+  if (rules === null) return
+  specialRulesSaving.value = true
+  try {
+    await replaceVenueSpecialRules(specialRulesVenueId.value, rules)
+    ElMessage.success('特殊预约条件保存成功')
+    specialRulesVisible.value = false
+  } catch (err) {
+    ElMessage.error(err.message || '保存特殊预约条件失败')
+  } finally {
+    specialRulesSaving.value = false
+  }
+}
+
 onMounted(loadData)
 </script>
 
@@ -815,5 +1068,32 @@ onMounted(loadData)
 }
 .maintenance-result {
   margin-top: 8px;
+}
+.special-rule-card {
+  margin-bottom: 12px;
+}
+.special-rule-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.special-rule-title {
+  font-weight: 500;
+}
+.special-rule-body {
+  margin-top: 12px;
+  padding-left: 4px;
+}
+.special-rule-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.special-rule-label {
+  color: var(--el-text-color-regular);
+}
+.special-rule-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 </style>
