@@ -15,3 +15,49 @@ export function getCurrentUser() {
 export function getHealth() {
   return request.get('/api/health')
 }
+
+// ============ 场地管理（S3-2） ============
+
+// 管理端场地列表（分页 + 关键词 + 状态筛选）
+export function listVenues(params) {
+  return request.get('/api/admin/venues', { params })
+}
+
+// 新增场地
+export function createVenue(data) {
+  return request.post('/api/admin/venues', data)
+}
+
+// 编辑场地
+export function updateVenue(id, data) {
+  return request.put(`/api/admin/venues/${id}`, data)
+}
+
+// 启用/停用场地
+export function changeVenueStatus(id, status) {
+  return request.patch(`/api/admin/venues/${id}/status`, { status })
+}
+
+// ============ 开放时间管理（S3-3） ============
+
+// 查询场地开放时间
+export function getVenueHours(id) {
+  return request.get(`/api/admin/venues/${id}/hours`)
+}
+
+// 整体替换场地开放时间
+export function replaceVenueHours(id, hours) {
+  return request.put(`/api/admin/venues/${id}/hours`, { hours })
+}
+
+// ============ 维护窗口管理（S3-4） ============
+
+// 查询场地维护窗口记录
+export function listVenueMaintenance(id) {
+  return request.get(`/api/admin/venues/${id}/maintenance`)
+}
+
+// 创建维护窗口（返回维护窗口 + affected_bookings）
+export function createVenueMaintenance(id, data) {
+  return request.post(`/api/admin/venues/${id}/maintenance`, data)
+}
