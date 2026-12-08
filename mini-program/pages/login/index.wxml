@@ -6,5 +6,4 @@
     <input class="input" placeholder="请输入密码" password value="{{password}}" bindinput="onPasswordInput" />
     <button class="btn" loading="{{loading}}" bindtap="onSubmit">登录</button>
   </view>
-  <view class="mock-tip">Mock 演示：登录逻辑将在身份权限模块接入</view>
 </view>

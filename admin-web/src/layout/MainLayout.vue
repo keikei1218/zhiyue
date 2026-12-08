@@ -3,18 +3,17 @@
     <el-aside width="220px" class="aside">
       <div class="logo">智约 · 管理后台</div>
       <el-menu :default-active="$route.path" router background-color="#1f2d3d" text-color="#c0ccda" active-text-color="#409eff">
-        <el-menu-item index="/home">
-          <el-icon><HomeFilled /></el-icon>
-          <span>首页</span>
+        <el-menu-item v-for="item in visibleMenus" :key="item.path" :index="item.path">
+          <el-icon><component :is="item.icon" /></el-icon>
+          <span>{{ item.title }}</span>
         </el-menu-item>
-        <!-- 后续业务菜单（场地/预约/用户/签到/信用/统计）在对应模块接入时加入 -->
       </el-menu>
     </el-aside>
     <el-container>
       <el-header class="header">
         <div class="header-title">智约校园共享空间预约平台</div>
         <div class="header-right">
-          <span class="username">管理员（Mock）</span>
+          <span class="username">{{ displayName || '未登录' }}</span>
           <el-button link type="primary" @click="onLogout">退出</el-button>
         </div>
       </el-header>
@@ -26,13 +25,22 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { HomeFilled } from '@element-plus/icons-vue'
+import { useUserStore } from '@/stores/user'
+import { filterMenuByRole } from '@/config/roles'
 
 const router = useRouter()
+const userStore = useUserStore()
+
+const displayName = computed(() => userStore.displayName)
+
+// 根据当前主角色过滤可见菜单（仅界面展示，真实授权由后端判定）。
+const visibleMenus = computed(() => filterMenuByRole(userStore.role))
 
 function onLogout() {
-  // Mock：退出仅跳转登录页，M1 阶段接入真实清除登录态
+  // 清除本地登录态并跳转登录页
+  userStore.logout()
   router.push('/login')
 }
 </script>

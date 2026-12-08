@@ -1,4 +1,6 @@
-// 智约学生端登录页（第一阶段布局演示，暂不接入真实认证）
+// 智约学生端登录页（M1-4：接入真实登录态）
+const { login } = require('../../api/index')
+
 Page({
   data: {
     username: '',
@@ -17,12 +19,22 @@ Page({
       wx.showToast({ title: '请输入账号和密码', icon: 'none' })
       return
     }
-    // Mock：仅跳转首页演示，真实登录在身份权限模块接入
     this.setData({ loading: true })
-    setTimeout(() => {
-      this.setData({ loading: false })
-      wx.showToast({ title: '登录成功（Mock）', icon: 'success' })
-      wx.reLaunch({ url: '/pages/index/index' })
-    }, 400)
+    // 对接真实登录接口；后端统一返回 {token, expires_in, user}。
+    login({ username, password })
+      .then((data) => {
+        // 登录态持久化：token + 用户信息写入 storage（登录态恢复用）。
+        wx.setStorageSync('zhiyue_token', data.token)
+        wx.setStorageSync('zhiyue_user', data.user || null)
+        wx.showToast({ title: '登录成功', icon: 'success' })
+        wx.reLaunch({ url: '/pages/index/index' })
+      })
+      .catch((err) => {
+        // 错误码语义由后端决定，前端不自行判断角色/权限。
+        wx.showToast({ title: err.message || '登录失败', icon: 'none' })
+      })
+      .finally(() => {
+        this.setData({ loading: false })
+      })
   },
 })

@@ -754,6 +754,149 @@ POST /api/admin/appeals/{appeal_id}/review
 | 编辑场地 | `PUT /api/admin/venues/{id}` | 编辑场地信息 | COLLEGE_ADMIN / VENUE_ADMIN（本场地） |
 | 停用/启用场地 | `PATCH /api/admin/venues/{id}/status` | 切换场地状态 | COLLEGE_ADMIN |
 | 设置维护窗口 | `POST /api/admin/venues/{id}/maintenance` | 设置维护时段 | VENUE_ADMIN（本场地）/ COLLEGE_ADMIN |
+| 查询维护窗口 | `GET /api/admin/venues/{id}/maintenance` | 查询场地维护窗口记录（S3-4 补充） | VENUE_ADMIN（本场地）/ COLLEGE_ADMIN |
+| 查询开放时间 | `GET /api/admin/venues/{id}/hours` | 查询场地周期开放时间（S3-3 补充） | VENUE_ADMIN（本场地）/ COLLEGE_ADMIN |
+| 替换开放时间 | `PUT /api/admin/venues/{id}/hours` | 整体替换场地周期开放时间（S3-3 补充） | VENUE_ADMIN（本场地）/ COLLEGE_ADMIN |
+| 查询特殊预约条件 | `GET /api/admin/venues/{id}/special-rules` | 查询场地特殊预约条件（S3-5 补充） | COLLEGE_ADMIN |
+| 替换特殊预约条件 | `PUT /api/admin/venues/{id}/special-rules` | 整体替换场地特殊预约条件（S3-5 补充） | COLLEGE_ADMIN |
+
+#### 9.1.1 周期开放时间（S3-3 补充）
+
+开放时间按星期配置，字段为 `weekday`（`0`=周一 … `6`=周日，`null`=每天通用）、`open_time`/`close_time`（`HH:MM`，24 小时制）。
+
+**查询开放时间** `GET /api/admin/venues/{id}/hours` 响应：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "venue_id": 1,
+    "hours": [
+      {"weekday": 0, "open_time": "08:00", "close_time": "12:00"},
+      {"weekday": 0, "open_time": "14:00", "close_time": "22:00"},
+      {"weekday": 1, "open_time": "08:00", "close_time": "22:00"}
+    ]
+  }
+}
+```
+
+**整体替换开放时间** `PUT /api/admin/venues/{id}/hours` 请求与响应（`hours` 为空数组表示清空）：
+
+```json
+{
+  "hours": [
+    {"weekday": 0, "open_time": "08:00", "close_time": "12:00"},
+    {"weekday": 0, "open_time": "14:00", "close_time": "22:00"}
+  ]
+}
+```
+
+规则（S3-1 已确认）：
+- 同一星期允许多个开放区间，区间不得重叠，允许首尾紧邻；完全重复的时段拒绝。
+- `open_time` 必须早于 `close_time`，本阶段不支持跨午夜时段。
+- `weekday=null`（每天通用）与具体星期配置不能混用。
+- 采用整体替换，同一事务内删除旧记录、写入新记录，任一失败整体回滚。
+- 公开接口 `GET /api/venues`、`GET /api/venues/{id}` 增加 `weekly_hours` 数组字段，供阶段四空档查询读取真实开放时段。
+
+#### 9.1.2 维护窗口（S3-4 补充）
+
+维护窗口字段：`venue_id`、`start_at`、`end_at`、`reason`（可选，≤255）。时间格式 ISO 8601（Asia/Shanghai），`start_at` 必须早于 `end_at`。
+
+**创建维护窗口** `POST /api/admin/venues/{id}/maintenance` 请求：
+
+```json
+{
+  "start_at": "2026-12-09T14:00:00+08:00",
+  "end_at": "2026-12-09T16:00:00+08:00",
+  "reason": "设备检修"
+}
+```
+
+响应（方案 B：正常保存维护窗口，并返回受影响的活跃预约；不自动取消/迁移/修改预约、不扣分）：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "maintenance": {
+      "id": 1,
+      "venue_id": 1,
+      "start_at": "2026-12-09T14:00:00+08:00",
+      "end_at": "2026-12-09T16:00:00+08:00",
+      "reason": "设备检修"
+    },
+    "affected_count": 2,
+    "affected_bookings": [
+      {
+        "booking_id": 1001,
+        "booking_no": "B202612090001",
+        "user_name": "张三",
+        "start_at": "2026-12-09T14:30:00+08:00",
+        "end_at": "2026-12-09T15:30:00+08:00",
+        "status": "PENDING_CHECKIN"
+      }
+    ]
+  }
+}
+```
+
+冲突判断规则（S3-1 已确认）：
+- 时间区间重叠判断：`booking.start_at < 维护 end_at AND booking.end_at > 维护 start_at`（半开区间，首尾紧邻不算重叠）。
+- 仅统计仍可能受影响的活跃预约状态：`PENDING_APPROVAL`、`PENDING_CHECKIN`、`CHECKED_IN`；已完成/已取消/爽约/已拒绝的预约不受未来维护窗口影响。
+- 维护窗口创建不自动取消、迁移、删除预约，不自动扣除信用分，交由管理员按后续规则处理。
+
+#### 9.1.3 特殊预约条件（S3-5 补充）
+
+特殊预约条件按场地独立配置，由**学院管理员**设置和修改（场地管理员、学生不可操作）。四种规则类型（`rule_type`）：
+
+| rule_type | 说明 | config 结构 |
+|---|---|---|
+| `PARTICIPANTS_THRESHOLD` | 预约人数达到阈值 | `{"min_participants": 30}`（正整数，非空时 > 0） |
+| `ACTIVITY_TYPE` | 特定活动用途 | `{"activity_types": ["ACADEMIC_LECTURE", "COMPETITION"]}` |
+| `EXTERNAL_PARTICIPANTS` | 涉及校外人员 | `{}` |
+| `SPECIAL_EQUIPMENT` | 特殊设备或场地布置 | `{"equipment_types": ["PROFESSIONAL_AUDIO"]}` |
+
+活动类型枚举：`ACADEMIC_LECTURE`（学术讲座）、`COMPETITION`（竞赛活动）、`COLLEGE_OFFICIAL_EVENT`（学院正式活动）、`CLUB_LARGE_EVENT`（社团大型活动）。
+设备/布置枚举：`PROFESSIONAL_AUDIO`（专业音响）、`MULTIPLE_WIRELESS_MICROPHONES`（多套无线麦克风）、`SPECIAL_SEATING_LAYOUT`（特殊桌椅布置）、`EXTRA_EQUIPMENT`（额外设备借用）。
+
+**查询特殊预约条件** `GET /api/admin/venues/{id}/special-rules` 响应：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "venue_id": 1,
+    "rules": [
+      {"rule_type": "PARTICIPANTS_THRESHOLD", "is_enabled": true, "config": {"min_participants": 30}},
+      {"rule_type": "ACTIVITY_TYPE", "is_enabled": true, "config": {"activity_types": ["COMPETITION"]}}
+    ]
+  }
+}
+```
+
+**整体替换特殊预约条件** `PUT /api/admin/venues/{id}/special-rules` 请求（`rules` 为空数组表示清空全部规则）：
+
+```json
+{
+  "rules": [
+    {"rule_type": "PARTICIPANTS_THRESHOLD", "is_enabled": true, "config": {"min_participants": 30}},
+    {"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": true, "config": {}}
+  ]
+}
+```
+
+规则（S3-5 已确认）：
+- 一个场地可配置多项特殊条件；同一 `rule_type` 最多出现一次（唯一约束 `venue_id + rule_type`）。
+- 任意一项条件命中即属于特殊预约，进入 `PENDING_APPROVAL`；多条件命中时记录全部命中原因。
+- 规则独立启用/关闭；未配置特殊条件的场地，行为与普通预约一致。
+- 采用整体替换，同一事务内删除旧记录、写入新记录并写审计，任一失败整体回滚。
+- 规则修改仅影响修改后新提交的预约，不批量修改已有及待审批预约。
+- 特殊预约是进入人工审批的条件，不代表自动获得预约资格；基础预约业务校验（C-01~C-12）在阶段四统一执行。
+
+为阶段四预约判定预留的预约属性（本阶段不实现预约创建与审批）：`expected_participants`（预计人数）、`activity_type`（活动类型）、`has_external_participants`（是否含校外人员）、`requested_equipment`（申请的特殊设备/布置）。判定采用 OR 逻辑，服务端读取场地规则匹配，判定结果结构为 `requires_approval` + `matched_rules`。
 
 ### 9.2 用户与角色管理
 

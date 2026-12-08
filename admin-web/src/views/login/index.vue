@@ -23,8 +23,6 @@
           </el-button>
         </el-form-item>
       </el-form>
-      <!-- Mock 提示：当前登录为界面布局演示，暂不接入真实认证（M1 阶段实现） -->
-      <div class="mock-tip">Mock 演示：登录逻辑将在身份权限模块接入</div>
     </el-card>
   </div>
 </template>
@@ -34,8 +32,11 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
+import { login } from '@/api'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const userStore = useUserStore()
 const formRef = ref(null)
 const loading = ref(false)
 
@@ -49,16 +50,22 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
 }
 
-function onSubmit() {
-  formRef.value?.validate((valid) => {
+async function onSubmit() {
+  formRef.value?.validate(async (valid) => {
     if (!valid) return
-    // Mock：暂不接入真实登录认证，仅跳转首页演示
     loading.value = true
-    setTimeout(() => {
-      loading.value = false
-      ElMessage.success('登录成功（Mock）')
+    try {
+      // 对接真实登录接口；后端统一返回 {token, expires_in, user}。
+      const data = await login({ username: form.username, password: form.password })
+      userStore.setLoginResult(data)
+      ElMessage.success('登录成功')
       router.push('/')
-    }, 400)
+    } catch (err) {
+      // 错误码语义由后端决定（如 30012 账号或密码错误），此处不自行判断角色/权限。
+      ElMessage.error(err.message || '登录失败')
+    } finally {
+      loading.value = false
+    }
   })
 }
 </script>
@@ -89,11 +96,5 @@ function onSubmit() {
 }
 .login-btn {
   width: 100%;
-}
-.mock-tip {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #e6a23c;
-  text-align: center;
 }
 </style>

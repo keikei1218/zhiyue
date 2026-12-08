@@ -5,15 +5,21 @@ function request(options) {
   const baseUrl = app.globalData.apiBaseUrl || ''
 
   return new Promise((resolve, reject) => {
+    // 注入 token（登录态持久化到 storage）
+    const token = wx.getStorageSync('zhiyue_token')
+    const header = {
+      'Content-Type': 'application/json',
+      ...(options.header || {}),
+    }
+    if (token) {
+      header.Authorization = `Bearer ${token}`
+    }
+
     wx.request({
       url: baseUrl + options.url,
       method: options.method || 'GET',
       data: options.data || {},
-      header: {
-        'Content-Type': 'application/json',
-        // 预留 token 注入，暂不接入真实认证
-        ...(options.header || {}),
-      },
+      header,
       success(res) {
         const body = res.data
         // 兼容后端统一信封
@@ -37,7 +43,20 @@ function request(options) {
   })
 }
 
-export const get = (url, data) => request({ url, method: 'GET', data })
-export const post = (url, data) => request({ url, method: 'POST', data })
+// 处理 401：清除登录态并跳转登录页（由调用方在捕获到 401 时调用）。
+function handleUnauthorized() {
+  wx.removeStorageSync('zhiyue_token')
+  wx.removeStorageSync('zhiyue_user')
+  const pages = getCurrentPages()
+  const current = pages.length ? pages[pages.length - 1].route : ''
+  if (current !== 'pages/login/index') {
+    wx.reLaunch({ url: '/pages/login/index' })
+  }
+}
 
-export default request
+module.exports = {
+  request,
+  handleUnauthorized,
+  get: (url, data) => request({ url, method: 'GET', data }),
+  post: (url, data) => request({ url, method: 'POST', data }),
+}

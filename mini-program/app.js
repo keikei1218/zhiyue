@@ -1,4 +1,4 @@
-// 智约学生端小程序入口（第一阶段基础工程）
+// 智约学生端小程序入口（M1-4：登录态恢复）
 App({
   globalData: {
     // 后端 API 基础地址：开发期指向本地后端，联调时按实际地址修改
@@ -6,6 +6,7 @@ App({
     userInfo: null,
   },
   onLaunch() {
-    // 预留登录态初始化，暂不接入真实认证
+    // 登录态恢复：从 storage 读取 token 与用户信息。
+    this.globalData.userInfo = wx.getStorageSync('zhiyue_user') || null
   },
 })
