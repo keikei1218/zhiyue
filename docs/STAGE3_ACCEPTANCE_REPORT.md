@@ -234,10 +234,12 @@
 | `backend/tests/test_s35_special_rules_integration.py` | 新增同类型规则覆盖更新回归测试 | 唐子淇 | `d33a638` |
 | `docs/API_CONTRACT_V1.md` | 6 处文档对齐修订 | 唐子淇 | `d33a638` |
 | `admin-web/src/views/venues/index.vue` | 三处 open 顺序修正 + `toBeijingIso()` | 梁润怡 | `ddb4b54` |
-| `docs/STAGE3_ACCEPTANCE_REPORT.md` | 本验收报告 | 唐子淇 | 本提交 |
-| `docs/acceptance/s37_acceptance.py`、`s37_results.json` | A01–A14 接口级验收脚本与明细 | 唐子淇 | 本提交 |
-| `docs/acceptance/browser_acceptance.cjs`、`browser_results.json` | A16 浏览器验收脚本与明细 | 梁润怡 | 紧随本报告的一次文档提交 |
-| `docs/acceptance/screenshots/01–15*.png` | 浏览器验收截图（15 张） | 梁润怡 | 紧随本报告的一次文档提交 |
+| `docs/STAGE3_ACCEPTANCE_REPORT.md`（初版） | 本验收报告 | 唐子淇 | `f189e4b` |
+| `docs/acceptance/s37_acceptance.py`、`s37_results.json` | A01–A14 接口级验收脚本与明细 | 唐子淇 | `f189e4b` |
+| `docs/acceptance/browser_acceptance.cjs`、`browser_results.json` | A16 浏览器验收脚本与明细 | 梁润怡 | `fb2799e` |
+| `docs/acceptance/screenshots/01–15*.png` | 浏览器验收截图（15 张） | 梁润怡 | `fb2799e` |
+| `docs/DEVELOPMENT_GUIDE.md`、`README.md`、`.gitignore`、本报告（S3-8 补充） | 阶段三交付归档 | 唐子淇 | `d590641` |
+| `docs/STAGE3_USER_GUIDE.md` | 管理端功能使用说明（面向使用者） | 梁润怡 | `eef75e4` |
 
 `docs/acceptance/s37_acceptance.py` 与 `browser_acceptance.cjs` 已去除硬编码口令，改为从 `backend/.seed_credentials.txt` 读取；Playwright 模块路径、服务地址、截图输出目录均可用环境变量覆盖。
 `backend/.seed_credentials.txt`、`backend/.env` 未被提交（`.gitignore` 已覆盖）。
@@ -257,7 +259,8 @@
 | `ddb4b54` | 梁润怡 `<1813535029@qq.com>` | S3-7 前端缺陷修复（open 顺序 + 时区提交） |
 | `f189e4b` | 唐子淇 `<1946657609@qq.com>` | S3-7 验收报告与接口级验收证据 |
 | `fb2799e` | 梁润怡 `<1813535029@qq.com>` | S3-7 浏览器验收证据与 15 张截图 |
-| 本次交付 | 唐子淇 / 梁润怡 | S3-8 交付文档（用户指南、开发指南、README、本报告补充）；具体提交号见 `git log --oneline` |
+| `d590641` | 唐子淇 `<1946657609@qq.com>` | S3-8 交付整理（本报告补充、开发指南、README、`.gitignore`） |
+| `eef75e4` | 梁润怡 `<1813535029@qq.com>` | S3-8 管理端功能使用说明（`STAGE3_USER_GUIDE.md`） |
 
 阶段一/二整合提交 `c00aa82`、`a857878` 由唐子淇作为仓库整合人提交，内容为合并既有分支成果，非新增开发。
 
