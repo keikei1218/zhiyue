@@ -899,9 +899,11 @@ function removeDailySlot(si) {
 
 // 打开时：拉取真实开放时间，按 weekday 分布到对应星期 / 通用槽。
 async function openHours(row) {
+  // 必须先重置再赋值：resetHours() 会清空 hoursVenueId / hoursVenueName，
+  // 若顺序颠倒会丢失场地上下文，导致标题缺名且保存时 venueId 为 null 而静默失败。
+  resetHours()
   hoursVenueId.value = row.id
   hoursVenueName.value = row.name
-  resetHours()
   hoursVisible.value = true
   hoursLoading.value = true
   try {
@@ -1029,9 +1031,10 @@ function disablePastDate(date) {
 }
 
 async function openMaintenance(row) {
+  // 同 openHours：先重置再赋值，避免 maintenanceVenueId 被清空导致提交打到 null。
+  resetMaintenance()
   maintenanceVenueId.value = row.id
   maintenanceVenueName.value = row.name
-  resetMaintenance()
   maintenanceVisible.value = true
   await loadMaintenanceList()
 }
@@ -1058,6 +1061,21 @@ function resetMaintenance() {
   maintenanceResult.value = null
 }
 
+// 维护时间统一按「北京时间」提交：显式补 +08:00 偏移。
+// 不能用 Date#toISOString()——那会把北京时间换算成 UTC，导致入库时间比管理员选择的时间早 8 小时
+// （S3-7 浏览器验收发现的缺陷）。
+function toBeijingIso(v) {
+  const p = (n) => String(n).padStart(2, '0')
+  let s
+  if (v instanceof Date) {
+    s = `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}`
+      + `T${p(v.getHours())}:${p(v.getMinutes())}:${p(v.getSeconds())}`
+  } else {
+    s = String(v).slice(0, 19).replace(' ', 'T')
+  }
+  return `${s}+08:00`
+}
+
 async function submitMaintenance() {
   if (!maintenanceForm.start_at || !maintenanceForm.end_at) {
     ElMessage.warning('请选择维护开始和结束时间')
@@ -1069,12 +1087,9 @@ async function submitMaintenance() {
   }
   maintenanceSaving.value = true
   try {
-    // 时间补时区（后端要求 ISO 8601 + Asia/Shanghai）。
-    const startAt = new Date(maintenanceForm.start_at)
-    const endAt = new Date(maintenanceForm.end_at)
     const data = await createVenueMaintenance(maintenanceVenueId.value, {
-      start_at: startAt.toISOString(),
-      end_at: endAt.toISOString(),
+      start_at: toBeijingIso(maintenanceForm.start_at),
+      end_at: toBeijingIso(maintenanceForm.end_at),
       reason: maintenanceForm.reason || null,
     })
     maintenanceResult.value = data
@@ -1160,9 +1175,10 @@ function applySpecialRules(rules) {
 }
 
 async function openSpecialRules(row) {
+  // 同 openHours：先重置再赋值，避免 specialRulesVenueId 被清空导致保存静默失效。
+  resetSpecialRules()
   specialRulesVenueId.value = row.id
   specialRulesVenueName.value = row.name
-  resetSpecialRules()
   specialRulesVisible.value = true
   specialRulesLoading.value = true
   try {
