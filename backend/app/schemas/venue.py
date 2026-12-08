@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -179,6 +180,17 @@ class VenueBriefWithHours(VenueBrief):
 
 # ============================ 维护窗口（S3-4） ============================
 
+# 服务端统一按北京时间存储与返回（契约 1.4）；带时区偏移的输入先换算为东八区再去掉 tzinfo，
+# 避免客户端提交 UTC（如 02:00Z）被当作北京时间原样入库导致整体偏移 8 小时（S3-7 发现）。
+_SHANGHAI_TZ = ZoneInfo("Asia/Shanghai")
+
+
+def _to_shanghai_naive(dt: datetime) -> datetime:
+    """带时区的时间换算为北京时间（naive）；无时区视为已是北京时间。"""
+    if dt.tzinfo is not None:
+        return dt.astimezone(_SHANGHAI_TZ).replace(tzinfo=None)
+    return dt
+
 
 class VenueMaintenanceCreateRequest(BaseModel):
     """创建维护窗口请求体。时间 ISO 8601（Asia/Shanghai）。"""
@@ -189,6 +201,9 @@ class VenueMaintenanceCreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def _range_valid(self) -> "VenueMaintenanceCreateRequest":
+        # 先归一化时区再比较，保证「带偏移的同一时刻」判断正确。
+        self.start_at = _to_shanghai_naive(self.start_at)
+        self.end_at = _to_shanghai_naive(self.end_at)
         if self.start_at >= self.end_at:
             raise ValueError("维护开始时间必须早于结束时间")
         return self

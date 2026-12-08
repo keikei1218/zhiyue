@@ -379,3 +379,44 @@ def test_list_maintenance(admin_token: str) -> None:
     assert len(data["items"]) == 2
     reasons = {m["reason"] for m in data["items"]}
     assert reasons == {"检修A", "检修B"}
+
+
+def test_utc_offset_input_normalized_to_beijing(admin_token: str) -> None:
+    """S3-7 回归：带 UTC 偏移的输入应换算为北京时间（契约 1.4）。
+
+    缺陷背景：管理端曾用 Date#toISOString() 提交 UTC（如 02:00Z），
+    后端原样落库导致维护窗口比管理员选择的时间早 8 小时。
+    修复后带时区输入统一 astimezone(Asia/Shanghai) 去 tzinfo 落库。
+    """
+    body = {
+        "start_at": "2026-12-30T02:00:00Z",
+        "end_at": "2026-12-30T04:00:00Z",
+        "reason": "时区归一化",
+    }
+    resp = client.post("/api/admin/venues/1/maintenance", json=body, headers=_auth_header(admin_token))
+    assert resp.status_code == 200, resp.text
+    m = resp.json()["data"]["maintenance"]
+    assert m["start_at"] == "2026-12-30T10:00:00", m
+    assert m["end_at"] == "2026-12-30T12:00:00", m
+
+    # 数据库落库同样为北京时间（naive）。
+    s = _db()
+    try:
+        row = s.query(VenueMaintenance).filter(VenueMaintenance.reason == "时区归一化").first()
+        assert row is not None
+        assert row.start_at.strftime("%Y-%m-%dT%H:%M:%S") == "2026-12-30T10:00:00"
+        assert row.end_at.strftime("%Y-%m-%dT%H:%M:%S") == "2026-12-30T12:00:00"
+    finally:
+        s.close()
+
+    # 显式 +08:00 的输入保持墙钟时间不变（不重复换算）。
+    body2 = {
+        "start_at": "2026-12-31T10:00:00+08:00",
+        "end_at": "2026-12-31T11:30:00+08:00",
+        "reason": "时区归一化-东八区",
+    }
+    resp2 = client.post("/api/admin/venues/1/maintenance", json=body2, headers=_auth_header(admin_token))
+    assert resp2.status_code == 200, resp2.text
+    m2 = resp2.json()["data"]["maintenance"]
+    assert m2["start_at"] == "2026-12-31T10:00:00", m2
+    assert m2["end_at"] == "2026-12-31T11:30:00", m2

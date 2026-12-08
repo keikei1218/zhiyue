@@ -54,6 +54,7 @@
 - 请求头：`Authorization: Bearer <token>`。
 - 未登录 / token 失效：HTTP `401`，业务码 `20001`（或 `20401`/`20402`）。
 - 已登录但越权 / 数据范围外：HTTP `403`，业务码 `20003`。
+  - 既定例外：`PATCH /api/admin/venues/{id}/status` 在"目标场地不属于当前管理员学院"时统一返回 `404`/`10004`，用于不泄露资源存在性，详见 9.1.4。
 - Token 由登录接口颁发（见 [第 2 节](#2-登录与身份认证)）。
 
 **Token 存储与过期清理约定（前端）**：
@@ -231,8 +232,16 @@ GET /api/venues?page=1&page_size=20
         "name": "研讨室A",
         "location": "图书馆3层",
         "status": "ENABLED",
-        "open_time": "08:00",
-        "close_time": "22:00"
+        "college_id": 1,
+        "college_name": "计算机学院",
+        "capacity": 12,
+        "description": "可容纳12人研讨",
+        "created_at": "2026-11-20T10:00:00",
+        "updated_at": "2026-11-20T10:00:00",
+        "weekly_hours": [
+          {"weekday": 0, "open_time": "08:00", "close_time": "12:00"},
+          {"weekday": 0, "open_time": "14:00", "close_time": "22:00"}
+        ]
       }
     ],
     "total": 1,
@@ -243,6 +252,13 @@ GET /api/venues?page=1&page_size=20
 ```
 
 **场地状态枚举**：`ENABLED`（启用）、`DISABLED`（停用）。
+
+**说明（S3-7 契约修订，与 S3-3 起的实际实现对齐）**：
+- 开放时间自 S3-3 起以 `weekly_hours` 数组返回，**旧版单值 `open_time` / `close_time` 字段已废弃**，不再返回。
+- `weekly_hours` 为空数组表示该场地未配置开放时间；多时段、按星期配置均在此数组中完整返回（`weekday` 为 `0`–`6`，`null` 表示每天通用）。
+- 列表按 `id` 升序返回，默认包含 `DISABLED` 场地（停用状态由 `status` 字段体现）；阶段四创建预约时须校验场地状态。
+- `capacity` 为可空字段，`null` 表示未配置容量；`college_id` / `college_name` 为 S3-2 增加的归属信息。
+
 
 ### 3.2 场地详情
 
@@ -261,13 +277,22 @@ GET /api/venues/{venue_id}
     "name": "研讨室A",
     "location": "图书馆3层",
     "status": "ENABLED",
-    "open_time": "08:00",
-    "close_time": "22:00",
+    "college_id": 1,
+    "college_name": "计算机学院",
     "capacity": 12,
-    "description": "可容纳12人研讨"
+    "description": "可容纳12人研讨",
+    "created_at": "2026-11-20T10:00:00",
+    "updated_at": "2026-11-20T10:00:00",
+    "weekly_hours": [
+      {"weekday": 0, "open_time": "08:00", "close_time": "12:00"},
+      {"weekday": 1, "open_time": "08:00", "close_time": "22:00"}
+    ]
   }
 }
 ```
+
+**说明（S3-7 契约修订）**：详情返回结构与管理端列表 item 完全一致（含 `weekly_hours`），旧版 `open_time` / `close_time` 单值字段不再返回；场地不存在返回 HTTP `404` + 业务码 `10004`。
+
 
 ### 3.3 空闲时段查询
 
@@ -749,7 +774,7 @@ POST /api/admin/appeals/{appeal_id}/review
 
 | 接口 | 方法 | 说明 | 权限 |
 |---|---|---|---|
-| 场地列表 | `GET /api/admin/venues` | 管理端场地列表（含维护窗口） | VENUE_ADMIN（本场地）/ COLLEGE_ADMIN |
+| 场地列表 | `GET /api/admin/venues` | 管理端场地列表（按角色数据范围过滤，`items` 含 `weekly_hours`；支持 `page`/`page_size`/`keyword`/`status`） | VENUE_ADMIN（本场地）/ COLLEGE_ADMIN |
 | 新增场地 | `POST /api/admin/venues` | 新增场地 | COLLEGE_ADMIN |
 | 编辑场地 | `PUT /api/admin/venues/{id}` | 编辑场地信息 | COLLEGE_ADMIN / VENUE_ADMIN（本场地） |
 | 停用/启用场地 | `PATCH /api/admin/venues/{id}/status` | 切换场地状态 | COLLEGE_ADMIN |
@@ -824,8 +849,8 @@ POST /api/admin/appeals/{appeal_id}/review
     "maintenance": {
       "id": 1,
       "venue_id": 1,
-      "start_at": "2026-12-09T14:00:00+08:00",
-      "end_at": "2026-12-09T16:00:00+08:00",
+      "start_at": "2026-12-09T14:00:00",
+      "end_at": "2026-12-09T16:00:00",
       "reason": "设备检修"
     },
     "affected_count": 2,
@@ -834,14 +859,16 @@ POST /api/admin/appeals/{appeal_id}/review
         "booking_id": 1001,
         "booking_no": "B202612090001",
         "user_name": "张三",
-        "start_at": "2026-12-09T14:30:00+08:00",
-        "end_at": "2026-12-09T15:30:00+08:00",
+        "start_at": "2026-12-09T14:30:00",
+        "end_at": "2026-12-09T15:30:00",
         "status": "PENDING_CHECKIN"
       }
     ]
   }
 }
 ```
+
+**时间格式说明（S3-7 契约修订）**：请求可携带时区偏移（如 `+08:00`），服务端按其表示的东八区时间入库；**响应统一按 1.4 约定返回不带时区偏移的北京时间** `YYYY-MM-DDTHH:mm:ss`。
 
 冲突判断规则（S3-1 已确认）：
 - 时间区间重叠判断：`booking.start_at < 维护 end_at AND booking.end_at > 维护 start_at`（半开区间，首尾紧邻不算重叠）。
@@ -898,6 +925,66 @@ POST /api/admin/appeals/{appeal_id}/review
 - 特殊预约是进入人工审批的条件，不代表自动获得预约资格；基础预约业务校验（C-01~C-12）在阶段四统一执行。
 
 为阶段四预约判定预留的预约属性（本阶段不实现预约创建与审批）：`expected_participants`（预计人数）、`activity_type`（活动类型）、`has_external_participants`（是否含校外人员）、`requested_equipment`（申请的特殊设备/布置）。判定采用 OR 逻辑，服务端读取场地规则匹配，判定结果结构为 `requires_approval` + `matched_rules`。
+
+#### 9.1.4 场地 CRUD 与状态接口（S3-7 契约补充）
+
+**管理端场地列表** `GET /api/admin/venues`
+
+查询参数：
+
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `page` | int | 1 | 页码，从 1 开始 |
+| `page_size` | int | 20 | 每页条数，1–100 |
+| `keyword` | string | 无 | 按场地名称模糊搜索 |
+| `status` | string | 无 | 按状态筛选：`ENABLED` / `DISABLED` |
+
+响应为统一分页结构（见 1.3），`items[]` 每项与 3.1 公开列表 item 结构一致（含 `weekly_hours`）。
+数据范围由后端强制：`COLLEGE_ADMIN` 仅本学院场地，`VENUE_ADMIN` 仅已授权场地；无管理角色返回 `403`。
+
+**新增场地** `POST /api/admin/venues`（仅 `COLLEGE_ADMIN`）
+
+```json
+{
+  "name": "研讨室A",
+  "location": "图书馆3层",
+  "capacity": 12,
+  "description": "可容纳12人研讨"
+}
+```
+
+- `name` 必填（≤100，去空格后不得为空）；`location` ≤200；`capacity` 可空，非空时须 > 0；`description` 可空。
+- **归属学院由后端根据当前登录管理员的学院上下文确定，请求体不接受 `college_id`**；客户端传入会被忽略，不参与归属判定。
+- 新建场地初始状态为 `ENABLED`。响应为单个场地对象（同 3.1 item 结构，含空的 `weekly_hours`）。
+- 校验失败返回 `422` + `10002`；非学院管理员返回 `403` + `20003`。
+
+**编辑场地** `PUT /api/admin/venues/{id}`（`COLLEGE_ADMIN` 本学院 / `VENUE_ADMIN` 本场地）
+
+```json
+{
+  "name": "研讨室A（改造后）",
+  "location": "图书馆3层东侧",
+  "capacity": 20,
+  "description": "增加移动白板"
+}
+```
+
+- 各字段均可选，仅更新传入字段；`null` 或缺省表示不修改（不支持通过该接口把字段清空为 `null`）。
+- 越权 / 数据范围外返回 `403` + `20003`；场地不存在返回 `404` + `10004`。
+
+**启用/停用场地** `PATCH /api/admin/venues/{id}/status`（仅 `COLLEGE_ADMIN` 本学院）
+
+```json
+{
+  "status": "DISABLED"
+}
+```
+
+- `status` 仅支持 `ENABLED` / `DISABLED`，其他值返回 `422` + `10002`。
+- 停用不删除历史预约，不修改既有预约状态，不扣信用分。
+- 非 `COLLEGE_ADMIN` 返回 `403` + `20003`；**目标场地不属于当前管理员学院时统一返回 `404` + `10004`**（沿用"不泄露资源存在性"约定，与 `PUT` 的 `403` 语义差异属既定设计，见 1.2 说明）。
+
+**审计**：新增、编辑、启用/停用、开放时间替换、维护窗口创建、特殊预约条件替换均写入 `AuditLog`，`action` 分别为 `venue_create`、`venue_update`、`venue_status_change`、`venue_hours_update`、`venue_maintenance_create`、`venue_special_rules_update`，`target_type` 为 `venue`，`target_id` 为场地 ID，且与业务写入同事务（业务失败时审计不单独落库）。
 
 ### 9.2 用户与角色管理
 

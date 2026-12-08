@@ -666,8 +666,11 @@ def replace_venue_special_rules(
     before_summary = _rules_summary(before)
 
     # 删除旧规则，再写入新规则（同一事务）。
+    # 必须先 flush 使删除落库，再插入新记录：唯一约束 (venue_id, rule_type)
+    # 会在 UnitOfWork 中「先 INSERT 后 DELETE」导致同类型规则二次保存冲突（1062）。
     for old in list(venue.special_rules):
         db.delete(old)
+    db.flush()
     for item in body.rules:
         db.add(
             VenueSpecialRule(

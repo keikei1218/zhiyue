@@ -334,3 +334,55 @@ def test_audit_not_written_on_failure(creds=None):
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     client.put("/api/admin/venues/1/special-rules", json=body, headers=_auth_header(token))
     assert _audit_count("venue_special_rules_update") == before
+
+
+def test_resave_same_rule_types_no_unique_conflict(creds=None):
+    """S3-7 回归：同一 rule_type 二次保存必须成功（不触发唯一约束 1062）。
+
+    S3-5 实现中「删除旧规则 + 插入新规则」在同一次 flush 内完成，
+    SQLAlchemy UnitOfWork 先 INSERT 后 DELETE，导致同类型规则二次保存
+    命中 uq_venue_special_rule_type 而返回 500。修复为删除后先 flush。
+    """
+    creds = creds or _load_credentials()
+    token = _login("DEVADMINA", creds)
+
+    body = {
+        "rules": [
+            {"rule_type": "PARTICIPANTS_THRESHOLD", "is_enabled": True, "config": {"min_participants": 50}},
+            {"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": False, "config": {}},
+        ]
+    }
+    first = client.put("/api/admin/venues/1/special-rules", json=body, headers=_auth_header(token))
+    assert first.status_code == 200, first.text
+
+    # 第二次保存：规则类型完全相同，仅修改启用状态与阈值（真实页面「再次保存」路径）。
+    body2 = {
+        "rules": [
+            {"rule_type": "PARTICIPANTS_THRESHOLD", "is_enabled": True, "config": {"min_participants": 80}},
+            {"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}},
+        ]
+    }
+    second = client.put("/api/admin/venues/1/special-rules", json=body2, headers=_auth_header(token))
+    assert second.status_code == 200, second.text
+    got = {x["rule_type"]: x for x in second.json()["data"]["rules"]}
+    assert set(got) == {"PARTICIPANTS_THRESHOLD", "EXTERNAL_PARTICIPANTS"}
+    assert got["PARTICIPANTS_THRESHOLD"]["config"]["min_participants"] == 80
+    assert got["EXTERNAL_PARTICIPANTS"]["is_enabled"] is True
+
+    # 重新读取（页面刷新路径）应与第二次提交一致。
+    read_back = client.get("/api/admin/venues/1/special-rules", headers=_auth_header(token))
+    assert read_back.status_code == 200
+    back = {x["rule_type"]: x for x in read_back.json()["data"]["rules"]}
+    assert back["PARTICIPANTS_THRESHOLD"]["config"]["min_participants"] == 80
+    assert back["EXTERNAL_PARTICIPANTS"]["is_enabled"] is True
+
+    # 数据行数正确，无重复残留。
+    s = _db()
+    try:
+        n = s.query(VenueSpecialRule).filter(VenueSpecialRule.venue_id == 1).count()
+        assert n == 2
+    finally:
+        s.close()
+
+    # 清理，避免影响其他用例。
+    client.put("/api/admin/venues/1/special-rules", json={"rules": []}, headers=_auth_header(token))
