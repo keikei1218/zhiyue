@@ -1,0 +1,728 @@
+[
+ {
+  "item": "A03",
+  "name": "学院管理员新增场地 200",
+  "status": "PASS",
+  "evidence": "http=200"
+ },
+ {
+  "item": "A03",
+  "name": "归属由后端强制为本学院（忽略前端 college_id=2）",
+  "status": "PASS",
+  "evidence": "college_id=1"
+ },
+ {
+  "item": "A03",
+  "name": "初始状态 ENABLED",
+  "status": "PASS",
+  "evidence": "ENABLED"
+ },
+ {
+  "item": "A03",
+  "name": "真实写入 MySQL",
+  "status": "PASS",
+  "evidence": "(20, 'S37TEST-场地A1', 1, 'ENABLED', 30)"
+ },
+ {
+  "item": "A03",
+  "name": "AuditLog venue_create 正确",
+  "status": "PASS",
+  "evidence": "(3, 'venue_create', 'venue', 20)"
+ },
+ {
+  "item": "A03",
+  "name": "批量创建 3 个测试场地",
+  "status": "PASS",
+  "evidence": "[20, 21, 22]"
+ },
+ {
+  "item": "A03",
+  "name": "空名称 422",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A03",
+  "name": "capacity=0 → 422",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A03",
+  "name": "校验失败无脏数据写入",
+  "status": "PASS",
+  "evidence": "5->5"
+ },
+ {
+  "item": "A01",
+  "name": "列表加载 200 且结构完整",
+  "status": "PASS",
+  "evidence": "total=4"
+ },
+ {
+  "item": "A01",
+  "name": "数据范围过滤：仅本学院",
+  "status": "PASS",
+  "evidence": "[1]"
+ },
+ {
+  "item": "A01",
+  "name": "列表项含 weekly_hours 字段",
+  "status": "PASS",
+  "evidence": "[]"
+ },
+ {
+  "item": "A01",
+  "name": "状态与学院名正确",
+  "status": "PASS",
+  "evidence": "ok"
+ },
+ {
+  "item": "A01",
+  "name": "分页数量正确",
+  "status": "PASS",
+  "evidence": "p1=[1, 20] p2=[21, 22]"
+ },
+ {
+  "item": "A01",
+  "name": "总数一致且无重复",
+  "status": "PASS",
+  "evidence": "total=4"
+ },
+ {
+  "item": "A01",
+  "name": "page/page_size 回显",
+  "status": "PASS",
+  "evidence": "(2, 2)"
+ },
+ {
+  "item": "A01",
+  "name": "keyword 筛选",
+  "status": "PASS",
+  "evidence": "3"
+ },
+ {
+  "item": "A01",
+  "name": "空列表状态",
+  "status": "PASS",
+  "evidence": "{'items': [], 'total': 0, 'page': 1, 'page_size': 20}"
+ },
+ {
+  "item": "A01",
+  "name": "page_size 越界 422",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A02",
+  "name": "详情 200 且字段完整",
+  "status": "PASS",
+  "evidence": "['capacity', 'college_id', 'college_name', 'created_at', 'description', 'id', 'location', 'name', 'status', 'updated_at', 'weekly_hours']"
+ },
+ {
+  "item": "A02",
+  "name": "详情为真实数据（非列表行快照）",
+  "status": "PASS",
+  "evidence": "('S37TEST-场地A1', 30, 'DEV学院A')"
+ },
+ {
+  "item": "A02",
+  "name": "不存在场地 404/10004",
+  "status": "PASS",
+  "evidence": "http=404 code=10004"
+ },
+ {
+  "item": "A02",
+  "name": "详情数据源 hours 200",
+  "status": "PASS",
+  "evidence": "http=200 data={'venue_id': 20, 'hours': []}"
+ },
+ {
+  "item": "A02",
+  "name": "详情数据源 maintenance 200",
+  "status": "PASS",
+  "evidence": "http=200 data={'venue_id': 20, 'items': []}"
+ },
+ {
+  "item": "A02",
+  "name": "详情数据源 special-rules 200",
+  "status": "PASS",
+  "evidence": "http=200 data={'venue_id': 20, 'rules': []}"
+ },
+ {
+  "item": "A02",
+  "name": "场地管理员读特殊条件 403/20003（与未配置可区分）",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A02",
+  "name": "重复读取一致",
+  "status": "PASS",
+  "evidence": "identical"
+ },
+ {
+  "item": "A04",
+  "name": "编辑 200",
+  "status": "PASS",
+  "evidence": "http=200"
+ },
+ {
+  "item": "A04",
+  "name": "重新读取一致（真实持久化）",
+  "status": "PASS",
+  "evidence": "('S37TEST-场地A1改', 45, '验收编辑后')"
+ },
+ {
+  "item": "A04",
+  "name": "AuditLog venue_update 含 before/after",
+  "status": "PASS",
+  "evidence": "{'before': {'name': 'S37TEST-场地A1', 'location': '验收楼101', 'capacity': 30, 'description': 'S3-7 验收用测试场地'}, 'after': {'name': 'S37TEST-场地A1改', 'location': '验收楼101', 'capacity': 45, 'description': '验收编辑后'}}"
+ },
+ {
+  "item": "A04",
+  "name": "学院管理员编辑他院场地被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A04",
+  "name": "编辑空名称 422",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A05",
+  "name": "场地管理员编辑授权场地 200",
+  "status": "PASS",
+  "evidence": "http=200"
+ },
+ {
+  "item": "A05",
+  "name": "授权场地编辑已持久化",
+  "status": "PASS",
+  "evidence": "S37TEST-临时位置"
+ },
+ {
+  "item": "A05",
+  "name": "恢复原位置",
+  "status": "PASS",
+  "evidence": "测试楼A栋101"
+ },
+ {
+  "item": "A05",
+  "name": "场地管理员编辑未授权场地 403",
+  "status": "PASS",
+  "evidence": "http=403"
+ },
+ {
+  "item": "A05",
+  "name": "场地管理员新增场地 403",
+  "status": "PASS",
+  "evidence": "http=403"
+ },
+ {
+  "item": "A05",
+  "name": "场地管理员启停用 403",
+  "status": "PASS",
+  "evidence": "http=403"
+ },
+ {
+  "item": "A06",
+  "name": "GET /api/admin/venues/2/hours 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "PUT /api/admin/venues/2/hours 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "GET /api/admin/venues/2/maintenance 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "POST /api/admin/venues/2/maintenance 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "PUT /api/admin/venues/2 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "GET /api/admin/venues/2/special-rules 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "PUT /api/admin/venues/2/special-rules 被拒",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A06",
+  "name": "跨范围未产生副作用（场地2无开放时间/维护/规则）",
+  "status": "PASS",
+  "evidence": "clean"
+ },
+ {
+  "item": "A06",
+  "name": "公开详情跨范围可读（设计如此）",
+  "status": "PASS",
+  "evidence": "200"
+ },
+ {
+  "item": "A07",
+  "name": "停用 200 且状态 DISABLED",
+  "status": "PASS",
+  "evidence": "DISABLED"
+ },
+ {
+  "item": "A07",
+  "name": "停用已写入 MySQL",
+  "status": "PASS",
+  "evidence": "DISABLED"
+ },
+ {
+  "item": "A07",
+  "name": "AuditLog venue_status_change before=ENABLED after=DISABLED",
+  "status": "PASS",
+  "evidence": "{\"before\": \"ENABLED\", \"after\": \"DISABLED\"}"
+ },
+ {
+  "item": "A07",
+  "name": "列表状态筛选生效",
+  "status": "PASS",
+  "evidence": "1"
+ },
+ {
+  "item": "A07",
+  "name": "重新启用 200",
+  "status": "PASS",
+  "evidence": "ENABLED"
+ },
+ {
+  "item": "A07",
+  "name": "非法状态 422",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A08",
+  "name": "学生 GET /api/admin/venues 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 POST /api/admin/venues 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 PUT /api/admin/venues/20 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 PATCH /api/admin/venues/20/status 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 GET /api/admin/venues/20/hours 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 PUT /api/admin/venues/20/hours 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 GET /api/admin/venues/20/maintenance 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 POST /api/admin/venues/20/maintenance 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 GET /api/admin/venues/20/special-rules 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生 PUT /api/admin/venues/20/special-rules 403",
+  "status": "PASS",
+  "evidence": "http=403 code=20003"
+ },
+ {
+  "item": "A08",
+  "name": "学生公开列表可读",
+  "status": "PASS",
+  "evidence": "200"
+ },
+ {
+  "item": "A08",
+  "name": "未登录 401/20001",
+  "status": "PASS",
+  "evidence": "http=401 code=20001"
+ },
+ {
+  "item": "A08",
+  "name": "场地管理员改特殊条件 403",
+  "status": "PASS",
+  "evidence": "http=403"
+ },
+ {
+  "item": "A09",
+  "name": "每天通用时段保存 200",
+  "status": "PASS",
+  "evidence": "[{'weekday': None, 'open_time': '08:00', 'close_time': '12:00'}, {'weekday': None, 'open_time': '14:00', 'close_time': '22:00'}]"
+ },
+ {
+  "item": "A09",
+  "name": "每天通用 weekday=null",
+  "status": "PASS",
+  "evidence": "[{'weekday': None, 'open_time': '08:00', 'close_time': '12:00'}, {'weekday': None, 'open_time': '14:00', 'close_time': '22:00'}]"
+ },
+ {
+  "item": "A09",
+  "name": "MySQL 真实持久化（通用）",
+  "status": "PASS",
+  "evidence": "[(None, '08:00', '12:00'), (None, '14:00', '22:00')]"
+ },
+ {
+  "item": "A09",
+  "name": "多星期 + 同天多时段保存",
+  "status": "PASS",
+  "evidence": "[{'weekday': 0, 'open_time': '08:00', 'close_time': '12:00'}, {'weekday': 0, 'open_time': '14:00', 'close_time': '18:00'}, {'weekday': 2, 'open_time': '09:00', 'close_time': '17:00'}]"
+ },
+ {
+  "item": "A09",
+  "name": "重新读取与提交一致",
+  "status": "PASS",
+  "evidence": "[{'weekday': 0, 'open_time': '08:00', 'close_time': '12:00'}, {'weekday': 0, 'open_time': '14:00', 'close_time': '18:00'}, {'weekday': 2, 'open_time': '09:00', 'close_time': '17:00'}]"
+ },
+ {
+  "item": "A09",
+  "name": "排序 weekday 升序、open_time 升序",
+  "status": "PASS",
+  "evidence": "[{'weekday': 0, 'open_time': '08:00', 'close_time': '12:00'}, {'weekday': 0, 'open_time': '14:00', 'close_time': '18:00'}, {'weekday': 2, 'open_time': '09:00', 'close_time': '17:00'}]"
+ },
+ {
+  "item": "A09",
+  "name": "非法配置拒绝：同天重叠",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A09",
+  "name": "非法配置拒绝：open==close",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A09",
+  "name": "非法配置拒绝：跨午夜 open>close",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A09",
+  "name": "非法配置拒绝：null 与具体星期混用",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A09",
+  "name": "非法配置拒绝：weekday=7",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A09",
+  "name": "非法配置拒绝：时间格式 8:00",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A09",
+  "name": "非法提交后原配置未被破坏",
+  "status": "PASS",
+  "evidence": "unchanged"
+ },
+ {
+  "item": "A09",
+  "name": "首尾紧邻允许",
+  "status": "PASS",
+  "evidence": "http=200"
+ },
+ {
+  "item": "A01",
+  "name": "列表 weekly_hours 与详情完整时段一致",
+  "status": "PASS",
+  "evidence": "[{'weekday': 0, 'open_time': '08:00', 'close_time': '12:00'}, {'weekday': 0, 'open_time': '14:00', 'close_time': '18:00'}, {'weekday': 2, 'open_time': '09:00', 'close_time': '17:00'}]"
+ },
+ {
+  "item": "A01",
+  "name": "列表多时段完整返回（3 条）",
+  "status": "PASS",
+  "evidence": "3"
+ },
+ {
+  "item": "A01",
+  "name": "未配置场地 weekly_hours 为空数组",
+  "status": "PASS",
+  "evidence": "[]"
+ },
+ {
+  "item": "A11",
+  "name": "测试预约已建立（6 条，多状态）",
+  "status": "PASS",
+  "evidence": "['S37TEST-BK1', 'S37TEST-BK2', 'S37TEST-BK3', 'S37TEST-BK4', 'S37TEST-BK5', 'S37TEST-BK6']"
+ },
+ {
+  "item": "A10",
+  "name": "创建维护窗口 200 且持久化",
+  "status": "PASS",
+  "evidence": "http=200"
+ },
+ {
+  "item": "A11",
+  "name": "仅统计活跃状态重叠预约（BK1/BK4）",
+  "status": "PASS",
+  "evidence": "['S37TEST-BK1', 'S37TEST-BK4']"
+ },
+ {
+  "item": "A11",
+  "name": "已完成状态不计入（BK2）",
+  "status": "PASS",
+  "evidence": "['S37TEST-BK1', 'S37TEST-BK4']"
+ },
+ {
+  "item": "A11",
+  "name": "无时间重叠不计入（BK3）",
+  "status": "PASS",
+  "evidence": "['S37TEST-BK1', 'S37TEST-BK4']"
+ },
+ {
+  "item": "A11",
+  "name": "半开区间边界：end==start 不计入（BK5 12:00-14:00）",
+  "status": "PASS",
+  "evidence": "['S37TEST-BK1', 'S37TEST-BK4']"
+ },
+ {
+  "item": "A11",
+  "name": "半开区间边界：start==end 不计入（BK6 16:00-17:00）",
+  "status": "PASS",
+  "evidence": "['S37TEST-BK1', 'S37TEST-BK4']"
+ },
+ {
+  "item": "A11",
+  "name": "受影响项字段完整准确",
+  "status": "PASS",
+  "evidence": "{'booking_id': 49, 'booking_no': 'S37TEST-BK1', 'user_name': 'DEV学生A', 'start_at': '2026-12-20T13:00:00', 'end_at': '2026-12-20T14:30:00', 'status': 'PENDING_CHECKIN'}"
+ },
+ {
+  "item": "A12",
+  "name": "方案B：不自动取消/迁移/改状态",
+  "status": "PASS",
+  "evidence": "{'S37TEST-BK1': 'PENDING_CHECKIN', 'S37TEST-BK2': 'COMPLETED', 'S37TEST-BK3': 'PENDING_APPROVAL', 'S37TEST-BK4': 'CHECKED_IN', 'S37TEST-BK5': 'PENDING_CHECKIN', 'S37TEST-BK6': 'PENDING_CHECKIN'}"
+ },
+ {
+  "item": "A12",
+  "name": "方案B：不扣信用分",
+  "status": "PASS",
+  "evidence": "{'S37TEST-BK1': None, 'S37TEST-BK2': None, 'S37TEST-BK3': None, 'S37TEST-BK4': None, 'S37TEST-BK5': None, 'S37TEST-BK6': None}"
+ },
+ {
+  "item": "A12",
+  "name": "方案B：维护记录正常保存",
+  "status": "PASS",
+  "evidence": "64"
+ },
+ {
+  "item": "A10",
+  "name": "维护窗口列表返回 200",
+  "status": "PASS",
+  "evidence": "{'venue_id': 20, 'items': [{'id': 64, 'venue_id': 20, 'start_at': '2026-12-20T14:00:00', 'end_at': '2026-12-20T16:00:00', 'reason': 'S37TEST-设备检修'}]}"
+ },
+ {
+  "item": "A10",
+  "name": "开始/结束/原因准确",
+  "status": "PASS",
+  "evidence": "('2026-12-20T14:00:00', '2026-12-20T16:00:00', 'S37TEST-设备检修')"
+ },
+ {
+  "item": "A10",
+  "name": "AuditLog venue_maintenance_create 含 affected_count",
+  "status": "PASS",
+  "evidence": "{'start_at': '2026-12-20T14:00:00+08:00', 'end_at': '2026-12-20T16:00:00+08:00', 'reason': 'S37TEST-设备检修', 'affected_count': 2}"
+ },
+ {
+  "item": "A10",
+  "name": "start>=end 422",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A10",
+  "name": "不存在场地 404",
+  "status": "PASS",
+  "evidence": "http=404"
+ },
+ {
+  "item": "A13",
+  "name": "四类规则保存 200",
+  "status": "PASS",
+  "evidence": "http=200 n=4"
+ },
+ {
+  "item": "A13",
+  "name": "四类规则重新读取一致（按 rule_type 排序）",
+  "status": "PASS",
+  "evidence": "{'venue_id': 20, 'rules': [{'rule_type': 'ACTIVITY_TYPE', 'is_enabled': True, 'config': {'activity_types': ['ACADEMIC_LECTURE', 'COMPETITION']}}, {'rule_type': 'EXTERNAL_PARTICIPANTS', 'is_enabled': False, 'config': {}}, {'rule_type': 'PARTICIPANTS_THRESHOLD', 'is_enabled': True, 'config': {'min_participants': 50}}, {'rule_type': 'SPECIAL_EQUIPMENT', 'is_enabled': True, 'config': {'equipment_types"
+ },
+ {
+  "item": "A13",
+  "name": "启用/关闭状态保留",
+  "status": "PASS",
+  "evidence": "false"
+ },
+ {
+  "item": "A13",
+  "name": "MySQL 真实持久化（4 行）",
+  "status": "PASS",
+  "evidence": "[('ACTIVITY_TYPE', 1), ('EXTERNAL_PARTICIPANTS', 0), ('PARTICIPANTS_THRESHOLD', 1), ('SPECIAL_EQUIPMENT', 1)]"
+ },
+ {
+  "item": "A13",
+  "name": "AuditLog 含 before/after",
+  "status": "PASS",
+  "evidence": "ok"
+ },
+ {
+  "item": "A13",
+  "name": "规则启用开关可修改",
+  "status": "PASS",
+  "evidence": "true"
+ },
+ {
+  "item": "A13",
+  "name": "空数组清空规则",
+  "status": "PASS",
+  "evidence": "[]"
+ },
+ {
+  "item": "A13",
+  "name": "清空后 MySQL 无残留",
+  "status": "PASS",
+  "evidence": "0"
+ },
+ {
+  "item": "A13",
+  "name": "非法规则拒绝：rule_type 非法",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A13",
+  "name": "非法规则拒绝：人数阈值为 0",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A13",
+  "name": "非法规则拒绝：活动类型空数组",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A13",
+  "name": "非法规则拒绝：活动类型非法枚举",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A13",
+  "name": "非法规则拒绝：校外人员 config 非空",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A13",
+  "name": "非法规则拒绝：重复 rule_type",
+  "status": "PASS",
+  "evidence": "http=422"
+ },
+ {
+  "item": "A14",
+  "name": "审计完整：venue_create",
+  "status": "PASS",
+  "evidence": "(366, 3, 'venue_create', 'venue', 20)"
+ },
+ {
+  "item": "A14",
+  "name": "审计完整：venue_update",
+  "status": "PASS",
+  "evidence": "(369, 3, 'venue_update', 'venue', 20)"
+ },
+ {
+  "item": "A14",
+  "name": "审计完整：venue_status_change",
+  "status": "PASS",
+  "evidence": "(373, 3, 'venue_status_change', 'venue', 22)"
+ },
+ {
+  "item": "A14",
+  "name": "审计完整：venue_hours_update",
+  "status": "PASS",
+  "evidence": "(377, 3, 'venue_hours_update', 'venue', 20)"
+ },
+ {
+  "item": "A14",
+  "name": "审计完整：venue_maintenance_create",
+  "status": "PASS",
+  "evidence": "(378, 3, 'venue_maintenance_create', 'venue', 20)"
+ },
+ {
+  "item": "A14",
+  "name": "审计完整：venue_special_rules_update",
+  "status": "PASS",
+  "evidence": "(382, 3, 'venue_special_rules_update', 'venue', 20)"
+ },
+ {
+  "item": "A14",
+  "name": "场地管理员操作记录为本人（operator_id=4）",
+  "status": "PASS",
+  "evidence": "4"
+ },
+ {
+  "item": "A14",
+  "name": "校验失败：审计不增、原数据不破坏",
+  "status": "PASS",
+  "evidence": "audit 382->382"
+ }
+]
