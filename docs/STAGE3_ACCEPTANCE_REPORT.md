@@ -8,7 +8,7 @@
 | 编制人 | 唐子淇（阶段三主责人） |
 | 参与验收 | 唐子淇（后端接口、数据模型、数据库、权限审计）；梁润怡（管理端页面、契约核对） |
 | 验收依据 | 《智约平台_阶段三场地与时段管理详细执行计划_V1.0_2026-12-08.docx》第 9 节测试清单与附录 A 验收记录模板 |
-| 代码基线 | `main`，验收开始时为 `5d5babd`（与 `origin/main` 同步） |
+| 代码基线 | `main` @ `fb2799e`（S3-8 交付核查时与 `origin/main` 同步）；S3-7 验收开始时的基线为 `5d5babd` |
 | 验收范围 | 附录 A 全部 17 项（A01–A17） |
 | 运行环境 | FastAPI + Python 3.13.12（backend/.venv）；MySQL **26.10.0** 真实库 `zhiyue`（utf8mb4）；管理端 Vue 3 + Vite + Element Plus；浏览器 Chrome（headless） |
 
@@ -35,6 +35,25 @@
 | 浏览器端到端验收（Playwright + 本机 Chrome） | **35 / 35 PASS** | 覆盖 A16，15 张截图 |
 | 管理端构建 | `npm run build` 通过 | venues chunk 26.39 kB |
 | 微信小程序相关 | **NOT TESTED** | 阶段三范围不含，见 §8 |
+
+### 1.1 阶段目标与开发范围
+
+阶段三目标是交付**可实际操作的场地管理基础模块**：管理员能维护场地基础信息、启用/停用状态、周期开放时间与临时维护窗口，并为阶段四的空档查询与预约提供可信资源数据。完成标志为「场地管理可用」（总阶段计划 V1.1）。
+
+范围内：场地 CRUD 与启停用；`venue_hours` 周期开放时间；`venue_maintenance` 维护窗口与受影响预约识别；四类特殊预约条件配置；复用 M1 的角色/范围/审计；管理端场地管理页面由占位页替换为真实功能。
+
+范围外（本阶段明确不做）：阶段四的空档查询算法与预约创建/取消/并发抢占；阶段五签到、爽约结算与申诉；预约审批完整工作流（仅配置规则，命中后的 `PENDING_APPROVAL` 流程属阶段四）；AI 找位、云部署、小程序预约闭环。
+
+### 1.2 S3-2 至 S3-6 功能实现情况
+
+| 任务 | 交付内容 | 主要文件 | 实际完成人 |
+|---|---|---|---|
+| S3-2 场地基本信息 | 列表（分页/筛选/按角色数据范围）、详情、新增、编辑、启用/停用；学院归属由后端强制 | `backend/app/api/venues.py`、`app/schemas/venue.py`、`app/models/venue.py`、`alembic/versions/0002_venue_fields.py`、`tests/test_s32_venue_integration.py`（20 项） | 唐子淇 |
+| S3-3 周期开放时间 | 按星期 / 每天通用、多时段读写，重叠、`open==close`、跨午夜、混用等非法配置拒绝 | `backend/app/api/venues.py`、`tests/test_s33_hours_integration.py`（20 项） | 唐子淇 |
+| S3-4 维护窗口 | 创建与查询、区间校验、时区归一化、受影响预约识别（不取消/不迁移/不改状态/不扣分） | `backend/app/api/venues.py`、`schemas/venue.py`、`tests/test_s34_maintenance_integration.py`（14 项） | 唐子淇 |
+| S3-5 特殊预约条件 | 四类规则（人数阈值 / 活动类型 / 校外人员 / 特殊设备布置）配置、覆盖更新、非法拒绝 | `alembic/versions/0003_venue_special_rules.py`、`app/models/venue_special_rule.py`、`app/core/special_rules.py`、`tests/test_s35_special_rules_integration.py`（25 项） | 唐子淇 |
+| S3-5 前端界面 | 场地管理端页面（列表/详情/新增/编辑/启停/开放时间/维护窗口/特殊条件）真实接入 API | `admin-web/src/views/venues/index.vue`、`src/api/index.js` | 梁润怡 |
+| S3-6 列表与详情数据源 | 列表批量返回 `weekly_hours`（避免 N+1）；详情对话框聚合真实接口并区分未配置/无权限/加载失败 | `backend/app/api/venues.py`、`schemas/venue.py`、`tests/test_s36_list_weekly_hours.py`（7 项）；前端 `views/venues/index.vue` | 唐子淇（后端）/ 梁润怡（前端） |
 
 ---
 
@@ -106,6 +125,8 @@
 ### 4.1 后端自动化测试（真实 MySQL，非 Mock）
 
 `backend/.venv/Scripts/python.exe -m pytest -q` → **182 passed, 216 warnings in 67.81s**
+
+> S3-8 交付归档时（2026-12-09）重新执行确认：**182 passed，67.65s**；同一轮 `npm run build` 通过（20.81s）。与 S3-7 结果一致，无回归。
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
@@ -196,7 +217,7 @@
 | R3 | 特殊预约命中后的审批流（进入 `PENDING_APPROVAL`） | **NOT TESTED** | 阶段三只交付规则配置与存储（四类 `rule_type`），命中后的预约审批逻辑属阶段四，未实现、未验证。 |
 | R4 | `/me` 返回单 role | 已知限制 | 多角色用户菜单按单一 role 显示，授权始终以后端真实角色与范围依赖为准；如需多角色 UI 需另行设计。 |
 | R5 | 数据库版本 | 已知差异 | 项目基线为 MySQL **26.10.0**（非 MySQL 8.0 官方长期支持版号写法），本报告按实测版本记录；跨环境部署前需确认版本一致性。 |
-| R6 | `admin-web/.env.development` 被跟踪 | 低风险 | 文件仅含 `VITE_API_BASE_URL=http://localhost:8000`，无凭据；建议后续移出跟踪并改为示例文件。 |
+| R6 | `admin-web/.env.development` 被版本库跟踪 | 已评估并处理 | 该文件是开发环境模板，仅含 `VITE_API_BASE_URL=http://localhost:8000`，无凭据；S3-8 决定保留跟踪以保证新环境开箱即可启动，同时修正 `.gitignore`：新增 `.env.*.local`（原文件注释声称本地覆盖已被忽略，实际只忽略了 `.env.local`），避免本地真实配置被误提交。 |
 | R7 | 11 月早期 2 个提交作者显示为 `keikei` | 既有历史 | 该名为唐子淇的 GitHub 网页显示名，邮箱 `1946657609@qq.com` 正确；按纪律不改写已推送历史。 |
 | R8 | `docs/A7_ACCEPTANCE_REPORT.md`、`docs/M1-0_BASELINE_REVIEW.md` 未纳入版本库 | 保持原状 | 按执行计划 §11「不清理、不删除 A4/A7 文件」保持现状，未提交。 |
 | R9 | 验收脚本依赖本地 Seed 账号 | 已知前提 | 口令存于 `backend/.seed_credentials.txt`（已忽略），脚本不硬编码口令；换机复跑需先执行 Seed。 |
@@ -221,6 +242,25 @@
 `docs/acceptance/s37_acceptance.py` 与 `browser_acceptance.cjs` 已去除硬编码口令，改为从 `backend/.seed_credentials.txt` 读取；Playwright 模块路径、服务地址、截图输出目录均可用环境变量覆盖。
 `backend/.seed_credentials.txt`、`backend/.env` 未被提交（`.gitignore` 已覆盖）。
 
+### 9.2 阶段三提交历史（`main`）
+
+| 提交 | 作者（Author） | 内容 |
+|---|---|---|
+| `e9f4185` | 唐子淇 `<1946657609@qq.com>` | S3-2 场地基本信息管理（含迁移 `0002`） |
+| `3939a61` | 唐子淇 `<1946657609@qq.com>` | S3-3 开放时间与 S3-4 维护窗口测试及契约 |
+| `195442b` | 唐子淇 `<1946657609@qq.com>` | S3-5 特殊预约条件管理（含迁移 `0003`） |
+| `e9a9d46` | 梁润怡 `<1813535029@qq.com>` | S3-2~S3-4 管理端场地页面 |
+| `13f9806` | 梁润怡 `<1813535029@qq.com>` | S3-5 特殊预约条件配置界面 |
+| `fe84b25` | 唐子淇 `<1946657609@qq.com>` | S3-6 管理端列表批量返回 `weekly_hours` |
+| `5d5babd` | 梁润怡 `<1813535029@qq.com>` | S3-6 列表开放时间列与详情真实数据聚合 |
+| `d33a638` | 唐子淇 `<1946657609@qq.com>` | S3-7 后端缺陷修复 + 回归测试 + 契约 6 处对齐 |
+| `ddb4b54` | 梁润怡 `<1813535029@qq.com>` | S3-7 前端缺陷修复（open 顺序 + 时区提交） |
+| `f189e4b` | 唐子淇 `<1946657609@qq.com>` | S3-7 验收报告与接口级验收证据 |
+| `fb2799e` | 梁润怡 `<1813535029@qq.com>` | S3-7 浏览器验收证据与 15 张截图 |
+| 本次交付 | 唐子淇 / 梁润怡 | S3-8 交付文档（用户指南、开发指南、README、本报告补充）；具体提交号见 `git log --oneline` |
+
+阶段一/二整合提交 `c00aa82`、`a857878` 由唐子淇作为仓库整合人提交，内容为合并既有分支成果，非新增开发。
+
 ---
 
 ## 10. 附录：证据索引与复现步骤
@@ -235,7 +275,27 @@
 | `docs/acceptance/browser_results.json` | 35 条浏览器断言明细 |
 | `docs/acceptance/screenshots/` | 15 张关键界面截图（学院管理员全流程、场地管理员权限、学生拒绝） |
 
-### 10.2 复现命令
+### 10.2 截图索引（`docs/acceptance/screenshots/`，15 张，1500×950）
+
+| 文件 | 覆盖内容 | 对应验收项 |
+|---|---|---|
+| `01_college_venue_list.png` | 学院管理员场地列表（含状态、学院、开放时间摘要列） | A01、A16 |
+| `02_college_venue_detail.png` | 场地详情（基础信息 / 开放时间 / 维护窗口 / 特殊条件四个分区） | A02、A16 |
+| `03_college_venue_create_form.png` | 新增场地表单 | A03、A16 |
+| `04_college_venue_created.png` | 新增成功后场地出现在列表 | A03、A16 |
+| `05_college_venue_edited.png` | 编辑场地名称与容量并生效 | A04、A16 |
+| `06_college_venue_disable_confirm.png` | 停用前的二次确认提示 | A07、A16 |
+| `07_college_venue_disabled.png` | 停用后状态列显示「停用」 | A07、A16 |
+| `08_college_hours_edit.png` | 开放时间编辑（按星期、多时段） | A09、A16 |
+| `09_college_hours_saved.png` | 保存后列表开放时间摘要更新 | A09、A16 |
+| `10_college_maintenance_affected.png` | 维护窗口创建成功并展示受影响预约（含预约编号） | A10、A11、A16 |
+| `11_college_special_rules_edit.png` | 四类特殊预约条件配置界面 | A13、A16 |
+| `12_college_detail_after_reload.png` | 刷新页面后详情仍显示已保存内容（持久化） | A09、A16 |
+| `13_venue_admin_list.png` | 场地管理员仅见授权场地的列表 | A01、A05、A16 |
+| `14_venue_admin_detail_no_permission.png` | 场地管理员查看未授权场地特殊条件被拒（403） | A06、A16 |
+| `15_student_403.png` | 学生访问管理端被拒（403） | A08、A16 |
+
+### 10.3 复现命令
 
 ```bash
 # 1) 后端全量测试（真实 MySQL，需 DB_READY=true 与已迁移库）
@@ -253,6 +313,6 @@ node docs/acceptance/browser_acceptance.cjs
 
 环境变量：`ZHIYUE_API_BASE`（接口地址）、`ZHIYUE_SEED_CREDENTIALS`（凭据文件路径）、`ADMIN_WEB_BASE`（管理端地址）、`PLAYWRIGHT_MODULE`（Playwright 模块路径）。
 
-### 10.3 结论声明
+### 10.4 结论声明
 
 阶段三「场地与时段管理」满足执行计划 §1.4 的完成定义，可进入阶段四（空档查询与预约）。本报告中标记为 NOT TESTED / BLOCKED 的项目均已在上表列明原因，未以「代码存在」「构建成功」「Mock 通过」替代业务验收结论。

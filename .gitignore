@@ -10,6 +10,8 @@ venv/
 # 环境与密钥（不得提交真实凭据）
 .env
 .env.local
+# 本地覆盖文件（Vite：.env.development.local / .env.production.local 等）
+.env.*.local
 *.pem
 *.key
 .seed_credentials.txt
