@@ -1,0 +1,177 @@
+[
+ {
+  "name": "学院管理员登录并进入场地管理",
+  "ok": true,
+  "note": "http://localhost:5173/venues"
+ },
+ {
+  "name": "场地列表加载真实数据",
+  "ok": true,
+  "note": "rows=2"
+ },
+ {
+  "name": "列表存在「开放时间」列",
+  "ok": true,
+  "note": "count=1"
+ },
+ {
+  "name": "未配置开放时间显示「未设置」",
+  "ok": true,
+  "note": "count=2"
+ },
+ {
+  "name": "学院管理员可见「新增场地」",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "详情展示基础信息与学院",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "详情展示开放时间分区",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "详情展示维护窗口分区",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "详情展示特殊预约条件分区",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "新增场地成功并出现在列表",
+  "ok": true,
+  "note": "matched=1"
+ },
+ {
+  "name": "编辑场地成功（名称+容量）",
+  "ok": true,
+  "note": "capacity=35"
+ },
+ {
+  "name": "停用前有确认提示",
+  "ok": true,
+  "note": "停用确认"
+ },
+ {
+  "name": "停用后状态显示为「停用」",
+  "ok": true,
+  "note": "33 S37UI-验收场地(改) DEV学院A 验收楼301 35 未设置 停用 详情 编辑 开放时间 维护窗口 特殊条件 启用"
+ },
+ {
+  "name": "重新启用成功",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "开放时间对话框标题含场地名（venueId 未丢失）",
+  "ok": true,
+  "note": "开放时间设置 - S37UI-验收场地(改)"
+ },
+ {
+  "name": "开放时间保存后列表摘要更新",
+  "ok": true,
+  "note": "每天 08:00~12:00、14:00~22:00"
+ },
+ {
+  "name": "维护窗口对话框标题含场地名",
+  "ok": true,
+  "note": "维护窗口 - S37UI-维护演示场地"
+ },
+ {
+  "name": "维护窗口创建成功并提示影响数量",
+  "ok": true,
+  "note": "有 1 条预约与该维护窗口时间重叠，请留意处理"
+ },
+ {
+  "name": "受影响预约列表展示预约编号",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "页面提示不自动取消/修改预约",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "特殊条件对话框标题含场地名",
+  "ok": true,
+  "note": "特殊预约条件 - S37UI-维护演示场地"
+ },
+ {
+  "name": "四类特殊预约条件保存成功",
+  "ok": true,
+  "note": "dialog closed"
+ },
+ {
+  "name": "刷新后详情仍显示维护窗口",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "刷新后详情仍显示四类规则摘要",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "场地管理员仅可见授权场地",
+  "ok": true,
+  "note": "rows=1"
+ },
+ {
+  "name": "场地管理员不可见「新增场地」",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "场地管理员不可见启停用按钮",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "场地管理员不可见「特殊条件」按钮",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "场地管理员可见编辑/开放时间/维护窗口",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "场地管理员详情中特殊条件区显示无权限（非「未配置」）",
+  "ok": true,
+  "note": "当前角色无查看权限"
+ },
+ {
+  "name": "学生访问场地管理被路由拦截到 403",
+  "ok": true,
+  "note": "http://localhost:5173/403"
+ },
+ {
+  "name": "学生直接调用管理 API 被后端拒绝（403）",
+  "ok": true,
+  "note": "GET /api/admin/venues -> 403 ; POST /api/admin/venues -> 403 ; GET /api/admin/venues/1/hours -> 403 ; GET /api/admin/venues/1/special-rules -> 403"
+ },
+ {
+  "name": "浏览器运行期无非预期 4xx/5xx",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "__http",
+  "ok": true,
+  "note": "403 GET http://localhost:8000/api/admin/venues/1/special-rules ; 403 GET http://localhost:8000/api/admin/venues ; 403 POST http://localhost:8000/api/admin/venues ; 403 GET http://localhost:8000/api/admin/venues/1/hours ; 403 GET http://localhost:8000/api/admin/venues/1/special-rules"
+ },
+ {
+  "name": "__console",
+  "ok": true,
+  "note": ""
+ }
+]
