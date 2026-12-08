@@ -12,6 +12,7 @@ venv/
 .env.local
 *.pem
 *.key
+.seed_credentials.txt
 
 # 日志
 backend/logs/*.log
