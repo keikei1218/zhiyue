@@ -2,7 +2,8 @@
 
 - get_current_user：解析 Bearer Token -> 查库 -> 返回当前用户（含最新角色）。
 - 角色信息一律从数据库读取，不信任 token 中的角色（token 本身也不含角色）。
-- 数据范围（学院/场地）的完整校验属 M1-3，本模块仅提供身份与角色加载基础。
+- require_roles / require_college_admin / require_venue_admin：角色权限依赖。
+- require_venue_in_scope / require_college_scope / require_self：数据范围校验（M1-3）。
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core import scopes
 from app.core.codes import Code
 from app.core.database import DB_READY, get_db
 from app.core.jwt_token import TokenError, decode_token, extract_user_id
@@ -59,17 +61,84 @@ def get_current_user(
     return user
 
 
-def require_roles(*allowed: str):
-    """角色校验依赖工厂（M1-2 提供基础能力，完整权限矩阵属 M1-3）。
+def _forbidden() -> ApiError:
+    return ApiError(Code.FORBIDDEN, "无权限访问该资源", http_status=403)
 
-    返回一个依赖：校验当前用户是否持有 allowed 中的任一角色，
-    不满足时返回 403。数据范围校验由 M1-3 独立叠加。
+
+def require_roles(*allowed: str):
+    """角色校验依赖工厂。
+
+    返回一个依赖：校验当前用户是否持有 allowed 中的任一角色（基于数据库真实角色集合），
+    不满足时返回 403。数据范围校验由 require_*_scope 独立叠加，不在此处理。
     """
 
     def _checker(user: User = Depends(get_current_user)) -> User:
-        user_roles = {ur.role for ur in user.roles}
-        if not (user_roles & set(allowed)):
-            raise ApiError(Code.FORBIDDEN, "无权限访问该资源", http_status=403)
+        if not scopes.has_role(user, *allowed):
+            raise _forbidden()
+        return user
+
+    return _checker
+
+
+def require_college_admin(user: User = Depends(get_current_user)) -> User:
+    """学院管理员角色依赖：不持有 COLLEGE_ADMIN 即 403。"""
+    if not scopes.has_role(user, scopes.ROLE_COLLEGE_ADMIN):
+        raise _forbidden()
+    return user
+
+
+def require_venue_admin(user: User = Depends(get_current_user)) -> User:
+    """场地管理员角色依赖：不持有 VENUE_ADMIN 即 403。"""
+    if not scopes.has_role(user, scopes.ROLE_VENUE_ADMIN):
+        raise _forbidden()
+    return user
+
+
+def require_college_scope(user: User = Depends(get_current_user)) -> int:
+    """学院管理员学院范围校验。
+
+    返回当前学院管理员的 college_id；若未配置学院（college_id 为空）则 403。
+    调用方据此过滤/校验目标数据的学院归属。
+    """
+    user = require_college_admin(user)
+    college_id = scopes.college_admin_scope(user)
+    if college_id is None:
+        raise _forbidden()
+    return college_id
+
+
+def require_venue_in_scope(venue_id: int):
+    """场地范围校验依赖工厂。
+
+    校验当前用户（场地管理员）是否被授权管理指定 venue_id，
+    越权返回 403。学院管理员拥有全院场地管理权限，不受单场地限制。
+    """
+
+    def _checker(user: User = Depends(get_current_user)) -> User:
+        # 学院管理员拥有全院场地读写，直接放行。
+        if scopes.has_role(user, scopes.ROLE_COLLEGE_ADMIN):
+            return user
+        if not scopes.has_role(user, scopes.ROLE_VENUE_ADMIN):
+            raise _forbidden()
+        if venue_id not in scopes.venue_admin_scope(user):
+            raise _forbidden()
+        return user
+
+    return _checker
+
+
+def require_self(target_user_id: int):
+    """学生本人数据范围依赖工厂。
+
+    校验目标资源是否属于当前用户本人；非本人且非管理员则 403。
+    管理员（场地/学院）访问他人数据由具体业务接口另行控制。
+    """
+
+    def _checker(user: User = Depends(get_current_user)) -> User:
+        if scopes.has_role(user, scopes.ROLE_COLLEGE_ADMIN, scopes.ROLE_VENUE_ADMIN):
+            return user
+        if user.id != target_user_id:
+            raise _forbidden()
         return user
 
     return _checker
