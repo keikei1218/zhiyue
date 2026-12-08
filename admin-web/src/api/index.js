@@ -18,7 +18,12 @@ export function getHealth() {
 
 // ============ 场地管理（S3-2） ============
 
-// 管理端场地列表（分页 + 关键词 + 状态筛选）
+// 公开场地详情（含 weekly_hours，全角色可读；S3-6 详情聚合数据源）
+export function getVenue(id) {
+  return request.get(`/api/venues/${id}`)
+}
+
+// 管理端场地列表（分页 + 关键词 + 状态筛选，items 含 weekly_hours）
 export function listVenues(params) {
   return request.get('/api/admin/venues', { params })
 }

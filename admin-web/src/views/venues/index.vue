@@ -52,6 +52,12 @@
           {{ row.capacity == null ? '—' : row.capacity }}
         </template>
       </el-table-column>
+      <el-table-column label="开放时间" min-width="200" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span v-if="hasHoursText(row.weekly_hours)">{{ formatHoursSummary(row.weekly_hours) }}</span>
+          <span v-else class="hours-none">未设置</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'">
@@ -93,23 +99,100 @@
       />
     </div>
 
-    <!-- 详情对话框 -->
-    <el-dialog v-model="detailVisible" title="场地详情" width="520px">
-      <el-descriptions :column="1" border>
-        <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
-        <el-descriptions-item label="名称">{{ detail.name }}</el-descriptions-item>
-        <el-descriptions-item label="所属学院">{{ detail.college_name || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="位置">{{ detail.location || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="容量">{{ detail.capacity == null ? '—' : detail.capacity }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
-          <el-tag :type="detail.status === 'ENABLED' ? 'success' : 'info'">
-            {{ detail.status === 'ENABLED' ? '启用' : '停用' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="描述">{{ detail.description || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ detail.created_at || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="更新时间">{{ detail.updated_at || '—' }}</el-descriptions-item>
-      </el-descriptions>
+    <!-- 详情对话框（真实数据聚合：场地 + 开放时间 + 维护窗口 + 特殊条件） -->
+    <el-dialog v-model="detailVisible" title="场地详情" width="760px" @closed="resetDetail">
+      <div v-loading="detailLoading">
+        <!-- 加载失败：明确错误 + 重试入口 -->
+        <el-alert
+          v-if="detailError"
+          type="error"
+          :closable="false"
+          show-icon
+          :title="detailError"
+          style="margin-bottom: 16px"
+        >
+          <template #default>
+            <el-button link type="primary" @click="loadDetail(detailId)">重新加载</el-button>
+          </template>
+        </el-alert>
+
+        <template v-if="!detailError">
+          <!-- 基础信息 -->
+          <el-descriptions :column="2" border size="small" style="margin-bottom: 16px">
+            <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
+            <el-descriptions-item label="名称">{{ detail.name }}</el-descriptions-item>
+            <el-descriptions-item label="所属学院">{{ detail.college_name || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="状态">
+              <el-tag :type="detail.status === 'ENABLED' ? 'success' : 'info'">
+                {{ detail.status === 'ENABLED' ? '启用' : '停用' }}
+              </el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="位置">{{ detail.location || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="容量">{{ detail.capacity == null ? '—' : detail.capacity }}</el-descriptions-item>
+            <el-descriptions-item label="描述" :span="2">{{ detail.description || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="创建时间">{{ detail.created_at || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="更新时间">{{ detail.updated_at || '—' }}</el-descriptions-item>
+          </el-descriptions>
+
+          <!-- 周期开放时间 -->
+          <el-divider content-position="left">周期开放时间</el-divider>
+          <div v-if="hoursError" class="detail-block-hint">
+            {{ hoursError }}
+          </div>
+          <el-table
+            v-else-if="detailHours.length"
+            :data="detailHours"
+            border
+            size="small"
+            max-height="200"
+          >
+            <el-table-column label="星期" width="90">
+              <template #default="{ row }">
+                {{ row.weekday == null ? '每天' : WEEKDAYS[row.weekday] }}
+              </template>
+            </el-table-column>
+            <el-table-column label="开放时间" min-width="140">
+              <template #default="{ row }">{{ row.open_time }} ~ {{ row.close_time }}</template>
+            </el-table-column>
+          </el-table>
+          <el-empty v-else description="未设置开放时间" :image-size="50" />
+
+          <!-- 维护窗口 -->
+          <el-divider content-position="left">维护窗口</el-divider>
+          <div v-if="maintenanceError" class="detail-block-hint">
+            {{ maintenanceError }}
+          </div>
+          <el-table
+            v-else-if="detailMaintenance.length"
+            :data="detailMaintenance"
+            border
+            size="small"
+            max-height="200"
+          >
+            <el-table-column prop="start_at" label="开始时间" min-width="160" />
+            <el-table-column prop="end_at" label="结束时间" min-width="160" />
+            <el-table-column prop="reason" label="原因" min-width="140" show-overflow-tooltip />
+          </el-table>
+          <el-empty v-else description="暂无维护窗口" :image-size="50" />
+
+          <!-- 特殊预约条件 -->
+          <el-divider content-position="left">特殊预约条件</el-divider>
+          <div v-if="specialRulesError" class="detail-block-hint">
+            {{ specialRulesError }}
+          </div>
+          <div v-else-if="detailSpecialRules.length" class="detail-rules">
+            <el-tag
+              v-for="r in detailSpecialRules"
+              :key="r.rule_type"
+              size="small"
+              class="detail-rule-tag"
+            >
+              {{ formatRuleName(r) }}：{{ formatRuleValue(r) }}
+            </el-tag>
+          </div>
+          <el-empty v-else description="未配置特殊预约条件" :image-size="50" />
+        </template>
+      </div>
       <template #footer>
         <el-button @click="detailVisible = false">关闭</el-button>
       </template>
@@ -456,6 +539,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Delete } from '@element-plus/icons-vue'
 import {
   listVenues,
+  getVenue,
   createVenue,
   updateVenue,
   changeVenueStatus,
@@ -491,9 +575,18 @@ const pageSize = ref(20)
 const keyword = ref('')
 const statusFilter = ref('')
 
-// 详情
+// 详情（真实数据聚合）
 const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detailId = ref(null)
 const detail = ref({})
+const detailError = ref('') // 场地详情整体加载失败
+const detailHours = ref([]) // 开放时间（来自 getVenue.weekly_hours）
+const detailMaintenance = ref([]) // 维护窗口
+const detailSpecialRules = ref([]) // 特殊预约条件
+const hoursError = ref('') // 开放时间块加载失败/无权限提示
+const maintenanceError = ref('') // 维护窗口块加载失败/无权限提示
+const specialRulesError = ref('') // 特殊条件块加载失败/无权限提示
 
 // 表单
 const formVisible = ref(false)
@@ -541,9 +634,151 @@ function handleSizeChange() {
   loadData()
 }
 
+// 星期名称（0=周一 … 6=周日），供列表摘要与详情/开放时间共用。
+const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+
 function openDetail(row) {
-  detail.value = row
+  detailId.value = row.id
   detailVisible.value = true
+  loadDetail(row.id)
+}
+
+// 加载详情：真实 API 聚合场地 + 开放时间 + 维护窗口 + 特殊条件。
+async function loadDetail(id) {
+  detailLoading.value = true
+  detailError.value = ''
+  hoursError.value = ''
+  maintenanceError.value = ''
+  specialRulesError.value = ''
+  detailHours.value = []
+  detailMaintenance.value = []
+  detailSpecialRules.value = []
+  try {
+    // 场地详情（公开接口，含 weekly_hours）。
+    const venue = await getVenue(id)
+    detail.value = venue
+    detailHours.value = venue.weekly_hours || []
+
+    // 维护窗口 + 特殊条件并行获取，互不阻塞；403 与网络失败分别标记。
+    const [maintResult, rulesResult] = await Promise.allSettled([
+      listVenueMaintenance(id),
+      getVenueSpecialRules(id),
+    ])
+
+    if (maintResult.status === 'fulfilled') {
+      detailMaintenance.value = maintResult.value.items || []
+    } else {
+      maintenanceError.value = describeBlockError(maintResult.reason)
+    }
+
+    if (rulesResult.status === 'fulfilled') {
+      detailSpecialRules.value = rulesResult.value.rules || []
+    } else {
+      specialRulesError.value = describeBlockError(rulesResult.reason)
+    }
+  } catch (err) {
+    detailError.value = err.message || '加载场地详情失败'
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+// 区分 403 无权限 / 其他错误（网络、404、500 等）。
+function describeBlockError(reason) {
+  if (reason && reason.httpStatus === 403) {
+    return '当前角色无查看权限'
+  }
+  if (reason && reason.message) {
+    return `加载失败：${reason.message}`
+  }
+  return '加载失败'
+}
+
+function resetDetail() {
+  detailId.value = null
+  detail.value = {}
+  detailError.value = ''
+  detailHours.value = []
+  detailMaintenance.value = []
+  detailSpecialRules.value = []
+  hoursError.value = ''
+  maintenanceError.value = ''
+  specialRulesError.value = ''
+}
+
+// 开放时间摘要（列表列）：每天通用 / 星期 + 全部时段。
+function hasHoursText(hours) {
+  return Array.isArray(hours) && hours.length > 0
+}
+
+function formatHoursSummary(hours) {
+  if (!Array.isArray(hours) || hours.length === 0) return ''
+  const parts = []
+  // 每天通用（weekday=null）。
+  const daily = hours.filter((h) => h.weekday == null)
+  if (daily.length) {
+    parts.push(`每天 ${daily.map((h) => `${h.open_time}~${h.close_time}`).join('、')}`)
+  }
+  // 具体星期，按 weekday 分组保序。
+  for (let wd = 0; wd <= 6; wd++) {
+    const dayHours = hours.filter((h) => h.weekday === wd)
+    if (dayHours.length) {
+      parts.push(
+        `${WEEKDAYS[wd]} ${dayHours.map((h) => `${h.open_time}~${h.close_time}`).join('、')}`,
+      )
+    }
+  }
+  return parts.join('；')
+}
+
+// 特殊条件中文名（与后端 core/special_rules.py 枚举一致）。
+const RULE_NAMES = {
+  PARTICIPANTS_THRESHOLD: '人数阈值',
+  ACTIVITY_TYPE: '特定活动用途',
+  EXTERNAL_PARTICIPANTS: '校外人员',
+  SPECIAL_EQUIPMENT: '特殊设备/布置',
+}
+const ACTIVITY_LABELS = {
+  ACADEMIC_LECTURE: '学术讲座',
+  COMPETITION: '竞赛活动',
+  COLLEGE_OFFICIAL_EVENT: '学院正式活动',
+  CLUB_LARGE_EVENT: '社团大型活动',
+}
+const EQUIPMENT_LABELS = {
+  PROFESSIONAL_AUDIO: '专业音响',
+  MULTIPLE_WIRELESS_MICROPHONES: '多套无线麦克风',
+  SPECIAL_SEATING_LAYOUT: '特殊桌椅布置',
+  EXTRA_EQUIPMENT: '额外设备借用',
+}
+
+function formatRuleName(rule) {
+  if (!rule.is_enabled) return `${RULE_NAMES[rule.rule_type] || rule.rule_type}（未启用）`
+  return RULE_NAMES[rule.rule_type] || rule.rule_type
+}
+
+function formatRuleValue(rule) {
+  if (!rule.is_enabled) return '—'
+  const cfg = rule.config || {}
+  if (rule.rule_type === 'PARTICIPANTS_THRESHOLD') {
+    return `≥ ${cfg.min_participants ?? '?'} 人`
+  }
+  if (rule.rule_type === 'ACTIVITY_TYPE') {
+    return (cfg.activity_types || []).map((t) => ACTIVITY_LABELS[t] || t).join('、')
+  }
+  if (rule.rule_type === 'EXTERNAL_PARTICIPANTS') {
+    return '命中'
+  }
+  if (rule.rule_type === 'SPECIAL_EQUIPMENT') {
+    return (cfg.equipment_types || []).map((t) => EQUIPMENT_LABELS[t] || t).join('、')
+  }
+  return JSON.stringify(cfg)
+}
+
+// 操作成功后，若详情对话框正展示同一场地则刷新详情（保持数据一致）。
+function refreshDetailIfOpen(venueId) {
+  if (detailVisible.value && detailId.value === venueId) {
+    loadDetail(venueId)
+  }
 }
 
 function openCreate() {
@@ -591,6 +826,7 @@ async function submitForm() {
     }
     formVisible.value = false
     loadData()
+    refreshDetailIfOpen(form.id)
   } catch (err) {
     ElMessage.error(err.message || '保存失败')
   } finally {
@@ -614,14 +850,13 @@ async function toggleStatus(row) {
     await changeVenueStatus(row.id, target)
     ElMessage.success(`${actionText}成功`)
     loadData()
+    refreshDetailIfOpen(row.id)
   } catch (err) {
     ElMessage.error(err.message || `${actionText}失败`)
   }
 }
 
 // ============ 开放时间（S3-3） ============
-
-const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
 const hoursVisible = ref(false)
 const hoursLoading = ref(false)
@@ -763,6 +998,7 @@ async function saveHours() {
     hoursVisible.value = false
     // 保存后重新读取数据库真实配置。
     loadData()
+    refreshDetailIfOpen(hoursVenueId.value)
   } catch (err) {
     ElMessage.error(err.message || '保存开放时间失败')
   } finally {
@@ -848,6 +1084,7 @@ async function submitMaintenance() {
     maintenanceForm.end_at = ''
     maintenanceForm.reason = ''
     await loadMaintenanceList()
+    refreshDetailIfOpen(maintenanceVenueId.value)
   } catch (err) {
     ElMessage.error(err.message || '创建维护窗口失败')
   } finally {
@@ -1001,6 +1238,7 @@ async function saveSpecialRules() {
     await replaceVenueSpecialRules(specialRulesVenueId.value, rules)
     ElMessage.success('特殊预约条件保存成功')
     specialRulesVisible.value = false
+    refreshDetailIfOpen(specialRulesVenueId.value)
   } catch (err) {
     ElMessage.error(err.message || '保存特殊预约条件失败')
   } finally {
@@ -1030,6 +1268,24 @@ onMounted(loadData)
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+.hours-none {
+  color: var(--el-text-color-secondary);
+}
+.detail-block-hint {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  padding: 8px 0;
+}
+.detail-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail-rule-tag {
+  line-height: 22px;
+  height: auto;
+  white-space: normal;
 }
 .hours-week,
 .hours-daily {
