@@ -21,7 +21,11 @@ VENUE_STATUSES = (VENUE_STATUS_ENABLED, VENUE_STATUS_DISABLED)
 
 
 class VenueBrief(BaseModel):
-    """场地列表/详情基础信息。"""
+    """场地列表/详情基础信息。
+
+    管理端列表（admin_list_venues）会在本结构基础上额外携带 weekly_hours
+    （见 VenueBriefWithHours），公开列表/详情同样携带 weekly_hours。
+    """
 
     id: int
     name: str
@@ -36,9 +40,9 @@ class VenueBrief(BaseModel):
 
 
 class VenueListData(BaseModel):
-    """场地列表响应 data（统一分页结构）。"""
+    """场地列表响应 data（统一分页结构，items 携带 weekly_hours）。"""
 
-    items: list[VenueBrief]
+    items: list["VenueBriefWithHours"]
     total: int
     page: int
     page_size: int

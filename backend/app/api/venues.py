@@ -132,6 +132,28 @@ def _hours_of(venue: Venue) -> list[HourItem]:
     return [_hour_to_item(h) for h in hs]
 
 
+def _hours_map(db: Session, venue_ids: list[int]) -> dict[int, list[HourItem]]:
+    """批量查询一批场地的开放时间，避免 N+1。
+
+    仅对传入的 venue_ids 做一次 IN 查询，按 venue_id 分组并排序，
+    返回 {venue_id: [HourItem, ...]}；无开放时间的场地对应空列表。
+    """
+    if not venue_ids:
+        return {}
+    rows = db.query(VenueHours).filter(VenueHours.venue_id.in_(venue_ids)).all()
+    grouped: dict[int, list[VenueHours]] = {}
+    for r in rows:
+        grouped.setdefault(r.venue_id, []).append(r)
+    result: dict[int, list[HourItem]] = {}
+    for vid in venue_ids:
+        hs = sorted(
+            grouped.get(vid, []),
+            key=lambda h: (h.weekday is None, h.weekday if h.weekday is not None else -1, h.open_time),
+        )
+        result[vid] = [_hour_to_item(h) for h in hs]
+    return result
+
+
 def _hours_summary(hours: list[HourItem]) -> list[dict]:
     """开放时间摘要（用于审计 detail，结构化而非字符串）。"""
     return [
@@ -215,8 +237,20 @@ def admin_list_venues(
 
     total = base.count()
     items = base.order_by(Venue.id).offset(offset).limit(page_size).all()
+
+    # 批量查询当前页场地的开放时间（一次 IN 查询，避免 N+1）。
+    hours_map = _hours_map(db, [v.id for v in items])
+    rows = []
+    for v in items:
+        brief = _to_brief(v)
+        rows.append(
+            VenueBriefWithHours(
+                **brief.model_dump(), weekly_hours=hours_map.get(v.id, [])
+            ).model_dump()
+        )
+
     data = VenueListData(
-        items=[_to_brief(v) for v in items],
+        items=rows,
         total=total,
         page=page,
         page_size=page_size,

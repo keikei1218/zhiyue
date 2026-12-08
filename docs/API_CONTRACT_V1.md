@@ -798,6 +798,7 @@ POST /api/admin/appeals/{appeal_id}/review
 - `weekday=null`（每天通用）与具体星期配置不能混用。
 - 采用整体替换，同一事务内删除旧记录、写入新记录，任一失败整体回滚。
 - 公开接口 `GET /api/venues`、`GET /api/venues/{id}` 增加 `weekly_hours` 数组字段，供阶段四空档查询读取真实开放时段。
+- 管理端列表 `GET /api/admin/venues` 的 `items[]` 同样携带 `weekly_hours` 数组字段（S3-6 补充），每个 item 结构与公开列表一致；后端对当前页通过权限与数据范围过滤后的场地做一次批量查询，未配置开放时间的场地返回空数组，不改变分页、筛选、排序语义。
 
 #### 9.1.2 维护窗口（S3-4 补充）
 
