@@ -204,3 +204,80 @@ class BookingFinishData(BaseModel):
     status: str
     actual_end_at: str
     credit_added: int
+
+
+# --------------------------------------------------------------------------
+# S4-6：特殊预约审批
+# --------------------------------------------------------------------------
+DECISION_APPROVE = "APPROVE"
+DECISION_REJECT = "REJECT"
+_APPROVE_DECISIONS = {DECISION_APPROVE, DECISION_REJECT}
+
+
+class ApproveRequest(BaseModel):
+    """审批操作请求（S4-6）。
+
+    与 API 契约 5.2 节对齐：
+    - decision: APPROVE（通过）/ REJECT（拒绝）；
+    - comment: 审批意见，可选，最长 255 字符（与 Booking.approve_comment 列一致）。
+    - extra=forbid：禁止客户端提交 approver_id / approved_at / status 等服务端字段。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: str = Field(description="审批决策：APPROVE / REJECT")
+    comment: str | None = Field(default=None, max_length=255, description="审批意见")
+
+    @field_validator("decision")
+    @classmethod
+    def _validate_decision(cls, value: str) -> str:
+        if value not in _APPROVE_DECISIONS:
+            raise ValueError("decision 只能为 APPROVE 或 REJECT")
+        return value
+
+
+class ApproveData(BaseModel):
+    """审批操作成功响应数据（S4-6）。
+
+    与 API 契约 5.2 节对齐：返回预约 ID、变更后状态、审批人信息、审批时间与意见。
+    """
+
+    id: int
+    status: str
+    approver_id: int
+    approver_name: str
+    approved_at: str
+    comment: str | None = None
+
+
+class PendingBookingItem(BaseModel):
+    """待审批列表项（S4-6）。
+
+    展示 PENDING_APPROVAL 预约的核心信息与申请人必要信息（最小信息原则）。
+    """
+
+    id: int
+    booking_no: str
+    venue_id: int
+    venue_name: str
+    user_id: int
+    user_name: str
+    student_no: str | None = None
+    start_at: str
+    end_at: str
+    status: str
+    expected_participants: int | None = None
+    activity_type: str | None = None
+    has_external_participants: bool | None = None
+    requested_equipment: list[str] | None = None
+    matched_rules: dict | None = None
+    created_at: str | None = None
+
+
+class PendingListData(BaseModel):
+    """待审批列表分页数据（S4-6）。"""
+
+    items: list[PendingBookingItem] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20

@@ -45,6 +45,7 @@ from app.models.booking_status import (
     BOOKING_STATUS_COMPLETED,
     BOOKING_STATUS_PENDING_APPROVAL,
     BOOKING_STATUS_PENDING_CHECKIN,
+    BOOKING_STATUS_REJECTED,
     CONFLICT_BOOKING_STATUSES,
     QUOTA_BOOKING_STATUSES,
 )
@@ -57,6 +58,8 @@ from app.schemas.booking import (
     BookingCreateData,
     BookingCreateRequest,
     BookingFinishData,
+    DECISION_APPROVE,
+    DECISION_REJECT,
 )
 from app.schemas.venue import VENUE_STATUS_ENABLED
 
@@ -87,6 +90,8 @@ CREDIT_TYPE_CANCEL_LATE = "CANCEL_LATE"
 # 审计动作类型（只追加，不可变）。
 AUDIT_ACTION_CANCEL = "booking_cancel"
 AUDIT_ACTION_FINISH = "booking_finish"
+AUDIT_ACTION_APPROVE = "booking_approve"
+AUDIT_ACTION_REJECT = "booking_reject"
 
 
 def _biz(key: str, message: str | None = None) -> ApiError:
@@ -793,4 +798,247 @@ def finish_booking(db: Session, *, user: User, booking_id: int) -> BookingFinish
     except OperationalError:
         db.rollback()
         logger.exception("booking finish operational error")
+        raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None
+
+
+# ==========================================================================
+# S4-6：特殊预约审批（待审批列表 + 审批通过/拒绝 + 审批前场地可用性复核）
+# ==========================================================================
+
+def _admin_venue_scope(admin: User) -> set[int] | None:
+    """计算管理员的可见场地集合。
+
+    - VENUE_ADMIN：返回授权的 venue_id 集合；
+    - COLLEGE_ADMIN：返回 None（表示「全院」，由调用方按 college_id 过滤）；
+    - 其他：空集合（无可见场地）。
+    """
+    from app.core import scopes as _scopes
+
+    if _scopes.has_role(admin, _scopes.ROLE_COLLEGE_ADMIN):
+        return None  # 全院范围，由 college_id 过滤
+    if _scopes.has_role(admin, _scopes.ROLE_VENUE_ADMIN):
+        return _scopes.venue_admin_scope(admin)
+    return set()
+
+
+def list_pending_bookings(
+    db: Session,
+    *,
+    admin: User,
+    page: int,
+    page_size: int,
+) -> tuple[list[dict], int]:
+    """查询待审批预约列表（仅 PENDING_APPROVAL，按管理员权限范围过滤）。
+
+    - VENUE_ADMIN：仅返回授权场地集合内的预约；
+    - COLLEGE_ADMIN：仅返回所属学院场地内的预约；
+    - 数据库分页，稳定排序（created_at ASC, id ASC）；
+    - 场地名称 + 申请人信息一次 JOIN 关联，避免 N+1。
+    """
+    from app.models.user import User as _User
+
+    base = (
+        db.query(Booking, Venue, _User)
+        .join(Venue, Booking.venue_id == Venue.id)
+        .join(_User, Booking.user_id == _User.id)
+        .filter(Booking.status == BOOKING_STATUS_PENDING_APPROVAL)
+    )
+
+    # 权限范围过滤
+    venue_scope = _admin_venue_scope(admin)
+    if venue_scope is not None:
+        # VENUE_ADMIN：按授权场地集合过滤
+        if not venue_scope:
+            # 无授权场地 → 空结果
+            return [], 0
+        base = base.filter(Booking.venue_id.in_(venue_scope))
+    else:
+        # COLLEGE_ADMIN：按学院过滤
+        college_id = admin.college_id
+        if college_id is None:
+            return [], 0
+        base = base.filter(Venue.college_id == college_id)
+
+    total = base.count()
+    rows = (
+        base.order_by(Booking.created_at.asc(), Booking.id.asc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    items = [
+        {
+            "id": b.id,
+            "booking_no": b.booking_no,
+            "venue_id": b.venue_id,
+            "venue_name": v.name,
+            "user_id": b.user_id,
+            "user_name": u.name,
+            "student_no": u.student_no,
+            "start_at": format_shanghai(b.start_at),
+            "end_at": format_shanghai(b.end_at),
+            "status": b.status,
+            "expected_participants": b.expected_participants,
+            "activity_type": b.activity_type,
+            "has_external_participants": b.has_external_participants,
+            "requested_equipment": b.requested_equipment,
+            "matched_rules": b.matched_rules,
+            "created_at": format_shanghai(b.created_at) if b.created_at else None,
+        }
+        for b, v, u in rows
+    ]
+    return items, total
+
+
+def _validate_approval_conflict(
+    db: Session,
+    *,
+    venue_id: int,
+    start_at: datetime,
+    end_at: datetime,
+    exclude_booking_id: int,
+) -> None:
+    """审批通过前：检查同场地是否有其他有效预约冲突（排除待审批预约自身）。
+
+    CONFLICT_BOOKING_STATUSES 含 PENDING_APPROVAL，因此待审批预约自身占着时段；
+    审批通过时需确认除自身外没有其他冲突预约。
+    """
+    stmt = (
+        select(Booking.id)
+        .where(
+            Booking.venue_id == venue_id,
+            Booking.id != exclude_booking_id,
+            Booking.status.in_(CONFLICT_BOOKING_STATUSES),
+            Booking.start_at < end_at,
+            Booking.end_at > start_at,
+        )
+        .with_for_update()
+    )
+    if db.scalars(stmt).first() is not None:
+        raise _biz("SLOT_CONFLICT", "审批复核失败：该时段已被其他预约占用")
+
+
+def approve_booking(
+    db: Session,
+    *,
+    admin: User,
+    booking_id: int,
+    decision: str,
+    comment: str | None,
+) -> dict:
+    """审批预约（APPROVE / REJECT）。
+
+    - 仅 PENDING_APPROVAL 可审批；其他状态返回 30011；
+    - 管理员须有该场地管理权限（VENUE_ADMIN 授权范围 / COLLEGE_ADMIN 学院范围）；
+    - APPROVE 前重新复核场地可用性（ENABLED / 开放时间 / 维护 / 冲突）；
+    - 审批人、时间、意见、审计日志与状态变更同事务提交；
+    - 幂等：状态机保证（重复审批返回 30011）。
+    """
+    from app.core import scopes as _scopes
+
+    now = now_shanghai()
+
+    # 先无锁定位 venue_id / user_id（仅用于锁序与权限初判）。
+    probe = (
+        db.query(Booking.venue_id, Booking.user_id, Booking.status)
+        .filter(Booking.id == booking_id)
+        .first()
+    )
+    if probe is None:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    # 权限初判（锁前快速拒绝，减少无效加锁）。
+    venue_scope = _admin_venue_scope(admin)
+    if venue_scope is not None:
+        # VENUE_ADMIN
+        if probe.venue_id not in venue_scope:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+    else:
+        # COLLEGE_ADMIN：需检查场地是否属于其学院（锁前初判，锁内复核）。
+        if admin.college_id is None:
+            raise ApiError(Code.FORBIDDEN, "无权限审批该预约", http_status=403)
+
+    try:
+        # 锁序：Venue → User（申请人）→ Booking（与 S4-3/S4-5 一致）。
+        venue = _lock_venue(db, probe.venue_id)
+
+        # COLLEGE_ADMIN 锁内复核学院范围（当前读）。
+        if venue_scope is None and admin.college_id is not None:
+            if venue.college_id != admin.college_id:
+                raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        _lock_user_row(db, probe.user_id)
+        booking = _lock_booking(db, booking_id)
+        if booking is None:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        # 锁内重新校验状态（当前读，不依赖旧快照）。
+        if booking.status != BOOKING_STATUS_PENDING_APPROVAL:
+            raise _biz("STATE_INVALID", "当前预约状态不允许审批")
+
+        if decision == DECISION_APPROVE:
+            # ---- 审批通过：重新复核场地可用性 ----
+            if venue.status != VENUE_STATUS_ENABLED:
+                raise _biz("VENUE_UNAVAILABLE", "审批复核失败：场地已停用")
+
+            hours, maintenances, _ = _lock_venue_children(db, venue.id)
+            _validate_open_hours(booking.start_at, booking.end_at, hours)
+            _validate_no_maintenance(booking.start_at, booking.end_at, maintenances)
+            _validate_approval_conflict(
+                db,
+                venue_id=venue.id,
+                start_at=booking.start_at,
+                end_at=booking.end_at,
+                exclude_booking_id=booking.id,
+            )
+
+            # 预约已开始则保守拒绝批准（不允许审批一个已经过了开始时间的预约）。
+            if now >= booking.start_at:
+                raise _biz("STATE_INVALID", "预约已开始，无法批准")
+
+            booking.status = BOOKING_STATUS_PENDING_CHECKIN
+            audit_action = AUDIT_ACTION_APPROVE
+            audit_detail = f"审批通过预约 {booking.booking_no}"
+        else:
+            # ---- 审批拒绝 ----
+            booking.status = BOOKING_STATUS_REJECTED
+            audit_action = AUDIT_ACTION_REJECT
+            audit_detail = f"审批拒绝预约 {booking.booking_no}"
+
+        # 写入审批人、时间、意见。
+        booking.approved_by = admin.id
+        booking.approved_at = now
+        booking.approve_comment = comment
+
+        # 审计日志（同事务）。
+        _write_audit(
+            db,
+            operator_id=admin.id,
+            action=audit_action,
+            booking_id=booking.id,
+            detail=audit_detail + (f"，意见：{comment}" if comment else ""),
+        )
+
+        db.commit()
+        logger.info(
+            "booking %s: id=%s no=%s admin=%s status=%s",
+            "approved" if decision == DECISION_APPROVE else "rejected",
+            booking.id, booking.booking_no, admin.id, booking.status,
+        )
+        return {
+            "id": booking.id,
+            "status": booking.status,
+            "approver_id": admin.id,
+            "approver_name": admin.name,
+            "approved_at": format_shanghai(booking.approved_at),
+            "comment": comment,
+        }
+
+    except ApiError:
+        db.rollback()
+        raise
+    except OperationalError:
+        db.rollback()
+        logger.exception("booking approve operational error")
         raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None

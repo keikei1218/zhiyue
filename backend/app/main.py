@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.admin_bookings import router as admin_bookings_router
 from app.api.admin_users import router as admin_users_router
 from app.api.auth import router as auth_router
 from app.api.bookings import router as bookings_router
@@ -78,6 +79,7 @@ app.include_router(users_router, prefix="/api")
 app.include_router(venues_router, prefix="/api")
 app.include_router(bookings_router, prefix="/api")
 app.include_router(admin_users_router, prefix="/api")
+app.include_router(admin_bookings_router, prefix="/api")
 app.include_router(venues_admin_router, prefix="/api")
 
 
