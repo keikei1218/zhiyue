@@ -269,7 +269,16 @@ S4-4 覆盖的测试用例：
 
 提交作者按实际完成者归属：
 
-- 后端（`backend/app/**` + `backend/tests/**`）：唐子淇
-- 小程序（`mini-program/**`）：梁润怡
+| Commit | 作者 | 说明 |
+|---|---|---|
+| `f113be5` | 唐子淇 | feat(backend): S4-4 本人预约列表与详情接口 |
+| `45fbfea` | 梁润怡 | feat(mini-program): S4-4 我的预约列表与详情页面 |
+| `cb3ff87` | 唐子淇 | docs(stage4): S4-4 我的预约列表与详情验收报告 |
 
-（提交与推送见随后的 git 操作记录，提交完成后补充 commit SHA 与远程同步状态。）
+- 本地 HEAD：`cb3ff87f105e58487cc217bced5cb65a4f36e6e0`
+- 远程 origin/main：`c082a3be8939ab40119b5e776015e2474961ce9a`
+- 本地领先远程 3 笔提交。
+
+**远程同步状态**：推送未成功。本机代理（`http_proxy`/`https_proxy` 指向 `127.0.0.1`）对 GitHub 返回 `502 CONNECT tunnel failed`；清空代理直连则超时（无法连接 `github.com:443`）。与旧账号交接报告第 2 节记录的「本机代理常 502」一致，属环境网络问题，非代码问题。
+
+待办：待网络/代理恢复后执行 `git push origin main` 完成远程同步。代码已完整提交到本地 main，未丢失。
