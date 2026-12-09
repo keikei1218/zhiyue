@@ -1,0 +1,153 @@
+.page {
+  padding: 24rpx;
+  background: #f5f7fa;
+  min-height: 100vh;
+}
+.filters {
+  background: #fff;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+.row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+.label {
+  font-size: 28rpx;
+  color: #1f2d3d;
+  width: 150rpx;
+  flex-shrink: 0;
+}
+.picker {
+  border: 1rpx solid #e4e7ed;
+  border-radius: 8rpx;
+  padding: 12rpx 20rpx;
+  min-width: 240rpx;
+  font-size: 28rpx;
+}
+.input {
+  flex: 1;
+  border: 1rpx solid #e4e7ed;
+  border-radius: 8rpx;
+  padding: 12rpx 16rpx;
+  font-size: 26rpx;
+  background: #fff;
+}
+.btn {
+  margin-left: 16rpx;
+  padding: 12rpx 24rpx;
+  background: #1f6feb;
+  color: #fff;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+}
+.equip {
+  border-top: 1rpx solid #f0f2f5;
+  padding-top: 20rpx;
+}
+.equip .label {
+  width: auto;
+}
+.equip-tip {
+  font-size: 24rpx;
+  color: #e6a23c;
+  margin: 10rpx 0 16rpx;
+}
+.equip-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+.equip-item {
+  font-size: 24rpx;
+  color: #606266;
+  border: 1rpx solid #dcdfe6;
+  border-radius: 30rpx;
+  padding: 10rpx 22rpx;
+  margin: 0 16rpx 16rpx 0;
+}
+.equip-item.checked {
+  color: #fff;
+  background: #1f6feb;
+  border-color: #1f6feb;
+}
+.window {
+  font-size: 24rpx;
+  color: #8492a6;
+  margin-bottom: 20rpx;
+  text-align: center;
+}
+.card {
+  background: #fff;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+.minutes {
+  font-size: 24rpx;
+  color: #1f6feb;
+}
+.meta {
+  font-size: 26rpx;
+  color: #8492a6;
+  margin-top: 10rpx;
+}
+.rule {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  color: #e6a23c;
+}
+.slots {
+  margin-top: 20rpx;
+  border-top: 1rpx solid #f0f2f5;
+  padding-top: 16rpx;
+}
+.slots-title {
+  font-size: 24rpx;
+  color: #606266;
+}
+.slot {
+  display: inline-block;
+  font-size: 26rpx;
+  color: #1f6feb;
+  background: #ecf5ff;
+  border-radius: 8rpx;
+  padding: 8rpx 16rpx;
+  margin: 12rpx 12rpx 0 0;
+}
+.state {
+  text-align: center;
+  font-size: 26rpx;
+  color: #909399;
+  padding: 40rpx 0;
+}
+.error {
+  background: #fef0f0;
+  color: #f56c6c;
+  font-size: 26rpx;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.load-more {
+  text-align: center;
+  font-size: 28rpx;
+  color: #1f6feb;
+  background: #fff;
+  border-radius: 12rpx;
+  padding: 24rpx;
+}

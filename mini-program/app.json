@@ -1,7 +1,8 @@
 {
   "pages": [
     "pages/login/index",
-    "pages/index/index"
+    "pages/index/index",
+    "pages/availability/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1f6feb",

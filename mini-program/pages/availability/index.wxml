@@ -1,0 +1,52 @@
+<view class="page">
+  <view class="filters">
+    <view class="row">
+      <text class="label">查询日期</text>
+      <picker mode="date" start="{{minDate}}" end="{{maxDate}}" value="{{date}}" bindchange="onDateChange">
+        <view class="picker">{{date}}</view>
+      </picker>
+    </view>
+
+    <view class="row">
+      <text class="label">最小容量</text>
+      <input class="input" type="number" placeholder="不限（未配置容量的场地不返回）" value="{{capacityInput}}" bindinput="onCapacityInput" />
+      <view class="btn" bindtap="onCapacityConfirm">应用</view>
+    </view>
+
+    <view class="equip">
+      <view class="label">需要特殊设备（需审批）</view>
+      <view class="equip-tip">勾选表示「使用该设备需管理员审批」，不代表场地已配备该设备</view>
+      <view class="equip-list">
+        <view wx:for="{{equipmentOptions}}" wx:key="code" data-index="{{index}}" bindtap="toggleEquipment" class="equip-item {{item.checked ? 'checked' : ''}}">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{queryWindow}}" class="window">可预约窗口：{{queryWindow.now}} ~ {{queryWindow.latest_bookable_at}}</view>
+
+  <view wx:if="{{loading && items.length === 0}}" class="state">加载中…</view>
+
+  <view wx:if="{{errorMsg}}" class="error">
+    <text>{{errorMsg}}</text>
+    <view class="btn" bindtap="retry">重试</view>
+  </view>
+
+  <view wx:if="{{!loading && !errorMsg && items.length === 0}}" class="state">当前条件下没有可预约时段</view>
+
+  <view wx:for="{{items}}" wx:key="venue_id" class="card">
+    <view class="card-head">
+      <text class="name">{{item.name}}</text>
+      <text class="minutes">{{item.available_minutes}} 分钟</text>
+    </view>
+    <view class="meta">{{item.location}} · {{item.college_name}}</view>
+    <view class="meta">容量：{{item.capacityText}}</view>
+    <view wx:if="{{item.ruleLabel}}" class="rule">{{item.ruleLabel}}（提交后可能需要审批）</view>
+    <view class="slots">
+      <view class="slots-title">可预约时段（北京时间）</view>
+      <view wx:for="{{item.slotRows}}" wx:for-item="slot" wx:key="start" class="slot">{{slot.start}} - {{slot.end}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{hasMore && items.length > 0}}" class="load-more" bindtap="loadMore">{{loading ? '加载中…' : '加载更多'}}</view>
+  <view wx:if="{{!hasMore && !loading && items.length > 0}}" class="state">已全部加载（共 {{total}} 个场地）</view>
+</view>

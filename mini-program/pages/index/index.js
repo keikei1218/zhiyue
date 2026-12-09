@@ -18,4 +18,8 @@ Page({
         this.setData({ health: null })
       })
   },
+  // S4-2-3：进入空档查询页（公开只读，无需登录）。
+  goAvailability() {
+    wx.navigateTo({ url: '/pages/availability/index' })
+  },
 })
