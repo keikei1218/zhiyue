@@ -101,11 +101,28 @@ def _cleanup():
 
 
 def test_table_exists_and_migration_applied():
+    """0003 引入 venue_special_rules；迁移链推进后 head 会继续前移。
+
+    S4-2-1 新增 0004 后，原断言「alembic_version 恰好为 0003」必然失败，
+    但 0003 的结构仍然有效。改为校验「已越过 0003」+ 表结构存在，
+    既保留原意，也不随每次迁移失效。
+    """
     s = _db()
     try:
         rows = s.execute(text("SELECT version_num FROM alembic_version")).fetchall()
         versions = {r[0] for r in rows}
-        assert "0003_venue_special_rules" in versions
+        assert versions, "alembic_version 为空：迁移未执行"
+        assert any(v[:4].isdigit() and int(v[:4]) >= 3 for v in versions), versions
+        cols = {
+            r[0]
+            for r in s.execute(
+                text(
+                    "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'venue_special_rules'"
+                )
+            ).fetchall()
+        }
+        assert {"id", "venue_id", "rule_type", "is_enabled", "config"} <= cols
     finally:
         s.close()
 

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date as DateType, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -25,14 +26,17 @@ from app.api.deps import (
     require_college_scope,
 )
 from app.core import scopes
-from app.core.codes import Code
+from app.core.codes import BUSINESS_CODES, Code
 from app.core.database import DB_READY, get_db
 from app.core.responses import ApiError, ok
+from app.core.special_rules import EQUIPMENT_TYPES
 from app.models.audit_log import AuditLog
 from app.models.booking import Booking
+from app.models.booking_status import ACTIVE_BOOKING_STATUSES
 from app.models.venue import Venue, VenueHours, VenueMaintenance
 from app.models.venue_special_rule import VenueSpecialRule
 from app.models.user import User
+from app.services.availability import beijing_now, query_available_venues
 from app.schemas.venue import (
     AffectedBookingBrief,
     HourItem,
@@ -67,7 +71,7 @@ _ACTION_VENUE_SPECIAL_RULES_UPDATE = "venue_special_rules_update"
 
 # 维护窗口"受影响预约"仅统计这些仍可能受影响的活跃状态：
 # 已完成/已取消/爽约/已拒绝的预约不再受未来维护窗口影响。
-_ACTIVE_BOOKING_STATUSES = ("PENDING_APPROVAL", "PENDING_CHECKIN", "CHECKED_IN")
+_ACTIVE_BOOKING_STATUSES = ACTIVE_BOOKING_STATUSES
 
 router = APIRouter(tags=["venues"])
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
@@ -185,6 +189,56 @@ def list_venues(
         )
     data = {"items": rows, "total": total, "page": page, "page_size": page_size}
     return ok(data)
+
+
+# S4-2-2：必须声明在 GET /venues/{venue_id} 之前。
+# 若放在其后，FastAPI 会先匹配 {venue_id}: int，把 "available" 判成参数类型错误返回 422。
+@router.get("/venues/available")
+def list_available_venues(
+    date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$", description="查询日期 YYYY-MM-DD"),
+    capacity_min: int | None = Query(None, ge=1, description="最小容量；capacity 为 NULL 不返回"),
+    equipment: list[str] | None = Query(
+        None, description="特殊设备审批条件（可重复）；仅代表需审批，不代表场地已配备"
+    ),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> dict:
+    """公开只读场地空档查询（S4-2-2）。
+
+    D-7 口径：无需登录、不返回个人信息，与 GET /api/venues 一致。
+    第一版不实现 start_time / end_time；日期查询返回当天全部可用时段。
+    计算全部由 app/services/availability.py 完成，本接口只读、不占位、不写库。
+    """
+    _require_db()
+    try:
+        target = DateType.fromisoformat(date)
+    except ValueError:
+        raise ApiError(Code.VALIDATION_ERROR, "date 不是合法日期（YYYY-MM-DD）", http_status=422)
+
+    invalid = [e for e in (equipment or []) if e not in EQUIPMENT_TYPES]
+    if invalid:
+        raise ApiError(Code.VALIDATION_ERROR, "equipment 含非法枚举值", http_status=422)
+
+    now = beijing_now()
+    # D-3：超出滚动 72 小时窗口返回 400 / 30005，不返回空列表。
+    if target < now.date() or datetime(target.year, target.month, target.day) > now + timedelta(hours=72):
+        raise ApiError(
+            BUSINESS_CODES["WINDOW_EXCEEDED"],
+            "查询日期超出 72 小时提前预约窗口",
+            http_status=400,
+        )
+
+    data = query_available_venues(
+        db,
+        target=target,
+        now=now,
+        capacity_min=capacity_min,
+        equipment=list(dict.fromkeys(equipment or [])),
+        page=page,
+        page_size=page_size,
+    )
+    return ok(data.model_dump())
 
 
 @router.get("/venues/{venue_id}")

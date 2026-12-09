@@ -1,0 +1,197 @@
+{
+  "target_date": "2026-12-10",
+  "timestamp": "2026-12-09T10:03:26",
+  "cases": [
+    {
+      "id": "A4-00a",
+      "name": "路由 /venues/available 不被 {venue_id} 拦截",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "A4-00b",
+      "name": "响应包含全部顶层字段与 window",
+      "status": "PASS",
+      "detail": "['date', 'items', 'page', 'page_size', 'total', 'window']"
+    },
+    {
+      "id": "A4-00c",
+      "name": "window.now 为秒级北京时间且无 Z/偏移",
+      "status": "PASS",
+      "detail": "2026-12-09T10:03:23"
+    },
+    {
+      "id": "A4-00d",
+      "name": "item 字段与 rule_hint 结构完整",
+      "status": "PASS",
+      "detail": "['available_minutes', 'capacity', 'college_id', 'college_name', 'location', 'name', 'rule_hint', 'slots', 'venue_id']"
+    },
+    {
+      "id": "A4-01",
+      "name": "空档结果与开放时间配置一致（通用两段）",
+      "status": "PASS",
+      "detail": "[('08:00', '12:00'), ('14:00', '18:00')]"
+    },
+    {
+      "id": "A4-02a",
+      "name": "只返回 ENABLED 场地（停用场地不出现）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "A4-02b",
+      "name": "capacity_min 筛选正确（20 不返回、30 返回）",
+      "status": "PASS",
+      "detail": "total=51"
+    },
+    {
+      "id": "A4-02c",
+      "name": "equipment 仅筛启用中的特殊设备审批条件",
+      "status": "PASS",
+      "detail": "total=16"
+    },
+    {
+      "id": "A4-02d",
+      "name": "capacity 为 NULL 的场地不参与容量筛选",
+      "status": "PASS",
+      "detail": "total=85"
+    },
+    {
+      "id": "A4-03a",
+      "name": "维护窗口 10:00-10:30 半开剔除、相邻时段不误删",
+      "status": "PASS",
+      "detail": "[('08:00', '10:00'), ('10:30', '20:00')]"
+    },
+    {
+      "id": "A4-03b",
+      "name": "PENDING_APPROVAL/PENDING_CHECKIN/CHECKED_IN 剔除、CANCELLED 不剔除",
+      "status": "PASS",
+      "detail": "[('08:00', '09:00'), ('09:30', '10:00'), ('10:30', '11:00'), ('11:30', '20:00')]"
+    },
+    {
+      "id": "A4-04",
+      "name": "空档查询只读（bookings 等表行数不变）",
+      "status": "PASS",
+      "detail": "before={'bookings': 10004, 'venues': 102, 'venue_hours': 102, 'venue_maintenance': 19, 'venue_special_rules': 33, 'audit_logs': 603} after={'bookings': 10004, 'venues': 102, 'venue_hours': 102, 'venue_maintenance': 19, 'venue_special_rules': 33, 'audit_logs': 603}"
+    },
+    {
+      "id": "E4-01",
+      "name": "没有开放时间配置的场地不返回",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "E4-02",
+      "name": "具体星期配置优先于通用配置",
+      "status": "PASS",
+      "detail": "[('08:00', '12:00')]"
+    },
+    {
+      "id": "E4-03",
+      "name": "相邻开放区间正确合并",
+      "status": "PASS",
+      "detail": "[('08:00', '12:00')]"
+    },
+    {
+      "id": "E4-04",
+      "name": "当天过去的时段不返回",
+      "status": "PASS",
+      "detail": "window.now=2026-12-09T10:03:23"
+    },
+    {
+      "id": "E4-05",
+      "name": "72 小时窗口含两端且不超出窗口",
+      "status": "PASS",
+      "detail": "status=200 latest=2026-12-12 10:03:23 total=98"
+    },
+    {
+      "id": "E4-06",
+      "name": "超出 72 小时返回 400 / 30005（不返回空列表）",
+      "status": "PASS",
+      "detail": "status=400 code=30005"
+    },
+    {
+      "id": "E4-07",
+      "name": "equipment 多值筛选（并集命中）",
+      "status": "PASS",
+      "detail": "total=31"
+    },
+    {
+      "id": "E4-08",
+      "name": "无效 equipment 枚举返回 422 / 10002",
+      "status": "PASS",
+      "detail": "status=422 code=10002"
+    },
+    {
+      "id": "E4-09",
+      "name": "date 格式非法返回 422 / 10002",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "E4-10",
+      "name": "分页边界（页内不重复、越界空 items、page_size 上限 100）",
+      "status": "PASS",
+      "detail": "total=98 p1=54 p2=55 size101=422"
+    },
+    {
+      "id": "E4-11",
+      "name": "第一版不实现 start_time/end_time（参数被忽略，结果不变）",
+      "status": "PASS",
+      "detail": "status=200 total=98"
+    },
+    {
+      "id": "E4-12",
+      "name": "slots 均为 30 分钟刻度合并区间且不跨开放边界",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "PERF",
+      "name": "记录空档查询 P95（100 场地 / 10000 历史预约）",
+      "status": "PASS",
+      "detail": "{'dataset': {'venues': 102, 'bookings': 10004}, 'requests': 50, 'p95_ms': 55.441, 'avg_ms': 51.257, 'min_ms': 44.577, 'max_ms': 112.154, 'note': '单进程串行 50 次 TestClient 请求，非并发压测；NFR-P02 需 S4-7 并发实测，本结果不标记为 NFR-P02 通过。'}"
+    },
+    {
+      "id": "PLAN",
+      "name": "输出实际 SQL 执行计划",
+      "status": "PASS",
+      "detail": "-> Filter: (bookings.`status` in ('PENDING_APPROVAL','PENDING_CHECKIN','CHECKED_IN'))  (cost=17.6 rows=0.911) (actual time=0.0467..0.51 rows=16 loops=1)     -> Index range scan on "
+    }
+  ],
+  "passed": 26,
+  "failed": [],
+  "performance": {
+    "dataset": {
+      "venues": 102,
+      "bookings": 10004
+    },
+    "requests": 50,
+    "p95_ms": 55.441,
+    "avg_ms": 51.257,
+    "min_ms": 44.577,
+    "max_ms": 112.154,
+    "note": "单进程串行 50 次 TestClient 请求，非并发压测；NFR-P02 需 S4-7 并发实测，本结果不标记为 NFR-P02 通过。"
+  },
+  "explain_plans": {
+    "analyze": "-> Filter: (bookings.`status` in ('PENDING_APPROVAL','PENDING_CHECKIN','CHECKED_IN'))  (cost=17.6 rows=0.911) (actual time=0.0467..0.51 rows=16 loops=1)\n    -> Index range scan on bookings using ix_bookings_venue_time over (venue_id = 54 AND '2026-12-09 22:00:00' <= start_at <= '2026-12-11 00:00:00' AND '2026-12-10 00:00:00' < end_at) OR (venue_id = 55 AND '2026-12-09 22:00:00' <= start_at <= '2026-12-11 00:00:00' AND '2026-12-10 00:00:00' < end_at) OR (18 more), with index condition: ((bookings.venue_id in (54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73)) and (bookings.start_at >= TIMESTAMP'2026-12-09 22:00:00') and (bookings.start_at < TIMESTAMP'2026-12-11 00:00:00') and (bookings.end_at > TIMESTAMP'2026-12-10 00:00:00'))  (cost=17.6 rows=28) (actual time=0.0427..0.489 rows=16 loops=1)\n",
+    "explain": "-> Filter: (bookings.`status` in ('PENDING_APPROVAL','PENDING_CHECKIN','CHECKED_IN'))  (cost=17.6 rows=0.911)\n    -> Index range scan on bookings using ix_bookings_venue_time over (venue_id = 54 AND '2026-12-09 22:00:00' <= start_at <= '2026-12-11 00:00:00' AND '2026-12-10 00:00:00' < end_at) OR (venue_id = 55 AND '2026-12-09 22:00:00' <= start_at <= '2026-12-11 00:00:00' AND '2026-12-10 00:00:00' < end_at) OR (18 more), with index condition: ((bookings.venue_id in (54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73)) and (bookings.start_at >= TIMESTAMP'2026-12-09 22:00:00') and (bookings.start_at < TIMESTAMP'2026-12-11 00:00:00') and (bookings.end_at > TIMESTAMP'2026-12-10 00:00:00'))  (cost=17.6 rows=28)\n"
+  },
+  "table_counts_before": {
+    "bookings": 10004,
+    "venues": 102,
+    "venue_hours": 102,
+    "venue_maintenance": 19,
+    "venue_special_rules": 33,
+    "audit_logs": 603
+  },
+  "table_counts_after": {
+    "bookings": 10004,
+    "venues": 102,
+    "venue_hours": 102,
+    "venue_maintenance": 19,
+    "venue_special_rules": 33,
+    "audit_logs": 603
+  },
+  "readonly_confirmed": true
+}

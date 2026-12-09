@@ -7,7 +7,17 @@ COMPLETED / CANCELLED / NO_SHOW / REJECTED。
 """
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -62,6 +72,23 @@ class Booking(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now(), onupdate=func.now(), comment="更新时间"
+    )
+
+    # ---- S4-2-1（0004）：阶段四特殊预约入参与规则快照，全部可空 ----
+    expected_participants: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, comment="预计参与人数"
+    )
+    activity_type: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, comment="活动类型"
+    )
+    has_external_participants: Mapped[bool | None] = mapped_column(
+        Boolean, nullable=True, comment="是否有校外人员"
+    )
+    requested_equipment: Mapped[list[str] | None] = mapped_column(
+        JSON, nullable=True, comment="本次申请的特殊设备类型数组"
+    )
+    matched_rules: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True, comment="服务端生成的命中规则快照（客户端禁止提交）"
     )
 
     venue: Mapped["Venue"] = relationship()

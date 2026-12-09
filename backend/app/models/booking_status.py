@@ -29,3 +29,12 @@ BOOKING_STATUSES: tuple[str, ...] = (
     BOOKING_STATUS_NO_SHOW,
     BOOKING_STATUS_REJECTED,
 )
+
+# 仍占用时段 / 仍可能受未来维护窗口影响的活跃状态。
+# 阶段三在 app/api/venues.py 内定义为 _ACTIVE_BOOKING_STATUSES；
+# S4-2 起提升到此常量，供空档查询服务与维护窗口查询共用同一口径，避免两处漂移。
+ACTIVE_BOOKING_STATUSES: tuple[str, ...] = (
+    BOOKING_STATUS_PENDING_APPROVAL,
+    BOOKING_STATUS_PENDING_CHECKIN,
+    BOOKING_STATUS_CHECKED_IN,
+)
