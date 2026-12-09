@@ -2,7 +2,7 @@
 
 > 执行日期：2026-12-09（GMT+8）
 > 范围：S4-2-0 准入复核 → S4-2-1 0004 迁移 → S4-2-2 后端空档查询 → S4-2-3 小程序页面 → S4-2-4 验收
-> 结论：**S4-2 开发完成，自动化验收 26/26 PASS、后端全量回归 182 passed；小程序运行验证 NOT TESTED；Git 远程同步 BLOCKED（GitHub 不可达）**。
+> 结论：**S4-2 开发完成，自动化验收 26/26 PASS、后端全量回归 182 passed；小程序运行验证 NOT TESTED；三笔提交已推送并与 origin/main 同步（HEAD `0997c95`）**。
 > 未重复执行 S4-0；未提前开发 S4-3 预约创建；未把任何待审批决策写成已批准。
 
 ---
@@ -164,7 +164,7 @@ mini-program/pages/index/index.js / index.wxml              （改：入口）
 mini-program/pages/availability/index.js / .json / .wxml / .wxss （新）
 ```
 
-**本报告**：`docs/S4-2_ACCEPTANCE_REPORT.md`（提交 ID 见本阶段最终交付汇报）。
+**本报告**：`docs/S4-2_ACCEPTANCE_REPORT.md`（首版提交 `0997c95`；同步状态补记的提交 ID 见本阶段最终交付汇报）。
 
 未提交（按用户指示保留）：`docs/S4-1_*.md` 五份待审核草案、`docs/A7_ACCEPTANCE_REPORT.md`、`docs/M1-0_BASELINE_REVIEW.md`、数据库备份文件（位于仓库外 `db_backups/`）。
 
@@ -179,7 +179,8 @@ mini-program/pages/availability/index.js / .json / .wxml / .wxss （新）
 
 - 分支 `main`；本地 HEAD `e6b1d7e9cc961e9f656a19308f90094b75798cb5`；基线 `58d71ee`。
 - 未使用 `git add -A`、rebase、amend、force push；提交前 `git diff --cached --check` 干净；提交作者与邮箱经 `git log --format` 复核无误。
-- **远程同步核对：BLOCKED / 未同步。** 直连推送两次均报 `Recv failure: Connection was reset` / `curl 28 Failed to connect to github.com:443`，经环境代理报 `schannel: server closed abruptly`，`git ls-remote` 同样失败。本地 `origin/main` 引用仍为 `58d71ee`。网络恢复后需执行 `git push origin main` 并用 `git ls-remote origin refs/heads/main` 复核，**本阶段不把「未推送」写成「已同步」**。
+- **远程同步核对：最终 PASS（含一次网络故障）。** 首次推送时 GitHub 不可达：直连报 `Recv failure: Connection was reset` / `curl 28 Failed to connect to github.com:443`，经环境代理报 `schannel: server closed abruptly`，`git ls-remote` 一度同样失败；当时本地 `origin/main` 引用仍为 `58d71ee`。远端恢复可达后重试成功：`58d71ee..0997c95  main -> main`；`git ls-remote origin refs/heads/main = 0997c95edef9d617a7e76f32df0ecf87d5663248`，与本地 HEAD 一致。
+- 本节初稿曾如实记录「BLOCKED / 未同步」，那是当时的真实状态；此处为最终复核补记，**未改写任何已推送历史**，也未把失败描述成成功。
 
 ---
 
@@ -194,5 +195,5 @@ mini-program/pages/availability/index.js / .json / .wxml / .wxss （新）
 3. 小程序运行验证 **NOT TESTED**（微信开发者工具未启动、touristappid、未真机联调）。
 4. 破坏性 downgrade **未在主库执行**；仅离线 SQL 验证，恢复保障需另行确认。
 5. `NFR-P02` **未判定通过**，需 S4-7 并发实测。
-6. GitHub 远程同步 **BLOCKED**，本地两笔（及本报告一笔）提交待网络恢复后推送。
+6. GitHub 曾短暂不可达，已恢复并完成同步（详见 §9）；若后续网络再异常，以 `git ls-remote origin refs/heads/main` 为准。
 7. 未提前开发 S4-3 预约创建；未重复执行 S4-0；未新增 `EXPIRED`；未使用 SQLite。
