@@ -31,9 +31,16 @@ const buildAvailableQuery = (params) => {
 // 第一版不传 start_time / end_time。
 const getAvailableVenues = (params) => get(`/api/venues/available?${buildAvailableQuery(params || {})}`)
 
+// S4-3-3 预约创建：身份由后端从 Token 解析，前端不传 user_id。
+// data: { venue_id, start_at, end_at, expected_participants?, activity_type?,
+//         has_external_participants?, requested_equipment? }
+// 时间格式固定 YYYY-MM-DDTHH:mm:ss（北京时间），禁止 toISOString()。
+const createBooking = (data) => post('/api/bookings', data)
+
 module.exports = {
   login,
   getCurrentUser,
   getHealth,
   getAvailableVenues,
+  createBooking,
 }

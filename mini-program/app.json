@@ -2,7 +2,8 @@
   "pages": [
     "pages/login/index",
     "pages/index/index",
-    "pages/availability/index"
+    "pages/availability/index",
+    "pages/booking-create/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1f6feb",

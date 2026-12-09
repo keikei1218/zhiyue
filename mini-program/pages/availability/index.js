@@ -30,6 +30,9 @@ const normalizeItem = (item) => {
     slotRows: (item.slots || []).map((s) => ({
       start: s.start_at.slice(11, 16),
       end: s.end_at.slice(11, 16),
+      // 保留后端原始北京时间字符串，供预约页原样提交，不做 Date 转换。
+      startAt: s.start_at,
+      endAt: s.end_at,
     })),
     ruleLabel: (hint.rule_types || []).length ? '含特殊预约审批条件' : '',
   }
@@ -148,5 +151,36 @@ Page({
 
   retry() {
     this.fetchList(true)
+  },
+
+  // S4-3-3：从空档时段进入预约表单。
+  // 只传场地 / 时段 / 容量 / 启用规则类型，不传 user_id（身份由后端从 Token 取）。
+  onBookSlot(e) {
+    const venueIndex = Number(e.currentTarget.dataset.venue)
+    const slotIndex = Number(e.currentTarget.dataset.slot)
+    const venue = this.data.items[venueIndex]
+    if (!venue) return
+    const slot = venue.slotRows[slotIndex]
+    if (!slot) return
+
+    if (!wx.getStorageSync('zhiyue_token')) {
+      wx.showToast({ title: '请先登录后再预约', icon: 'none' })
+      setTimeout(() => {
+        wx.navigateTo({ url: '/pages/login/index' })
+      }, 600)
+      return
+    }
+
+    const ruleTypes = ((venue.rule_hint || {}).rule_types || []).join(',')
+    const capacity = venue.capacity === null || venue.capacity === undefined ? '' : String(venue.capacity)
+    const query = [
+      `venue_id=${venue.venue_id}`,
+      `venue_name=${encodeURIComponent(venue.name)}`,
+      `start_at=${encodeURIComponent(slot.startAt)}`,
+      `end_at=${encodeURIComponent(slot.endAt)}`,
+      `capacity=${capacity}`,
+      `rules=${encodeURIComponent(ruleTypes)}`,
+    ].join('&')
+    wx.navigateTo({ url: `/pages/booking-create/index?${query}` })
   },
 })

@@ -43,7 +43,10 @@
     <view wx:if="{{item.ruleLabel}}" class="rule">{{item.ruleLabel}}（提交后可能需要审批）</view>
     <view class="slots">
       <view class="slots-title">可预约时段（北京时间）</view>
-      <view wx:for="{{item.slotRows}}" wx:for-item="slot" wx:key="start" class="slot">{{slot.start}} - {{slot.end}}</view>
+      <view wx:for="{{item.slotRows}}" wx:for-item="slot" wx:for-index="slotIndex" wx:key="start" class="slot">
+        <text class="slot-time">{{slot.start}} - {{slot.end}}</text>
+        <text class="slot-btn" data-venue="{{index}}" data-slot="{{slotIndex}}" catchtap="onBookSlot">预约</text>
+      </view>
     </view>
   </view>
 

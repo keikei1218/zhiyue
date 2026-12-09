@@ -118,13 +118,24 @@
   color: #606266;
 }
 .slot {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-size: 26rpx;
   color: #1f6feb;
   background: #ecf5ff;
   border-radius: 8rpx;
   padding: 8rpx 16rpx;
   margin: 12rpx 12rpx 0 0;
+}
+.slot-time {
+  margin-right: 12rpx;
+}
+.slot-btn {
+  padding: 4rpx 14rpx;
+  background: #1f6feb;
+  color: #fff;
+  border-radius: 6rpx;
+  font-size: 24rpx;
 }
 .state {
   text-align: center;

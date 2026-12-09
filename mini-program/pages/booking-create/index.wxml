@@ -1,0 +1,74 @@
+<view class="page">
+  <view class="card">
+    <view class="title">{{venueName}}</view>
+    <view class="meta">日期：{{dateText}}（北京时间）</view>
+    <view class="block">
+      <view class="label">开始时间<text class="req">*</text></view>
+      <picker mode="selector" range="{{timePoints}}" range-key="label" value="{{startIndex}}" bindchange="onStartChange">
+        <view class="picker">{{startText}}</view>
+      </picker>
+      <view class="label" style="margin-top: 20rpx;">结束时间<text class="req">*</text></view>
+      <picker mode="selector" range="{{timePoints}}" range-key="label" value="{{endIndex}}" bindchange="onEndChange">
+        <view class="picker">{{endText}}</view>
+      </picker>
+      <view class="tip">
+        可预约范围 {{rangeStartText}} - {{rangeEndText}}；当前 {{durationText}}（30 分钟一格，30-120 分钟）
+      </view>
+    </view>
+    <view wx:if="{{capacityText}}" class="meta">场地容量：{{capacityText}} 人</view>
+    <view wx:if="{{ruleTypes.length > 0}}" class="hint">该场地含特殊预约审批条件（{{ruleLabel}}），提交后可能进入待审批。</view>
+  </view>
+
+  <view class="card">
+    <view class="block">
+      <view class="label">参与人数<text wx:if="{{needParticipants}}" class="req">*</text></view>
+      <input
+        class="input"
+        type="number"
+        value="{{participants}}"
+        placeholder="{{needParticipants ? '该场地必须填写' : '可不填'}}"
+        bindinput="onParticipantsInput"
+      />
+      <view wx:if="{{capacityNum}}" class="tip">上限 {{capacityNum}} 人（等于上限允许，超过将被拒绝）</view>
+    </view>
+
+    <view class="block" wx:if="{{needActivity}}">
+      <view class="label">活动类型<text class="req">*</text></view>
+      <picker mode="selector" range="{{activityOptions}}" range-key="label" value="{{activityIndex}}" bindchange="onActivityChange">
+        <view class="picker">{{activityLabel || '请选择活动类型'}}</view>
+      </picker>
+    </view>
+
+    <view class="block" wx:if="{{needExternal}}">
+      <view class="label">是否有校外人员<text class="req">*</text></view>
+      <switch checked="{{hasExternal}}" bindchange="onExternalChange" />
+      <view class="tip">选择「否」同样有效，不会被当成未填写</view>
+    </view>
+
+    <view class="block" wx:if="{{needEquipment}}">
+      <view class="label">申请特殊设备<text class="req">*</text></view>
+      <view class="tip">不申请请保持全不勾选（空数组同样有效）</view>
+      <checkbox-group bindchange="onEquipmentChange">
+        <label class="equip-item" wx:for="{{equipmentOptions}}" wx:key="code">
+          <checkbox value="{{item.code}}" checked="{{item.checked}}" />
+          <text>{{item.label}}</text>
+        </label>
+      </checkbox-group>
+    </view>
+
+    <view wx:if="{{errorMsg}}" class="error">{{errorMsg}}</view>
+
+    <button class="submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="onSubmit">
+      {{submitting ? '提交中…' : '提交预约'}}
+    </button>
+  </view>
+
+  <view wx:if="{{result}}" class="card">
+    <view class="title">预约创建成功</view>
+    <view class="meta">预约编号：{{result.booking_no}}</view>
+    <view class="meta">状态：{{result.statusText}}</view>
+    <view wx:if="{{result.matchedLabel}}" class="meta">命中规则：{{result.matchedLabel}}</view>
+    <view wx:if="{{result.statusText === '待审批'}}" class="hint">预约需管理员审批通过后才可签到，请留意审批结果。</view>
+    <button class="submit" bindtap="backToAvailability">返回空档查询</button>
+  </view>
+</view>

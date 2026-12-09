@@ -10,7 +10,8 @@
     "enhance": true,
     "postcss": true,
     "minified": true,
-    "newFeature": true
+    "newFeature": true,
+    "minifyWXML": true
   },
   "compileType": "miniprogram",
   "libVersion": "3.5.0",
