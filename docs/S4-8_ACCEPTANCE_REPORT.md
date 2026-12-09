@@ -247,10 +247,12 @@
 
 | Commit | 内容 |
 |---|---|
-| feat(backend): S4-8 全流程联调脚本 | prepare_s48_data.py、test_s48_integration.py |
-| docs(stage4): S4-8 与阶段四最终验收报告 | S4-8_ACCEPTANCE_REPORT.md、STAGE4_FINAL_ACCEPTANCE_REPORT.md |
+| `b71284c` | feat(backend): S4-8 全流程联调脚本（prepare_s48_data.py、test_s48_integration.py、.gitignore） |
+| `260131f` | docs(stage4): S4-8 与阶段四最终验收报告（S4-8_ACCEPTANCE_REPORT.md、STAGE4_FINAL_ACCEPTANCE_REPORT.md） |
 
 实际提交 author 沿用 `keikei1218 <1946657609@qq.com>`（与 S4-4 至 S4-7 后端提交一致）。
+
+**远程同步状态：推送未成功。** 本机代理对 GitHub 返回 `502 CONNECT tunnel failed`，清空代理直连则 `Connection was reset`。属环境网络问题，非代码问题。代码已完整提交到本地 main（HEAD=`260131f`，领先 origin/main 2 笔），未丢失。待网络/代理恢复后执行 `git push origin main`。
 
 ---
 
