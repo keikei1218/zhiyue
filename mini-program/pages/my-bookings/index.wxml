@@ -42,6 +42,11 @@
       <view class="card-time">
         {{item.dateText}} {{item.startText}} - {{item.endText}}
       </view>
+      <view wx:if="{{item.canCancel || item.canFinish}}" class="card-actions">
+        <text wx:if="{{item.canCancel}}" class="action-tag tag-cancel">可取消</text>
+        <text wx:if="{{item.canFinish}}" class="action-tag tag-finish">可提前结束</text>
+        <text class="action-hint">点击查看详情</text>
+      </view>
     </view>
 
     <view wx:if="{{hasMore}}" class="load-more">上拉加载更多…</view>

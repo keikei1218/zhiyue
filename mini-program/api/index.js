@@ -54,6 +54,14 @@ const getMyBookings = (params) => {
 // S4-4 本人预约详情：身份由后端从 Token 解析，前端不传 user_id。
 const getMyBookingDetail = (bookingId) => get(`/api/bookings/${bookingId}`)
 
+// S4-5 取消本人预约：仅 PENDING_APPROVAL / PENDING_CHECKIN 且未开始可取消。
+// 返回 { id, status, credit_deduction }；扣分由后端按 C-08 判定，前端不自行计算。
+const cancelBooking = (bookingId) => post(`/api/bookings/${bookingId}/cancel`)
+
+// S4-5 提前结束本人预约：仅 CHECKED_IN 可提前结束。
+// 返回 { id, status, actual_end_at, credit_added }；实际结束时间由后端确定。
+const finishBooking = (bookingId) => post(`/api/bookings/${bookingId}/finish`)
+
 module.exports = {
   login,
   getCurrentUser,
@@ -62,4 +70,6 @@ module.exports = {
   createBooking,
   getMyBookings,
   getMyBookingDetail,
+  cancelBooking,
+  finishBooking,
 }

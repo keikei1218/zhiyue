@@ -93,3 +93,32 @@
   border: 1rpx solid #1f6feb;
   border-radius: 32rpx;
 }
+
+/* S4-5 操作按钮区 */
+.action-bar {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 8rpx;
+  padding-bottom: 40rpx;
+}
+.btn {
+  flex: 1;
+  font-size: 30rpx;
+  border-radius: 12rpx;
+  line-height: 2.6;
+}
+.btn::after {
+  border: none;
+}
+.btn-cancel {
+  color: #f56c6c;
+  background: #fff;
+  border: 1rpx solid #f56c6c;
+}
+.btn-finish {
+  color: #fff;
+  background: #1f6feb;
+}
+.btn[disabled] {
+  opacity: 0.5;
+}

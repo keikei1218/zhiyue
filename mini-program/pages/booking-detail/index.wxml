@@ -81,5 +81,21 @@
         <view class="value">{{booking.actualEndText}}</view>
       </view>
     </view>
+
+    <!-- S4-5 操作区：按状态展示，前端仅控制交互，后端做最终权限/状态判定 -->
+    <view wx:if="{{booking.canCancel || booking.canFinish}}" class="action-bar">
+      <button
+        wx:if="{{booking.canCancel}}"
+        class="btn btn-cancel"
+        disabled="{{submitting}}"
+        bindtap="onCancelTap"
+      >取消预约</button>
+      <button
+        wx:if="{{booking.canFinish}}"
+        class="btn btn-finish"
+        disabled="{{submitting}}"
+        bindtap="onFinishTap"
+      >提前结束</button>
+    </view>
   </block>
 </view>

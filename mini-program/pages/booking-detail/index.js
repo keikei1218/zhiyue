@@ -1,8 +1,8 @@
-// 智约学生端：预约详情（S4-4）
+// 智约学生端：预约详情（S4-4 + S4-5）
 // 复用 utils/request.js 与 api/index.js；身份由后端从 Token 解析，前端不传 user_id。
 // 只展示后端真实返回的字段，不伪造审批人 / 意见 / 信用分等信息；
-// S4-4 不提供取消 / 提前结束 / 签到 / 审批等任何可执行动作按钮。
-const { getMyBookingDetail } = require('../../api/index')
+// S4-5 新增：按状态展示「取消预约 / 提前结束」入口，二次确认 + 防重复提交。
+const { getMyBookingDetail, cancelBooking, finishBooking } = require('../../api/index')
 const { handleUnauthorized } = require('../../utils/request')
 
 const STATUS_TEXT = {
@@ -38,12 +38,18 @@ const EQUIPMENT_LABEL = {
 
 const sliceTime = (iso) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)}` : '')
 
+// 可取消状态：PENDING_APPROVAL / PENDING_CHECKIN。
+const CANCELABLE_STATUS = ['PENDING_APPROVAL', 'PENDING_CHECKIN']
+// 可提前结束状态：CHECKED_IN。
+const FINISHABLE_STATUS = ['CHECKED_IN']
+
 Page({
   data: {
     id: 0,
     loading: true,
     errorMsg: '',
     booking: null,
+    submitting: false,
   },
 
   onLoad(options) {
@@ -81,6 +87,9 @@ Page({
     const activityType = data.activity_type
     const equipment = (data.requested_equipment || []).map((code) => EQUIPMENT_LABEL[code] || code)
 
+    const canCancel = CANCELABLE_STATUS.indexOf(data.status) >= 0
+    const canFinish = FINISHABLE_STATUS.indexOf(data.status) >= 0
+
     return {
       ...data,
       statusText: STATUS_TEXT[data.status] || data.status,
@@ -105,7 +114,85 @@ Page({
       checkInText: data.check_in_at ? sliceTime(data.check_in_at) : '',
       actualEndText: data.actual_end_at ? sliceTime(data.actual_end_at) : '',
       approvedText: data.approved_at ? sliceTime(data.approved_at) : '',
+      canCancel,
+      canFinish,
+      // 展示后端返回的实际积分变动（不自行计算最终信用分）。
+      creditDelta: data.credit_deduction !== null && data.credit_deduction !== undefined
+        ? data.credit_deduction
+        : null,
     }
+  },
+
+  // 取消预约：二次确认。
+  onCancelTap() {
+    if (this.data.submitting) return
+    const booking = this.data.booking
+    if (!booking || !booking.canCancel) return
+    wx.showModal({
+      title: '取消预约',
+      content: '确定取消该预约吗？若距开始不足 30 分钟将扣除 5 积分。',
+      confirmText: '确定取消',
+      confirmColor: '#f56c6c',
+      success: (res) => {
+        if (res.confirm) this.doCancel()
+      },
+    })
+  },
+
+  doCancel() {
+    this.setData({ submitting: true })
+    cancelBooking(this.data.id)
+      .then((data) => {
+        const deduction = data.credit_deduction
+        const tip = deduction < 0 ? `预约已取消，扣除 ${deduction} 积分` : '预约已取消'
+        wx.showToast({ title: tip, icon: 'none' })
+        // 刷新详情（状态已变为 CANCELLED，按钮消失）。
+        this.setData({ submitting: false })
+        this.fetchDetail()
+      })
+      .catch((err) => {
+        this.setData({ submitting: false })
+        if (err && err.httpStatus === 401) {
+          handleUnauthorized()
+          return
+        }
+        wx.showToast({ title: (err && err.message) || '取消失败', icon: 'none' })
+      })
+  },
+
+  // 提前结束：二次确认。
+  onFinishTap() {
+    if (this.data.submitting) return
+    const booking = this.data.booking
+    if (!booking || !booking.canFinish) return
+    wx.showModal({
+      title: '提前结束',
+      content: '确定提前结束该预约吗？提前结束后无法恢复，剩余时段将释放。',
+      confirmText: '确定结束',
+      confirmColor: '#1f6feb',
+      success: (res) => {
+        if (res.confirm) this.doFinish()
+      },
+    })
+  },
+
+  doFinish() {
+    this.setData({ submitting: true })
+    finishBooking(this.data.id)
+      .then((data) => {
+        const added = data.credit_added
+        wx.showToast({ title: `预约已完成，奖励 ${added} 积分`, icon: 'none' })
+        this.setData({ submitting: false })
+        this.fetchDetail()
+      })
+      .catch((err) => {
+        this.setData({ submitting: false })
+        if (err && err.httpStatus === 401) {
+          handleUnauthorized()
+          return
+        }
+        wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+      })
   },
 
   retry() {

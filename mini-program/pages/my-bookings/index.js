@@ -31,13 +31,20 @@ const STATUS_FILTERS = [
 ]
 
 // 后端字段 -> 展示字段：时间只切片，不 new Date()。
-const normalizeItem = (item) => ({
-  ...item,
-  statusText: STATUS_TEXT[item.status] || item.status,
-  dateText: (item.start_at || '').slice(0, 10),
-  startText: (item.start_at || '').slice(11, 16),
-  endText: (item.end_at || '').slice(11, 16),
-})
+const normalizeItem = (item) => {
+  // 可操作标记：前端仅用于展示提示，真正的权限/状态判定由后端负责。
+  const canCancel = item.status === 'PENDING_APPROVAL' || item.status === 'PENDING_CHECKIN'
+  const canFinish = item.status === 'CHECKED_IN'
+  return {
+    ...item,
+    statusText: STATUS_TEXT[item.status] || item.status,
+    dateText: (item.start_at || '').slice(0, 10),
+    startText: (item.start_at || '').slice(11, 16),
+    endText: (item.end_at || '').slice(11, 16),
+    canCancel,
+    canFinish,
+  }
+}
 
 Page({
   data: {

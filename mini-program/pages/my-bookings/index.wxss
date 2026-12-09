@@ -66,6 +66,33 @@
   color: #606266;
 }
 
+/* S4-5 卡片操作提示 */
+.card-actions {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f0f2f5;
+  display: flex;
+  align-items: center;
+}
+.action-tag {
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 20rpx;
+  margin-right: 12rpx;
+}
+.tag-cancel {
+  color: #f56c6c;
+  background: #fef0f0;
+}
+.tag-finish {
+  color: #1f6feb;
+  background: #ecf5ff;
+}
+.action-hint {
+  font-size: 22rpx;
+  color: #c0c4cc;
+}
+
 /* 状态占位 */
 .state {
   padding: 120rpx 0;
