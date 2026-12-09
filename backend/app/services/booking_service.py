@@ -37,17 +37,27 @@ from app.core.special_rules import (
     RULE_TYPE_SPECIAL_EQUIPMENT,
 )
 from app.core.time_utils import format_shanghai, now_shanghai
+from app.models.audit_log import AuditLog
 from app.models.booking import Booking
 from app.models.booking_status import (
+    BOOKING_STATUS_CANCELLED,
+    BOOKING_STATUS_CHECKED_IN,
+    BOOKING_STATUS_COMPLETED,
     BOOKING_STATUS_PENDING_APPROVAL,
     BOOKING_STATUS_PENDING_CHECKIN,
     CONFLICT_BOOKING_STATUSES,
     QUOTA_BOOKING_STATUSES,
 )
+from app.models.credit import CreditAccount, CreditRecord
 from app.models.user import User
 from app.models.venue import Venue, VenueHours, VenueMaintenance
 from app.models.venue_special_rule import VenueSpecialRule
-from app.schemas.booking import BookingCreateData, BookingCreateRequest
+from app.schemas.booking import (
+    BookingCancelData,
+    BookingCreateData,
+    BookingCreateRequest,
+    BookingFinishData,
+)
 from app.schemas.venue import VENUE_STATUS_ENABLED
 
 logger = logging.getLogger("app.booking")
@@ -62,6 +72,21 @@ MAX_ACTIVE_BOOKINGS = 2
 # 预约编号：``B{start_at:%Y%m%d}{id:06d}``，超过六位不截断（直接全量拼接）。
 _BOOKING_NO_PREFIX = "B"
 _TEMP_BOOKING_NO_PREFIX = "T"
+
+# ---- S4-5 取消 / 提前结束信用参数（与业务规则卡第 6 项、契约 4.3 / 6.2 一致）----
+CANCEL_GRACE_MINUTES = 30      # 取消宽限：距开始 ≥30 分钟不扣分
+CANCEL_LATE_DEDUCTION = -5     # 距开始不足 30 分钟取消扣分
+FINISH_CREDIT_AWARD = 5        # 正常完成 / 提前结束奖励
+CREDIT_SCORE_MIN = 0           # 积分下限
+CREDIT_SCORE_MAX = 100         # 积分上限
+
+# 信用变动类型（与 credit.py 模型 CheckConstraint 严格一致）。
+CREDIT_TYPE_COMPLETE = "COMPLETE"
+CREDIT_TYPE_CANCEL_LATE = "CANCEL_LATE"
+
+# 审计动作类型（只追加，不可变）。
+AUDIT_ACTION_CANCEL = "booking_cancel"
+AUDIT_ACTION_FINISH = "booking_finish"
 
 
 def _biz(key: str, message: str | None = None) -> ApiError:
@@ -513,3 +538,259 @@ def get_my_booking(db: Session, *, user_id: int, booking_id: int) -> Booking | N
         .filter(Booking.id == booking_id, Booking.user_id == user_id)
         .first()
     )
+
+
+# --------------------------------------------------------------------------
+# S4-5：取消预约 / 提前结束（状态变更 + 信用 + 审计，单一事务）
+# --------------------------------------------------------------------------
+
+def _lock_booking(db: Session, booking_id: int) -> Booking | None:
+    """当前读锁定目标预约行（锁序第 3 位），返回最新已提交状态。
+
+    仅在调用方已持有 Venue / User 行锁之后调用，遵守与 S4-3 一致的锁序，
+    避免与预约创建（Venue -> User -> 冲突预约行）发生死锁。
+    """
+    stmt = (
+        select(Booking)
+        .where(Booking.id == booking_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return db.scalars(stmt).first()
+
+
+def _lock_credit_account(db: Session, user_id: int) -> CreditAccount | None:
+    """当前读锁定信用账户行（锁序第 4 位）。"""
+    stmt = (
+        select(CreditAccount)
+        .where(CreditAccount.user_id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return db.scalars(stmt).first()
+
+
+def _apply_credit_change(
+    db: Session,
+    *,
+    user_id: int,
+    change: int,
+    credit_type: str,
+    reason: str,
+    booking_id: int,
+) -> int:
+    """在同一事务内更新信用余额并追加流水，返回变动后余额。
+
+    - 余额夹取到 [0, 100]；
+    - 同时写入 CreditRecord（type/change/balance_after/reason/related_booking_id）；
+    - 账户缺失视为数据异常（500），不回退部分写入由外层整体回滚保证。
+    """
+    account = _lock_credit_account(db, user_id)
+    if account is None:
+        raise ApiError(Code.INTERNAL_ERROR, "信用账户不存在", http_status=500)
+
+    new_score = max(CREDIT_SCORE_MIN, min(CREDIT_SCORE_MAX, account.score + change))
+    actual_change = new_score - account.score
+
+    account.score = new_score
+    db.add(
+        CreditRecord(
+            user_id=user_id,
+            type=credit_type,
+            change=actual_change,
+            balance_after=new_score,
+            reason=reason,
+            related_booking_id=booking_id,
+        )
+    )
+    return new_score
+
+
+def _write_audit(
+    db: Session,
+    *,
+    operator_id: int,
+    action: str,
+    booking_id: int,
+    detail: str,
+) -> None:
+    """追加操作审计日志（与业务变更同事务提交）。"""
+    db.add(
+        AuditLog(
+            operator_id=operator_id,
+            action=action,
+            target_type="booking",
+            target_id=booking_id,
+            detail=detail,
+        )
+    )
+
+
+def cancel_booking(db: Session, *, user: User, booking_id: int) -> BookingCancelData:
+    """取消本人预约（C-08）。
+
+    - 仅本人预约；越权 / 不存在统一 404（不泄露存在性）；
+    - 仅 ``PENDING_APPROVAL`` / ``PENDING_CHECKIN`` 可取消；
+    - 预约已开始一律拒绝（不允许绕过签到 / 爽约流程）；
+    - 距开始 ≥30 分钟不扣分，不足 30 分钟扣 -5，恰好 30 分钟不扣分；
+    - 状态变更、信用余额、信用流水、审计日志在同一事务提交。
+    """
+    now = now_shanghai()
+
+    # 先无锁定位 venue_id（仅用于锁序，不作为业务判定依据）。
+    probe = (
+        db.query(Booking.venue_id, Booking.user_id)
+        .filter(Booking.id == booking_id)
+        .first()
+    )
+    if probe is None or probe.user_id != user.id:
+        # 越权与不存在统一 404，避免泄露他人预约存在性。
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    try:
+        # 锁序：Venue -> User -> Booking（与 S4-3 一致）。
+        _lock_venue(db, probe.venue_id)
+        _lock_user_row(db, user.id)
+        booking = _lock_booking(db, booking_id)
+        if booking is None:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        # 在锁内重新校验所有者（当前读，不依赖旧快照）。
+        if booking.user_id != user.id:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        # 状态机：仅两种待处理状态可取消。
+        if booking.status not in (BOOKING_STATUS_PENDING_APPROVAL, BOOKING_STATUS_PENDING_CHECKIN):
+            raise _biz("STATE_INVALID", "当前预约状态不允许取消")
+
+        # 时间规则：预约开始后禁止普通取消。
+        if now >= booking.start_at:
+            raise _biz("STATE_INVALID", "预约已开始，无法取消")
+
+        # 积分规则（C-08）：恰好 30 分钟不扣分，不足 30 分钟扣 -5。
+        minutes_until_start = int((booking.start_at - now).total_seconds() // 60)
+        if minutes_until_start >= CANCEL_GRACE_MINUTES:
+            deduction = 0
+            credit_type = None
+        else:
+            deduction = CANCEL_LATE_DEDUCTION
+            credit_type = CREDIT_TYPE_CANCEL_LATE
+
+        # 更新预约状态。
+        booking.status = BOOKING_STATUS_CANCELLED
+        booking.credit_deduction = deduction if deduction < 0 else 0
+
+        # 信用变动（仅扣分时记流水；0 分取消不产生流水）。
+        if credit_type is not None:
+            _apply_credit_change(
+                db,
+                user_id=user.id,
+                change=deduction,
+                credit_type=credit_type,
+                reason=f"预约开始前不足 {CANCEL_GRACE_MINUTES} 分钟取消",
+                booking_id=booking.id,
+            )
+
+        _write_audit(
+            db,
+            operator_id=user.id,
+            action=AUDIT_ACTION_CANCEL,
+            booking_id=booking.id,
+            detail=f"取消预约 {booking.booking_no}，扣分 {deduction}",
+        )
+
+        db.commit()
+        logger.info(
+            "booking cancelled: id=%s no=%s user=%s deduction=%s",
+            booking.id, booking.booking_no, user.id, deduction,
+        )
+        return BookingCancelData(
+            id=booking.id,
+            status=booking.status,
+            credit_deduction=deduction,
+        )
+
+    except ApiError:
+        db.rollback()
+        raise
+    except OperationalError:
+        db.rollback()
+        logger.exception("booking cancel operational error")
+        raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None
+
+
+def finish_booking(db: Session, *, user: User, booking_id: int) -> BookingFinishData:
+    """提前结束本人预约（仅 CHECKED_IN）。
+
+    - 仅本人预约；越权 / 不存在统一 404；
+    - 仅 ``CHECKED_IN`` 状态可提前结束，其他状态一律拒绝；
+    - 实际结束时间由服务端 ``now_shanghai()`` 获取，不信任客户端；
+    - 转 ``COMPLETED``，奖励 +5 分（上限 100）；
+    - 状态变更、信用余额、信用流水、审计日志在同一事务提交。
+    """
+    now = now_shanghai()
+
+    probe = (
+        db.query(Booking.venue_id, Booking.user_id)
+        .filter(Booking.id == booking_id)
+        .first()
+    )
+    if probe is None or probe.user_id != user.id:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    try:
+        _lock_venue(db, probe.venue_id)
+        _lock_user_row(db, user.id)
+        booking = _lock_booking(db, booking_id)
+        if booking is None:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        if booking.user_id != user.id:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        if booking.status != BOOKING_STATUS_CHECKED_IN:
+            raise _biz("STATE_INVALID", "当前预约状态不允许提前结束")
+
+        # 实际结束时间必须晚于预约开始时间（数据异常则拒绝）。
+        if now <= booking.start_at:
+            raise _biz("STATE_INVALID", "预约尚未开始，无法提前结束")
+
+        booking.status = BOOKING_STATUS_COMPLETED
+        booking.actual_end_at = now
+
+        new_score = _apply_credit_change(
+            db,
+            user_id=user.id,
+            change=FINISH_CREDIT_AWARD,
+            credit_type=CREDIT_TYPE_COMPLETE,
+            reason="提前结束预约",
+            booking_id=booking.id,
+        )
+
+        _write_audit(
+            db,
+            operator_id=user.id,
+            action=AUDIT_ACTION_FINISH,
+            booking_id=booking.id,
+            detail=f"提前结束预约 {booking.booking_no}",
+        )
+
+        db.commit()
+        logger.info(
+            "booking finished: id=%s no=%s user=%s actual_end=%s",
+            booking.id, booking.booking_no, user.id, now,
+        )
+        return BookingFinishData(
+            id=booking.id,
+            status=booking.status,
+            actual_end_at=format_shanghai(booking.actual_end_at),
+            credit_added=FINISH_CREDIT_AWARD,
+        )
+
+    except ApiError:
+        db.rollback()
+        raise
+    except OperationalError:
+        db.rollback()
+        logger.exception("booking finish operational error")
+        raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None

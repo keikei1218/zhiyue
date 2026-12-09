@@ -1,10 +1,12 @@
-"""预约路由（S4-3 创建 + S4-4 列表/详情）。
+"""预约路由（S4-3 创建 + S4-4 列表/详情 + S4-5 取消/提前结束）。
 
-- ``POST /api/bookings``           创建预约（学生本人，身份取自 Token）
-- ``GET  /api/bookings``           本人预约列表（分页 + 状态筛选 + 数据隔离）
-- ``GET  /api/bookings/{id}``      本人预约详情（越权保护）
+- ``POST /api/bookings``                 创建预约（学生本人，身份取自 Token）
+- ``GET  /api/bookings``                 本人预约列表（分页 + 状态筛选 + 数据隔离）
+- ``GET  /api/bookings/{id}``            本人预约详情（越权保护）
+- ``POST /api/bookings/{id}/cancel``     取消本人预约（PENDING_APPROVAL / PENDING_CHECKIN）
+- ``POST /api/bookings/{id}/finish``     提前结束本人预约（CHECKED_IN）
 
-取消 / 提前结束 / 审批 / 签到不在本阶段范围，不在此文件预留占位实现。
+审批 / 签到不在本阶段范围，不在此文件预留占位实现。
 """
 from __future__ import annotations
 
@@ -27,7 +29,13 @@ from app.schemas.booking import (
     BookingListData,
     BookingListItem,
 )
-from app.services.booking_service import create_booking, get_my_booking, list_my_bookings
+from app.services.booking_service import (
+    cancel_booking,
+    create_booking,
+    finish_booking,
+    get_my_booking,
+    list_my_bookings,
+)
 
 logger = logging.getLogger("app.booking")
 
@@ -115,6 +123,50 @@ def get_my_booking_endpoint(
         raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
 
     return ok(_to_detail(booking).model_dump())
+
+
+@router.post("/{booking_id}/cancel")
+def cancel_booking_endpoint(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """取消本人预约。
+
+    - 身份一律取自 Token，不接受客户端传入 user_id；
+    - 仅纯学生可取消（管理员账号不具备学生预约资格，返回 403）；
+    - 仅 ``PENDING_APPROVAL`` / ``PENDING_CHECKIN`` 且未开始可取消；
+    - 越权 / 不存在统一 404；状态不允许 / 已开始返回 400（30011）。
+    """
+    _require_db()
+
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可取消预约", http_status=403)
+
+    data = cancel_booking(db, user=user, booking_id=booking_id)
+    return ok(data.model_dump())
+
+
+@router.post("/{booking_id}/finish")
+def finish_booking_endpoint(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """提前结束本人预约。
+
+    - 身份一律取自 Token；
+    - 仅纯学生可提前结束（管理员账号不具备学生预约资格，返回 403）；
+    - 仅 ``CHECKED_IN`` 状态可提前结束，其他状态一律拒绝；
+    - 越权 / 不存在统一 404；状态不允许返回 400（30011）。
+    """
+    _require_db()
+
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可提前结束预约", http_status=403)
+
+    data = finish_booking(db, user=user, booking_id=booking_id)
+    return ok(data.model_dump())
 
 
 def _to_list_item(booking) -> BookingListItem:

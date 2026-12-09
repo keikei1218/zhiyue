@@ -178,3 +178,29 @@ class BookingListData(BaseModel):
     total: int = 0
     page: int = 1
     page_size: int = 20
+
+
+class BookingCancelData(BaseModel):
+    """取消预约成功响应数据（S4-5）。
+
+    与 API 契约 4.3 节对齐：返回预约 ID、变更后状态与本次扣分。
+    ``credit_deduction`` 为 0（提前 ≥30 分钟）或 -5（提前不足 30 分钟），
+    实际余额变化由 CreditRecord 承载，不在此重复返回。
+    """
+
+    id: int
+    status: str
+    credit_deduction: int
+
+
+class BookingFinishData(BaseModel):
+    """提前结束成功响应数据（S4-5）。
+
+    与 API 契约 6.2 节对齐：返回预约 ID、变更后状态、
+    服务端记录的实际结束时间与本次奖励分（+5）。
+    """
+
+    id: int
+    status: str
+    actual_end_at: str
+    credit_added: int
