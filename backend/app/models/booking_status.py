@@ -33,8 +33,20 @@ BOOKING_STATUSES: tuple[str, ...] = (
 # 仍占用时段 / 仍可能受未来维护窗口影响的活跃状态。
 # 阶段三在 app/api/venues.py 内定义为 _ACTIVE_BOOKING_STATUSES；
 # S4-2 起提升到此常量，供空档查询服务与维护窗口查询共用同一口径，避免两处漂移。
-ACTIVE_BOOKING_STATUSES: tuple[str, ...] = (
+#
+# S4-3 说明：本集合即 C-03「同场地冲突」口径，含 CHECKED_IN。
+CONFLICT_BOOKING_STATUSES: tuple[str, ...] = (
     BOOKING_STATUS_PENDING_APPROVAL,
     BOOKING_STATUS_PENDING_CHECKIN,
     BOOKING_STATUS_CHECKED_IN,
+)
+
+# 兼容既有引用（S4-2 空档查询 / 维护窗口）：与冲突口径完全一致，不另立一套语义。
+ACTIVE_BOOKING_STATUSES: tuple[str, ...] = CONFLICT_BOOKING_STATUSES
+
+# C-12「同时有效预约数」口径：只统计待审批与待签到，其他状态（含 CHECKED_IN）不计入。
+# 与上面冲突集合刻意分开，原因见业务规则卡 C-12 与 C-03 的状态定义差异。
+QUOTA_BOOKING_STATUSES: tuple[str, ...] = (
+    BOOKING_STATUS_PENDING_APPROVAL,
+    BOOKING_STATUS_PENDING_CHECKIN,
 )

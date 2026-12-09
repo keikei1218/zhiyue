@@ -19,6 +19,7 @@ import json
 from datetime import date as DateType, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -81,6 +82,21 @@ def _require_db() -> None:
     """数据库未就绪时返回 500（系统故障，非认证失败）。"""
     if not DB_READY:
         raise ApiError(Code.INTERNAL_ERROR, "服务暂时不可用", http_status=500)
+
+
+def _lock_venue_row(db: Session, venue_id: int) -> Venue | None:
+    """锁定父级场地行（当前读）。
+
+    S4-3（Q7）：预约创建按「场地行 -> 用户行 -> 冲突行」加锁，并读取场地配置。
+    管理端凡是会修改场地配置（容量 / 开放时间 / 维护 / 特殊规则 / 状态）的接口，
+    必须在事务首步锁同一父级场地行，否则会与预约创建相互穿透。
+    """
+    return db.scalars(
+        select(Venue)
+        .where(Venue.id == venue_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).first()
 
 
 def _write_audit(
@@ -378,7 +394,7 @@ def update_venue(
 ) -> dict:
     """编辑场地：COLLEGE_ADMIN / VENUE_ADMIN（本场地），后端重新校验范围。"""
     _require_db()
-    venue = db.get(Venue, venue_id)
+    venue = _lock_venue_row(db, venue_id)
     if venue is None:
         raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
     _check_venue_scope(user, venue)
@@ -430,7 +446,7 @@ def change_venue_status(
 ) -> dict:
     """启用/停用场地：仅 COLLEGE_ADMIN，且场地须属于当前学院。"""
     _require_db()
-    venue = db.get(Venue, venue_id)
+    venue = _lock_venue_row(db, venue_id)
     if venue is None or venue.college_id != college_id:
         # 越权/不存在统一返回 404，不泄露存在性。
         raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
@@ -482,16 +498,25 @@ def replace_venue_hours(
     空数组表示清空；成功后再查询返回保存结果。
     """
     _require_db()
-    venue = db.get(Venue, venue_id)
+    venue = _lock_venue_row(db, venue_id)
     if venue is None:
         raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
     _check_venue_scope(user, venue)
 
-    before = _hours_of(venue)
+    # 当前读取代 relationship 懒加载：避免 RR 快照读到并发的旧时段后整体覆盖。
+    old_hours = list(
+        db.scalars(
+            select(VenueHours)
+            .where(VenueHours.venue_id == venue_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    )
+    before = [_hour_to_item(h) for h in old_hours]
     after = body.hours
 
     # 整体替换：删除旧时段。
-    for h in list(venue.hours):
+    for h in old_hours:
         db.delete(h)
     db.flush()
 
@@ -607,7 +632,7 @@ def create_venue_maintenance(
     写审计（同事务）；返回维护窗口 + affected_bookings。
     """
     _require_db()
-    venue = db.get(Venue, venue_id)
+    venue = _lock_venue_row(db, venue_id)
     if venue is None:
         raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
     _check_venue_scope(user, venue)
@@ -711,18 +736,29 @@ def replace_venue_special_rules(
     空数组清空全部规则；同一事务删除旧记录 + 写入新记录 + 审计，失败回滚。
     """
     _require_db()
-    venue = db.get(Venue, venue_id)
+    venue = _lock_venue_row(db, venue_id)
     if venue is None:
         raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
     _check_special_rules_scope(user, venue)
 
-    before = [_rule_to_item(r) for r in sorted(venue.special_rules, key=lambda r: r.rule_type)]
+    # 当前读取代 relationship 懒加载：避免 RR 快照读到并发修改前的旧规则，
+    # 否则「删除旧规则 + 写入新规则」会覆盖掉别人刚提交的配置。
+    old_rules = list(
+        db.scalars(
+            select(VenueSpecialRule)
+            .where(VenueSpecialRule.venue_id == venue_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    )
+
+    before = [_rule_to_item(r) for r in sorted(old_rules, key=lambda r: r.rule_type)]
     before_summary = _rules_summary(before)
 
     # 删除旧规则，再写入新规则（同一事务）。
     # 必须先 flush 使删除落库，再插入新记录：唯一约束 (venue_id, rule_type)
     # 会在 UnitOfWork 中「先 INSERT 后 DELETE」导致同类型规则二次保存冲突（1062）。
-    for old in list(venue.special_rules):
+    for old in old_rules:
         db.delete(old)
     db.flush()
     for item in body.rules:

@@ -54,6 +54,9 @@ BUSINESS_CODES: dict[str, int] = {
     "QR_VENUE_MISMATCH": 30013,
     "CHECKIN_TOO_EARLY": 30014,
     "CHECKIN_TOO_LATE": 30015,
+    # S4-3 预约创建（30017 保留：信用停权检查不在本阶段实现）
+    "CAPACITY_EXCEEDED": 30016,
+    "RULE_INPUT_INVALID": 30018,
 }
 
 # 业务错误码常量（便于代码引用，数值与 BUSINESS_CODES 保持一致）。
@@ -76,6 +79,8 @@ BUSINESS_MESSAGES: dict[int, str] = {
     30013: "二维码场地与预约不匹配",
     30014: "提前签到（早于开始前 10 分钟）",
     30015: "超时签到（晚于开始后 20 分钟）",
+    30016: "参与人数超过场地容量",
+    30018: "特殊预约入参不合法",
 }
 
 
