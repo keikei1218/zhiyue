@@ -2,7 +2,7 @@
 
 > 执行日期：2026-12-09（GMT+8）
 > 范围：S4-2-0 准入复核 → S4-2-1 0004 迁移 → S4-2-2 后端空档查询 → S4-2-3 小程序页面 → S4-2-4 验收
-> 结论：**S4-2 开发完成，自动化验收 26/26 PASS、后端全量回归 182 passed；小程序运行验证 NOT TESTED；三笔提交已推送并与 origin/main 同步（HEAD `0997c95`）**。
+> 结论：**S4-2 开发完成，自动化验收 26/26 PASS、后端全量回归 182 passed；小程序运行验证 NOT TESTED；四笔提交已推送并与 origin/main 同步（HEAD `344f7b3`，完整 ID `344f7b30365ea6e555e67689f7675dd6ab2ff14d`）**。
 > 未重复执行 S4-0；未提前开发 S4-3 预约创建；未把任何待审批决策写成已批准。
 
 ---
@@ -164,23 +164,50 @@ mini-program/pages/index/index.js / index.wxml              （改：入口）
 mini-program/pages/availability/index.js / .json / .wxml / .wxss （新）
 ```
 
-**本报告**：`docs/S4-2_ACCEPTANCE_REPORT.md`（首版提交 `0997c95`；同步状态补记的提交 ID 见本阶段最终交付汇报）。
+**本报告**：`docs/S4-2_ACCEPTANCE_REPORT.md` — 首版提交 `0997c95`（`0997c95edef9d617a7e76f32df0ecf87d5663248`，新增）、远程同步最终核对补记提交 `344f7b3`（`344f7b30365ea6e555e67689f7675dd6ab2ff14d`，修改）。四笔交付提交的作者、完整 ID 与远程核对结果统一见 §9。
 
 未提交（按用户指示保留）：`docs/S4-1_*.md` 五份待审核草案、`docs/A7_ACCEPTANCE_REPORT.md`、`docs/M1-0_BASELINE_REVIEW.md`、数据库备份文件（位于仓库外 `db_backups/`）。
 
 ---
 
-## 9. 交付物 10：Git 提交与远程同步核对
+## 9. 交付物 10：Git 提交与远程同步核对（S4-2 最终收尾统一版）
 
-| 提交 | 作者 | 邮箱 | 内容 |
-|---|---|---|---|
-| `1ffc8ce` | 唐子淇 | `1946657609@qq.com` | 后端 0004 迁移、空档 API、验收脚本/结果、准入报告（11 文件） |
-| `e6b1d7e` | 梁润怡 | `1813535029@qq.com` | 小程序空档页面与 API 封装（8 文件） |
+本节依据最终收尾时重新执行的五条命令实测结果统一：`git branch --show-current`、`git status --short`、`git log --oneline --decorate -8`、`git log --format="%H | %an <%ae> | %s" -8`、`git ls-remote origin refs/heads/main`；不沿用任何中间汇报中的旧值。
 
-- 分支 `main`；本地 HEAD `e6b1d7e9cc961e9f656a19308f90094b75798cb5`；基线 `58d71ee`。
-- 未使用 `git add -A`、rebase、amend、force push；提交前 `git diff --cached --check` 干净；提交作者与邮箱经 `git log --format` 复核无误。
-- **远程同步核对：最终 PASS（含一次网络故障）。** 首次推送时 GitHub 不可达：直连报 `Recv failure: Connection was reset` / `curl 28 Failed to connect to github.com:443`，经环境代理报 `schannel: server closed abruptly`，`git ls-remote` 一度同样失败；当时本地 `origin/main` 引用仍为 `58d71ee`。远端恢复可达后重试成功：`58d71ee..0997c95  main -> main`；`git ls-remote origin refs/heads/main = 0997c95edef9d617a7e76f32df0ecf87d5663248`，与本地 HEAD 一致。
-- 本节初稿曾如实记录「BLOCKED / 未同步」，那是当时的真实状态；此处为最终复核补记，**未改写任何已推送历史**，也未把失败描述成成功。
+### 9.1 四笔 S4-2 交付提交（`main` 单分支）
+
+| 序 | 短 ID | 完整 Commit ID | 作者 | 邮箱 | 提交说明 | 修改文件 |
+|---|---|---|---|---|---|---|
+| 1 | `1ffc8ce` | `1ffc8ceca6433e42219a0fe1108d8ae86a9ce3d6` | 唐子淇 | `1946657609@qq.com` | `feat(backend): S4-2 0004 迁移与场地空档查询接口（含自动化验收）` | 11（新增 8 / 修改 3） |
+| 2 | `e6b1d7e` | `e6b1d7e9cc961e9f656a19308f90094b75798cb5` | 梁润怡 | `1813535029@qq.com` | `feat(mini-program): S4-2 空档筛选与结果展示页面（复用 request 封装）` | 8（新增 4 / 修改 4） |
+| 3 | `0997c95` | `0997c95edef9d617a7e76f32df0ecf87d5663248` | 唐子淇 | `1946657609@qq.com` | `docs(stage4): 新增 S4-2 空档查询验收报告` | 1（新增本报告） |
+| 4 | `344f7b3` | `344f7b30365ea6e555e67689f7675dd6ab2ff14d` | 唐子淇 | `1946657609@qq.com` | `docs(stage4): 补记 S4-2 远程同步最终核对结果` | 1（修改本报告） |
+
+提交时间（GMT+8）：`1ffc8ce` 10:08:19、`e6b1d7e` 10:08:26、`0997c95` 10:13:15、`344f7b3` 10:14:26。文件清单经 `git show --name-status` 逐笔核对：第 1 笔见 §8「后端 / 迁移 / 验收」清单，第 2 笔见 §8「小程序」清单，第 3、4 笔均为 `docs/S4-2_ACCEPTANCE_REPORT.md`。
+
+### 9.2 分支、HEAD 与 origin/main 实测
+
+| 检查 | 实测结果 |
+|---|---|
+| `git branch --show-current` | `main` |
+| `git status --short` | 无已跟踪文件改动；仅 7 个未跟踪文档（5 份 `docs/S4-1_*.md` 草案、`docs/A7_ACCEPTANCE_REPORT.md`、`docs/M1-0_BASELINE_REVIEW.md`） |
+| 本地 HEAD | `344f7b30365ea6e555e67689f7675dd6ab2ff14d` |
+| 本地 `origin/main` 引用 | `344f7b30365ea6e555e67689f7675dd6ab2ff14d` |
+| `git ls-remote origin refs/heads/main` | `344f7b30365ea6e555e67689f7675dd6ab2ff14d	refs/heads/main`（退出码 0） |
+| `git rev-list --left-right --count origin/main...HEAD` | `0	0`（无 ahead / behind） |
+| `git log --oneline --decorate -8` 首行 | `344f7b3 (HEAD -> main, origin/main, origin/HEAD)` |
+
+**最终结论**：当前分支 `main`；本地 HEAD、本地 `origin/main` 引用与 GitHub 远端 `refs/heads/main` 三者完全一致，均为 **`344f7b30365ea6e555e67689f7675dd6ab2ff14d`**；四笔提交真实存在，顺序为 `1ffc8ce → e6b1d7e → 0997c95 → 344f7b3`。`58d71ee` 仅是 S4-2 开始前的阶段三基线提交（见 §1 准入复核表），**不是本阶段 HEAD**。
+
+### 9.3 远程同步过程（含网络故障，如实记录）
+
+首次推送时 GitHub 间歇不可达：直连报 `Recv failure: Connection was reset` / `curl 28 Failed to connect to github.com:443`，经环境代理报 `schannel: server closed abruptly`，`git ls-remote` 一度同样失败；当时本地 `origin/main` 引用仍为 `58d71ee`。远端恢复可达后重试推送成功，推送链最终为 **`58d71ee..344f7b3  main -> main`**；收尾复核 `git ls-remote origin refs/heads/main = 344f7b30365ea6e555e67689f7675dd6ab2ff14d`，与本地 HEAD 一致，**最终状态：已同步**。
+
+本节初稿（`0997c95` 时期）曾如实记录「BLOCKED / 未同步」并以 `0997c95` 为当时 HEAD，那是中间真实状态；本最终收尾版已统一为上述四笔提交与实际远端结果，**未改写任何已推送提交历史**，也未把失败描述成成功。`344f7b3` 是 S4-2 交付链最后一笔；本文件此后的收尾修订提交 ID 及提交后 `HEAD`/`origin/main` 复核结果，记入 S4-2 最终交付汇报与工作日志，不在此冒充交付链 HEAD。
+
+### 9.4 协作纪律
+
+未使用 `git add -A`、rebase、amend、force push；每次提交前 `git diff --cached --check` 干净；四笔提交的作者姓名与邮箱经 `git log --format` 逐笔复核，与实际负责人一致；未修改阶段三历史提交，未覆盖他人未提交修改。
 
 ---
 
