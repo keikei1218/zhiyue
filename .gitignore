@@ -23,6 +23,9 @@ backend/app/logs/
 # 性能/并发测试运行产物（临时结果快照，不入库）
 backend/perf/results_*.json
 
+# S4-8 联调数据清单（含测试账号密码，不入库）
+backend/perf/s48_data_*.json
+
 # 前端
 node_modules/
 dist/
