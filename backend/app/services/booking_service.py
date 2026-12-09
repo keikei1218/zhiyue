@@ -459,3 +459,57 @@ def create_booking(db: Session, *, user: User, payload: BookingCreateRequest) ->
         db.rollback()
         logger.exception("booking create operational error")
         raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None
+
+
+# --------------------------------------------------------------------------
+# S4-4：本人预约列表与详情（只读）
+# --------------------------------------------------------------------------
+
+def list_my_bookings(
+    db: Session,
+    *,
+    user_id: int,
+    page: int,
+    page_size: int,
+    status: str | None,
+) -> tuple[list[Booking], int]:
+    """查询本人预约列表（分页 + 可选状态筛选）。
+
+    - 数据隔离：强制以 user_id 过滤，与当前登录用户绑定，不信任客户端；
+    - 场地名称：一次 JOIN Venue 完成关联，避免逐条 N+1 查询；
+    - 稳定排序：``start_at DESC, id DESC``（同开始时间按主键倒序兜底，
+      保证分页在数据未变化时结果稳定）；
+    - 数据库分页：``offset/limit`` 下推到 SQL，不在 Python 层做全量分页。
+    """
+    base = (
+        db.query(Booking)
+        .join(Venue, Booking.venue_id == Venue.id)
+        .filter(Booking.user_id == user_id)
+    )
+    if status:
+        base = base.filter(Booking.status == status)
+
+    total = base.count()
+
+    items = (
+        base.order_by(Booking.start_at.desc(), Booking.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return items, total
+
+
+def get_my_booking(db: Session, *, user_id: int, booking_id: int) -> Booking | None:
+    """查询本人单条预约详情。
+
+    - 仅返回 ``booking_id`` 与 ``user_id`` 同时匹配的记录；
+    - 越权 / 不存在统一返回 None，由调用方映射为 404，避免泄露存在性差异；
+    - 场地名称通过 JOIN 一并取出，避免详情页二次查询。
+    """
+    return (
+        db.query(Booking)
+        .join(Venue, Booking.venue_id == Venue.id)
+        .filter(Booking.id == booking_id, Booking.user_id == user_id)
+        .first()
+    )

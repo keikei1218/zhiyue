@@ -1,15 +1,16 @@
-"""预约路由（S4-3）。
+"""预约路由（S4-3 创建 + S4-4 列表/详情）。
 
-本阶段只实现创建：
-- ``POST /api/bookings``  创建预约（学生本人，身份取自 Token）
+- ``POST /api/bookings``           创建预约（学生本人，身份取自 Token）
+- ``GET  /api/bookings``           本人预约列表（分页 + 状态筛选 + 数据隔离）
+- ``GET  /api/bookings/{id}``      本人预约详情（越权保护）
 
-列表 / 详情 / 取消 / 审批不在本阶段范围，不在此文件预留占位实现。
+取消 / 提前结束 / 审批 / 签到不在本阶段范围，不在此文件预留占位实现。
 """
 from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -17,13 +18,26 @@ from app.core import scopes
 from app.core.codes import Code
 from app.core.database import DB_READY, get_db
 from app.core.responses import ApiError, ok
+from app.core.time_utils import format_shanghai
+from app.models.booking_status import BOOKING_STATUSES
 from app.models.user import User
-from app.schemas.booking import BookingCreateRequest
-from app.services.booking_service import create_booking
+from app.schemas.booking import (
+    BookingCreateRequest,
+    BookingDetailData,
+    BookingListData,
+    BookingListItem,
+)
+from app.services.booking_service import create_booking, get_my_booking, list_my_bookings
 
 logger = logging.getLogger("app.booking")
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
+
+
+def _require_db() -> None:
+    """数据库未就绪时返回 500（系统故障，非认证失败）。"""
+    if not DB_READY:
+        raise ApiError(Code.INTERNAL_ERROR, "服务暂时不可用", http_status=500)
 
 
 @router.post("")
@@ -38,11 +52,100 @@ def create_booking_endpoint(
     - 仅纯学生可创建（管理员账号不具备学生预约资格，返回 403）；
     - 所有业务规则由服务层在同一事务内最终判定。
     """
-    if not DB_READY:
-        raise ApiError(Code.INTERNAL_ERROR, "服务暂时不可用", http_status=500)
+    _require_db()
 
     if not scopes.is_student(user):
         raise ApiError(Code.FORBIDDEN, "仅学生可创建预约", http_status=403)
 
     data = create_booking(db, user=user, payload=payload)
     return ok(data.model_dump())
+
+
+@router.get("")
+def list_my_bookings_endpoint(
+    status: str | None = Query(None, description="按预约状态筛选（七种正式状态之一）"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """本人预约列表。
+
+    - 身份一律取自 Token，用户 ID 由后端确定，不接受客户端传入；
+    - 仅纯学生可查询（管理员账号不具备学生预约资格，返回 403）；
+    - status 非空时校验为七种正式状态之一，非法值返回 422（10002）；
+    - 分页参数遵循契约：page 从 1 开始，page_size 范围 1–100。
+    """
+    _require_db()
+
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可查询本人预约", http_status=403)
+
+    if status is not None and status not in BOOKING_STATUSES:
+        raise ApiError(Code.VALIDATION_ERROR, "status 不是合法的预约状态", http_status=422)
+
+    items, total = list_my_bookings(
+        db, user_id=user.id, page=page, page_size=page_size, status=status
+    )
+    rows = [_to_list_item(b) for b in items]
+    data = BookingListData(items=rows, total=total, page=page, page_size=page_size)
+    return ok(data.model_dump())
+
+
+@router.get("/{booking_id}")
+def get_my_booking_endpoint(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """本人预约详情。
+
+    - 身份一律取自 Token；
+    - 仅允许读取本人预约：``booking_id`` 与 ``user_id`` 同时匹配才返回；
+    - 不存在 / 非本人预约统一返回 404，不泄露其他用户预约的存在性；
+    - 详情字段仅在数据真实存在时返回，不伪造审批 / 签到 / 扣分信息。
+    """
+    _require_db()
+
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可查询本人预约", http_status=403)
+
+    booking = get_my_booking(db, user_id=user.id, booking_id=booking_id)
+    if booking is None:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    return ok(_to_detail(booking).model_dump())
+
+
+def _to_list_item(booking) -> BookingListItem:
+    """Booking -> 列表项（venue_name 经 JOIN 后的 relationship 冗余返回）。"""
+    return BookingListItem(
+        id=booking.id,
+        booking_no=booking.booking_no,
+        venue_id=booking.venue_id,
+        venue_name=booking.venue.name if booking.venue else "",
+        start_at=format_shanghai(booking.start_at),
+        end_at=format_shanghai(booking.end_at),
+        status=booking.status,
+        expected_participants=booking.expected_participants,
+        activity_type=booking.activity_type,
+        has_external_participants=booking.has_external_participants,
+        requested_equipment=booking.requested_equipment,
+        created_at=format_shanghai(booking.created_at) if booking.created_at else None,
+    )
+
+
+def _to_detail(booking) -> BookingDetailData:
+    """Booking -> 详情（在列表项基础上补充仅详情可见字段）。"""
+    item = _to_list_item(booking)
+    return BookingDetailData(
+        **item.model_dump(),
+        user_id=booking.user_id,
+        check_in_at=format_shanghai(booking.check_in_at) if booking.check_in_at else None,
+        actual_end_at=format_shanghai(booking.actual_end_at) if booking.actual_end_at else None,
+        credit_deduction=booking.credit_deduction,
+        approved_by=booking.approved_by,
+        approved_at=format_shanghai(booking.approved_at) if booking.approved_at else None,
+        approve_comment=booking.approve_comment,
+        matched_rules=booking.matched_rules,
+    )

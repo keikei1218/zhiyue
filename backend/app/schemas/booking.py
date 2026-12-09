@@ -128,3 +128,53 @@ class BookingCreateData(BaseModel):
             requested_equipment=requested_equipment,
             created_at=format_shanghai(created_at) if created_at else None,
         )
+
+
+class BookingListItem(BaseModel):
+    """本人预约列表项（S4-4）。
+
+    与 API 契约 4.2 节对齐：列表项与详情项共用同一预约对象结构，
+    字段与数据模型一一对应，不凭空新增数据库字段。
+    列表至少保留契约约定的核心字段：id / booking_no / venue_id /
+    venue_name / start_at / end_at / status。
+    """
+
+    id: int
+    booking_no: str
+    venue_id: int
+    venue_name: str
+    start_at: str
+    end_at: str
+    status: str
+    expected_participants: int | None = None
+    activity_type: str | None = None
+    has_external_participants: bool | None = None
+    requested_equipment: list[str] | None = None
+    created_at: str | None = None
+
+
+class BookingDetailData(BookingListItem):
+    """本人预约详情（S4-4）。
+
+    在列表项基础上补充仅详情可见的字段：user_id、签到/结束时间、
+    扣分、审批信息与特殊规则快照。审批字段仅在数据真实存在时返回，
+    不伪造审批人 / 意见 / 时间。
+    """
+
+    user_id: int
+    check_in_at: str | None = None
+    actual_end_at: str | None = None
+    credit_deduction: int | None = None
+    approved_by: int | None = None
+    approved_at: str | None = None
+    approve_comment: str | None = None
+    matched_rules: dict | None = None
+
+
+class BookingListData(BaseModel):
+    """本人预约列表分页数据（S4-4）。"""
+
+    items: list[BookingListItem] = Field(default_factory=list)
+    total: int = 0
+    page: int = 1
+    page_size: int = 20
