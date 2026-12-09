@@ -281,8 +281,14 @@ S4-5 覆盖用例（A 取消 15、B 提前结束 8、C 审计 2、D 并发 3、E
 
 | Commit | 作者 | 说明 |
 |---|---|---|
-| （后端） | 唐子淇 | feat(backend): S4-5 取消预约与提前结束接口 |
-| （小程序） | 梁润怡 | feat(mini-program): S4-5 取消与提前结束交互 |
-| （文档） | 唐子淇 | docs(stage4): S4-5 验收报告 |
+| `ce70b2b` | 唐子淇 | feat(backend): S4-5 取消预约与提前结束接口 |
+| `c4267f7` | 梁润怡 | feat(mini-program): S4-5 取消与提前结束交互 |
+| `7b3a410` | 唐子淇 | docs(stage4): S4-5 取消预约与提前结束验收报告 |
 
-（提交与推送见随后的 git 操作记录，提交完成后补充 commit SHA。）
+- 本地 HEAD：`7b3a410`
+- 远程 origin/main：`dc807c5`
+- 本地领先远程 3 笔提交。
+
+**远程同步状态**：推送未成功。本机代理（`http_proxy` 指向 `127.0.0.1:62394`）对 GitHub 返回 `502 CONNECT tunnel failed`，清空代理直连则超时（`Failed to connect to github.com:443`）。与旧账号交接报告记录一致，属环境网络问题，非代码问题。
+
+待办：待网络/代理恢复后执行 `git push origin main` 完成远程同步。代码已完整提交到本地 main，未丢失。
