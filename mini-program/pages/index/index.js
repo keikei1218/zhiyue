@@ -22,9 +22,15 @@ Page({
   goAvailability() {
     wx.navigateTo({ url: '/pages/availability/index' })
   },
-  // 「我的」入口尚未接入（阶段六/七）：wxml 已绑定 bindtap，此处必须有同名方法，
-  // 否则点击会触发 "does not have a method goMine" 的运行时告警。
+  // S4-4：进入「我的预约」列表页。身份由后端从 Token 解析，前端不传 user_id。
   goMine() {
-    wx.showToast({ title: '该功能将在后续模块接入', icon: 'none' })
+    if (!wx.getStorageSync('zhiyue_token')) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      setTimeout(() => {
+        wx.navigateTo({ url: '/pages/login/index' })
+      }, 600)
+      return
+    }
+    wx.navigateTo({ url: '/pages/my-bookings/index' })
   },
 })

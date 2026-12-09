@@ -37,10 +37,29 @@ const getAvailableVenues = (params) => get(`/api/venues/available?${buildAvailab
 // 时间格式固定 YYYY-MM-DDTHH:mm:ss（北京时间），禁止 toISOString()。
 const createBooking = (data) => post('/api/bookings', data)
 
+// S4-4 本人预约列表：身份由后端从 Token 解析，前端不传 user_id。
+// params: { status?, page, pageSize }；status 为七种正式状态之一，可选。
+const getMyBookings = (params) => {
+  const parts = []
+  const append = (key, value) => {
+    if (value === undefined || value === null || value === '') return
+    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+  }
+  append('status', (params || {}).status)
+  append('page', (params || {}).page)
+  append('page_size', (params || {}).pageSize)
+  return get(`/api/bookings?${parts.join('&')}`)
+}
+
+// S4-4 本人预约详情：身份由后端从 Token 解析，前端不传 user_id。
+const getMyBookingDetail = (bookingId) => get(`/api/bookings/${bookingId}`)
+
 module.exports = {
   login,
   getCurrentUser,
   getHealth,
   getAvailableVenues,
   createBooking,
+  getMyBookings,
+  getMyBookingDetail,
 }

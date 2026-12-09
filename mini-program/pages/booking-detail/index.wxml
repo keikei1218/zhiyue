@@ -1,0 +1,85 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state">加载中…</view>
+
+  <view wx:elif="{{errorMsg}}" class="state">
+    <view class="error-text">{{errorMsg}}</view>
+    <view class="retry" bindtap="retry">重新加载</view>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="head">
+        <view class="status status-{{booking.status}}">{{booking.statusText}}</view>
+        <view class="booking-no">{{booking.booking_no}}</view>
+      </view>
+
+      <view class="row">
+        <view class="label">场地</view>
+        <view class="value">{{booking.venue_name}}</view>
+      </view>
+      <view class="row">
+        <view class="label">日期</view>
+        <view class="value">{{booking.dateText}}</view>
+      </view>
+      <view class="row">
+        <view class="label">时间</view>
+        <view class="value">{{booking.startText}} - {{booking.endText}}</view>
+      </view>
+      <view class="row">
+        <view class="label">参与人数</view>
+        <view class="value">{{booking.participantsText}}</view>
+      </view>
+      <view class="row">
+        <view class="label">活动类型</view>
+        <view class="value">{{booking.activityText}}</view>
+      </view>
+      <view class="row">
+        <view class="label">校外人员</view>
+        <view class="value">{{booking.externalText}}</view>
+      </view>
+      <view class="row">
+        <view class="label">特殊设备</view>
+        <view class="value">{{booking.equipmentText}}</view>
+      </view>
+      <view class="row">
+        <view class="label">创建时间</view>
+        <view class="value">{{booking.createdText}}</view>
+      </view>
+    </view>
+
+    <!-- 特殊规则快照（仅命中时展示） -->
+    <view wx:if="{{booking.hasRules}}" class="card">
+      <view class="section-title">特殊预约规则</view>
+      <view wx:for="{{booking.ruleRows}}" wx:key="index" class="rule-item">
+        <view class="rule-type">{{item.ruleLabel}}</view>
+        <view class="rule-reason">{{item.reason}}</view>
+      </view>
+    </view>
+
+    <!-- 审批信息（仅真实返回时展示） -->
+    <view wx:if="{{booking.approved_at || booking.approve_comment}}" class="card">
+      <view class="section-title">审批信息</view>
+      <view wx:if="{{booking.approvedText}}" class="row">
+        <view class="label">审批时间</view>
+        <view class="value">{{booking.approvedText}}</view>
+      </view>
+      <view wx:if="{{booking.approve_comment}}" class="row">
+        <view class="label">审批意见</view>
+        <view class="value">{{booking.approve_comment}}</view>
+      </view>
+    </view>
+
+    <!-- 签到 / 结束（仅真实返回时展示） -->
+    <view wx:if="{{booking.checkInText || booking.actualEndText}}" class="card">
+      <view class="section-title">使用记录</view>
+      <view wx:if="{{booking.checkInText}}" class="row">
+        <view class="label">签到时间</view>
+        <view class="value">{{booking.checkInText}}</view>
+      </view>
+      <view wx:if="{{booking.actualEndText}}" class="row">
+        <view class="label">实际结束</view>
+        <view class="value">{{booking.actualEndText}}</view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,101 @@
+.page {
+  padding: 24rpx;
+  background: #f5f7fa;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* 状态筛选栏 */
+.filter-bar {
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+}
+.filter-chip {
+  display: inline-block;
+  padding: 12rpx 28rpx;
+  margin-right: 16rpx;
+  font-size: 26rpx;
+  color: #606266;
+  background: #fff;
+  border: 1rpx solid #e4e7ed;
+  border-radius: 32rpx;
+}
+.filter-chip.active {
+  color: #fff;
+  background: #1f6feb;
+  border-color: #1f6feb;
+}
+
+/* 预约卡片 */
+.booking-card {
+  background: #fff;
+  border-radius: 12rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.booking-no {
+  font-size: 26rpx;
+  color: #909399;
+}
+.status {
+  font-size: 24rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 24rpx;
+}
+.status-PENDING_APPROVAL { color: #e6a23c; background: #fdf6ec; }
+.status-PENDING_CHECKIN { color: #1f6feb; background: #ecf5ff; }
+.status-CHECKED_IN { color: #67c23a; background: #f0f9eb; }
+.status-COMPLETED { color: #909399; background: #f4f4f5; }
+.status-CANCELLED { color: #909399; background: #f4f4f5; }
+.status-NO_SHOW { color: #f56c6c; background: #fef0f0; }
+.status-REJECTED { color: #f56c6c; background: #fef0f0; }
+.card-venue {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin-bottom: 8rpx;
+}
+.card-time {
+  font-size: 26rpx;
+  color: #606266;
+}
+
+/* 状态占位 */
+.state {
+  padding: 120rpx 0;
+  text-align: center;
+  color: #909399;
+  font-size: 28rpx;
+}
+.error-text {
+  color: #f56c6c;
+}
+.empty-text {
+  color: #606266;
+}
+.empty-sub {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #c0c4cc;
+}
+.retry {
+  display: inline-block;
+  margin-top: 24rpx;
+  padding: 12rpx 40rpx;
+  color: #1f6feb;
+  border: 1rpx solid #1f6feb;
+  border-radius: 32rpx;
+}
+
+.load-more {
+  text-align: center;
+  font-size: 24rpx;
+  color: #c0c4cc;
+  padding: 24rpx 0;
+}

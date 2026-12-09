@@ -1,0 +1,50 @@
+<view class="page">
+  <!-- 状态筛选栏 -->
+  <scroll-view class="filter-bar" scroll-x enhanced show-scrollbar="{{false}}">
+    <view
+      wx:for="{{filters}}"
+      wx:key="code"
+      class="filter-chip {{item.code === activeStatus ? 'active' : ''}}"
+      data-status="{{item.code}}"
+      bindtap="onFilterTap"
+    >{{item.label}}</view>
+  </scroll-view>
+
+  <!-- 加载中 -->
+  <view wx:if="{{loading && !loaded}}" class="state">加载中…</view>
+
+  <!-- 错误 -->
+  <view wx:elif="{{errorMsg}}" class="state">
+    <view class="error-text">{{errorMsg}}</view>
+    <view class="retry" bindtap="retry">重新加载</view>
+  </view>
+
+  <!-- 空数据 -->
+  <view wx:elif="{{loaded && items.length === 0}}" class="state">
+    <view class="empty-text">暂无预约记录</view>
+    <view class="empty-sub">去「场地空档查询」预约一个场地吧</view>
+  </view>
+
+  <!-- 列表 -->
+  <block wx:else>
+    <view
+      wx:for="{{items}}"
+      wx:key="id"
+      class="booking-card"
+      data-id="{{item.id}}"
+      bindtap="openDetail"
+    >
+      <view class="card-head">
+        <view class="booking-no">{{item.booking_no}}</view>
+        <view class="status status-{{item.status}}">{{item.statusText}}</view>
+      </view>
+      <view class="card-venue">{{item.venue_name}}</view>
+      <view class="card-time">
+        {{item.dateText}} {{item.startText}} - {{item.endText}}
+      </view>
+    </view>
+
+    <view wx:if="{{hasMore}}" class="load-more">上拉加载更多…</view>
+    <view wx:elif="{{items.length > 0}}" class="load-more">没有更多了</view>
+  </block>
+</view>

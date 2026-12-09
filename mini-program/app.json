@@ -3,7 +3,9 @@
     "pages/login/index",
     "pages/index/index",
     "pages/availability/index",
-    "pages/booking-create/index"
+    "pages/booking-create/index",
+    "pages/my-bookings/index",
+    "pages/booking-detail/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1f6feb",
