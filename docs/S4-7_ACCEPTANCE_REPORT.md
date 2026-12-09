@@ -249,7 +249,9 @@ Index range scan on bookings using ix_bookings_venue_time
 
 按项目约定，提交按实际完成者归属：本阶段（S4-7）为后端测试与性能专项，实际提交 author 为 `keikei1218 <1946657609@qq.com>`（与 S4-4 至 S4-6 后端提交 author 一致）。
 
-| 计划提交 | 内容 |
+| Commit | 内容 |
 |---|---|
-| feat(backend): S4-7 并发与性能专项测试脚本 | perf/common.py、test_concurrency.py、test_perf.py、.gitignore |
-| docs(stage4): S4-7 并发与性能专项验收报告 | S4-7_ACCEPTANCE_REPORT.md |
+| `6edac68` | feat(backend): S4-7 并发与性能专项测试脚本（perf/common.py、test_concurrency.py、test_perf.py、.gitignore） |
+| `95e796d` | docs(stage4): S4-7 并发与性能专项验收报告 |
+
+**远程同步状态：已推送成功。** 本地 HEAD=`95e796d`，origin/main=`95e796d`，完全一致（0 ahead / 0 behind），工作区干净。
