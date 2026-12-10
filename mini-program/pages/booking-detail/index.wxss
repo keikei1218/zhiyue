@@ -119,6 +119,54 @@
   color: #fff;
   background: #1f6feb;
 }
+.btn-checkin {
+  color: #fff;
+  background: #67c23a;
+}
+.btn-testcode {
+  color: #1f6feb;
+  background: #fff;
+  border: 1rpx solid #1f6feb;
+}
 .btn[disabled] {
+  opacity: 0.5;
+}
+
+/* S5-1 开发测试码输入区 */
+.testcode-card {
+  margin-top: 8rpx;
+}
+.testcode-tip {
+  font-size: 24rpx;
+  color: #909399;
+  margin-bottom: 16rpx;
+}
+.testcode-row {
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+}
+.testcode-input {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  border: 1rpx solid #dcdfe6;
+  border-radius: 8rpx;
+}
+.btn-testcode-submit {
+  width: 140rpx;
+  height: 72rpx;
+  line-height: 72rpx;
+  padding: 0;
+  font-size: 28rpx;
+  color: #fff;
+  background: #67c23a;
+  border-radius: 8rpx;
+}
+.btn-testcode-submit::after {
+  border: none;
+}
+.btn-testcode-submit[disabled] {
   opacity: 0.5;
 }

@@ -1,8 +1,9 @@
-// 智约学生端：预约详情（S4-4 + S4-5）
+// 智约学生端：预约详情（S4-4 + S4-5 + S5-1 签到）
 // 复用 utils/request.js 与 api/index.js；身份由后端从 Token 解析，前端不传 user_id。
 // 只展示后端真实返回的字段，不伪造审批人 / 意见 / 信用分等信息；
-// S4-5 新增：按状态展示「取消预约 / 提前结束」入口，二次确认 + 防重复提交。
-const { getMyBookingDetail, cancelBooking, finishBooking } = require('../../api/index')
+// S4-5 新增：按状态展示「取消预约 / 提前结束」入口，二次确认 + 防重复提交；
+// S5-1 新增：仅 PENDING_CHECKIN 展示「扫码签到」入口，wx.scanCode + 开发测试码输入。
+const { getMyBookingDetail, cancelBooking, finishBooking, checkinBooking } = require('../../api/index')
 const { handleUnauthorized } = require('../../utils/request')
 
 const STATUS_TEXT = {
@@ -42,6 +43,8 @@ const sliceTime = (iso) => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)}` : '
 const CANCELABLE_STATUS = ['PENDING_APPROVAL', 'PENDING_CHECKIN']
 // 可提前结束状态：CHECKED_IN。
 const FINISHABLE_STATUS = ['CHECKED_IN']
+// 可签到状态：PENDING_CHECKIN。
+const CHECKINABLE_STATUS = ['PENDING_CHECKIN']
 
 Page({
   data: {
@@ -50,6 +53,8 @@ Page({
     errorMsg: '',
     booking: null,
     submitting: false,
+    showTestCodeInput: false, // 开发测试码输入框显隐
+    testCode: '',             // 开发测试码内容
   },
 
   onLoad(options) {
@@ -89,6 +94,7 @@ Page({
 
     const canCancel = CANCELABLE_STATUS.indexOf(data.status) >= 0
     const canFinish = FINISHABLE_STATUS.indexOf(data.status) >= 0
+    const canCheckin = CHECKINABLE_STATUS.indexOf(data.status) >= 0
 
     return {
       ...data,
@@ -116,6 +122,7 @@ Page({
       approvedText: data.approved_at ? sliceTime(data.approved_at) : '',
       canCancel,
       canFinish,
+      canCheckin,
       // 展示后端返回的实际积分变动（不自行计算最终信用分）。
       creditDelta: data.credit_deduction !== null && data.credit_deduction !== undefined
         ? data.credit_deduction
@@ -192,6 +199,97 @@ Page({
           return
         }
         wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+      })
+  },
+
+  // ===== S5-1 签到 =====
+
+  // 扫码签到入口：优先 wx.scanCode 读取真实二维码。
+  onCheckinTap() {
+    if (this.data.submitting) return
+    const booking = this.data.booking
+    if (!booking || !booking.canCheckin) return
+
+    wx.scanCode({
+      onlyFromCamera: false,
+      scanType: ['qrCode'],
+      success: (res) => {
+        // 二维码内容约定为纯 token 或 JSON {token: "..."}。
+        const token = this.parseQrToken(res.result)
+        if (!token) {
+          wx.showToast({ title: '二维码无效，请重试', icon: 'none' })
+          return
+        }
+        this.doCheckin(token)
+      },
+      fail: (err) => {
+        // 用户取消扫码：不弹错误，仅提示可改用测试码。
+        if (err && (err.errMsg || '').indexOf('cancel') >= 0) {
+          wx.showToast({ title: '已取消扫码', icon: 'none' })
+          return
+        }
+        // 模拟器可能无摄像头：提示可输入测试码。
+        wx.showToast({ title: '扫码失败，可改用测试码', icon: 'none' })
+      },
+    })
+  },
+
+  // 解析二维码内容：支持纯 token 或 JSON 包装。
+  parseQrToken(raw) {
+    if (!raw) return ''
+    const s = String(raw).trim()
+    if (!s) return ''
+    // 尝试 JSON 解析
+    if (s[0] === '{') {
+      try {
+        const obj = JSON.parse(s)
+        return (obj && obj.token) || ''
+      } catch (e) {
+        return ''
+      }
+    }
+    return s
+  },
+
+  // 显示/隐藏开发测试码输入框。
+  onToggleTestCode() {
+    this.setData({ showTestCodeInput: !this.data.showTestCodeInput, testCode: '' })
+  },
+
+  onTestCodeInput(e) {
+    this.setData({ testCode: e.detail.value })
+  },
+
+  // 提交测试码签到。
+  onTestCodeSubmit() {
+    if (this.data.submitting) return
+    const token = (this.data.testCode || '').trim()
+    if (!token) {
+      wx.showToast({ title: '请输入测试码', icon: 'none' })
+      return
+    }
+    this.doCheckin(token)
+  },
+
+  // 统一签到请求：两种入口（扫码 / 测试码）走同一 checkin API。
+  doCheckin(token) {
+    const booking = this.data.booking
+    this.setData({ submitting: true })
+    checkinBooking(this.data.id, { venue_id: booking.venue_id, qr_token: token })
+      .then((data) => {
+        wx.showToast({ title: '签到成功', icon: 'success' })
+        this.setData({ submitting: false, showTestCodeInput: false, testCode: '' })
+        // 刷新详情（状态已变为 CHECKED_IN，展示签到时间）。
+        this.fetchDetail()
+      })
+      .catch((err) => {
+        this.setData({ submitting: false })
+        if (err && err.httpStatus === 401) {
+          handleUnauthorized()
+          return
+        }
+        const msg = (err && err.message) || '签到失败'
+        wx.showToast({ title: msg, icon: 'none' })
       })
   },
 

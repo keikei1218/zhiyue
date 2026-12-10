@@ -281,3 +281,34 @@ class PendingListData(BaseModel):
     total: int = 0
     page: int = 1
     page_size: int = 20
+
+
+# --------------------------------------------------------------------------
+# S5-1：扫码签到
+# --------------------------------------------------------------------------
+
+class CheckinRequest(BaseModel):
+    """签到请求（S5-1）。
+
+    与 API 契约 §6.1 对齐：
+    - venue_id：预约对应的场地 ID（服务端校验与凭证场地、预约场地三者一致）；
+    - qr_token：扫码得到的场地标识（二维码内嵌的场地唯一标识，或开发测试码）；
+    - extra=forbid：禁止客户端提交 user_id / check_in_at / status 等服务端字段，
+      防止绕过服务端判定。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    venue_id: int = Field(ge=1, description="预约对应的场地 ID")
+    qr_token: str = Field(min_length=1, max_length=128, description="扫码得到的场地标识（或开发测试码）")
+
+
+class CheckinData(BaseModel):
+    """签到成功响应数据（S5-1）。
+
+    与 API 契约 §6.1 对齐：返回预约 ID、变更后状态与服务端记录的签到时间。
+    """
+
+    id: int
+    status: str
+    check_in_at: str

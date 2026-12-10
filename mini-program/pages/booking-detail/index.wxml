@@ -82,8 +82,20 @@
       </view>
     </view>
 
-    <!-- S4-5 操作区：按状态展示，前端仅控制交互，后端做最终权限/状态判定 -->
-    <view wx:if="{{booking.canCancel || booking.canFinish}}" class="action-bar">
+    <!-- S4-5 / S5-1 操作区：按状态展示，前端仅控制交互，后端做最终权限/状态判定 -->
+    <view wx:if="{{booking.canCancel || booking.canFinish || booking.canCheckin}}" class="action-bar">
+      <button
+        wx:if="{{booking.canCheckin}}"
+        class="btn btn-checkin"
+        disabled="{{submitting}}"
+        bindtap="onCheckinTap"
+      >扫码签到</button>
+      <button
+        wx:if="{{booking.canCheckin}}"
+        class="btn btn-testcode"
+        disabled="{{submitting}}"
+        bindtap="onToggleTestCode"
+      >测试码</button>
       <button
         wx:if="{{booking.canCancel}}"
         class="btn btn-cancel"
@@ -96,6 +108,25 @@
         disabled="{{submitting}}"
         bindtap="onFinishTap"
       >提前结束</button>
+    </view>
+
+    <!-- S5-1 开发测试码输入区（仅 PENDING_CHECKIN 时通过「测试码」按钮展开） -->
+    <view wx:if="{{showTestCodeInput}}" class="card testcode-card">
+      <view class="section-title">开发测试码签到</view>
+      <view class="testcode-tip">模拟器无摄像头时，可输入后端生成的开发测试码（仅开发/测试环境有效）。</view>
+      <view class="testcode-row">
+        <input
+          class="testcode-input"
+          placeholder="请输入测试码"
+          value="{{testCode}}"
+          bindinput="onTestCodeInput"
+        />
+        <button
+          class="btn-testcode-submit"
+          disabled="{{submitting}}"
+          bindtap="onTestCodeSubmit"
+        >签到</button>
+      </view>
     </view>
   </block>
 </view>

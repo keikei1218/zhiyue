@@ -62,6 +62,11 @@ const cancelBooking = (bookingId) => post(`/api/bookings/${bookingId}/cancel`)
 // 返回 { id, status, actual_end_at, credit_added }；实际结束时间由后端确定。
 const finishBooking = (bookingId) => post(`/api/bookings/${bookingId}/finish`)
 
+// S5-1 扫码签到本人预约：仅 PENDING_CHECKIN 可签到。
+// data: { venue_id, qr_token }；身份由后端从 Token 解析，前端不传 user_id。
+// 返回 { id, status, check_in_at }；签到时间由后端确定。
+const checkinBooking = (bookingId, data) => post(`/api/bookings/${bookingId}/checkin`, data)
+
 module.exports = {
   login,
   getCurrentUser,
@@ -72,4 +77,5 @@ module.exports = {
   getMyBookingDetail,
   cancelBooking,
   finishBooking,
+  checkinBooking,
 }

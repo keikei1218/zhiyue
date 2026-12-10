@@ -1,12 +1,13 @@
-"""预约路由（S4-3 创建 + S4-4 列表/详情 + S4-5 取消/提前结束）。
+"""预约路由（S4-3 创建 + S4-4 列表/详情 + S4-5 取消/提前结束 + S5-1 签到）。
 
 - ``POST /api/bookings``                 创建预约（学生本人，身份取自 Token）
 - ``GET  /api/bookings``                 本人预约列表（分页 + 状态筛选 + 数据隔离）
 - ``GET  /api/bookings/{id}``            本人预约详情（越权保护）
 - ``POST /api/bookings/{id}/cancel``     取消本人预约（PENDING_APPROVAL / PENDING_CHECKIN）
 - ``POST /api/bookings/{id}/finish``     提前结束本人预约（CHECKED_IN）
+- ``POST /api/bookings/{id}/checkin``    扫码签到本人预约（PENDING_CHECKIN -> CHECKED_IN）
 
-审批 / 签到不在本阶段范围，不在此文件预留占位实现。
+审批在 admin_bookings 中实现；签到见 S5-1。
 """
 from __future__ import annotations
 
@@ -28,9 +29,12 @@ from app.schemas.booking import (
     BookingDetailData,
     BookingListData,
     BookingListItem,
+    CheckinData,
+    CheckinRequest,
 )
 from app.services.booking_service import (
     cancel_booking,
+    checkin_booking,
     create_booking,
     finish_booking,
     get_my_booking,
@@ -167,6 +171,36 @@ def finish_booking_endpoint(
 
     data = finish_booking(db, user=user, booking_id=booking_id)
     return ok(data.model_dump())
+
+
+@router.post("/{booking_id}/checkin")
+def checkin_booking_endpoint(
+    booking_id: int,
+    payload: CheckinRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """扫码签到本人预约（S5-1）。
+
+    - 身份一律取自 Token，不接受客户端传入 user_id / check_in_at / status；
+    - 仅纯学生可签到（管理员账号不具备学生预约资格，返回 403）；
+    - 仅 ``PENDING_CHECKIN`` 可签到，其余状态返回 400（30011）；
+    - 凭证 / 场地 / 时间窗口校验由服务层最终裁决；
+    - 越权 / 不存在统一 404。
+    """
+    _require_db()
+
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可签到", http_status=403)
+
+    data = checkin_booking(
+        db,
+        user=user,
+        booking_id=booking_id,
+        venue_id=payload.venue_id,
+        qr_token=payload.qr_token,
+    )
+    return ok(CheckinData(**data).model_dump())
 
 
 def _to_list_item(booking) -> BookingListItem:

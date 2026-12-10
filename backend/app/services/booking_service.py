@@ -27,7 +27,9 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.codes import BUSINESS_CODES, Code
+from app.core.config import settings
 from app.core.responses import ApiError
+from app.services.qr_credential import validate_credential
 from app.core.special_rules import (
     ACTIVITY_TYPES,
     EQUIPMENT_TYPES,
@@ -38,7 +40,7 @@ from app.core.special_rules import (
 )
 from app.core.time_utils import format_shanghai, now_shanghai
 from app.models.audit_log import AuditLog
-from app.models.booking import Booking
+from app.models.booking import Booking, BookingCheckin
 from app.models.booking_status import (
     BOOKING_STATUS_CANCELLED,
     BOOKING_STATUS_CHECKED_IN,
@@ -50,6 +52,7 @@ from app.models.booking_status import (
     QUOTA_BOOKING_STATUSES,
 )
 from app.models.credit import CreditAccount, CreditRecord
+from app.models.venue_qr_credential import VenueQrCredential
 from app.models.user import User
 from app.models.venue import Venue, VenueHours, VenueMaintenance
 from app.models.venue_special_rule import VenueSpecialRule
@@ -92,6 +95,11 @@ AUDIT_ACTION_CANCEL = "booking_cancel"
 AUDIT_ACTION_FINISH = "booking_finish"
 AUDIT_ACTION_APPROVE = "booking_approve"
 AUDIT_ACTION_REJECT = "booking_reject"
+AUDIT_ACTION_CHECKIN = "booking_checkin"
+
+# ---- S5-1 签到时间窗口（依据需求说明书 V1.2 §4.1.3，含两端边界）----
+CHECKIN_EARLY_MINUTES = 10    # 预约开始前 10 分钟允许签到
+CHECKIN_LATE_MINUTES = 20     # 预约开始后 20 分钟允许签到
 
 
 def _biz(key: str, message: str | None = None) -> ApiError:
@@ -1041,4 +1049,159 @@ def approve_booking(
     except OperationalError:
         db.rollback()
         logger.exception("booking approve operational error")
+        raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None
+
+
+# ==========================================================================
+# S5-1：扫码签到（本人 PENDING_CHECKIN -> CHECKED_IN）
+# ==========================================================================
+
+def _get_valid_credential(
+    db: Session, *, token: str, venue_id: int
+) -> VenueQrCredential:
+    """校验签到凭证（S5-1-A：服务端 fail-closed 联合门控）。
+
+    从真实 MySQL 读取凭证行后，交给 ``services.qr_credential.validate_credential``
+    对 ``APP_ENV × mode × issuance × is_active × expires_at × venue_id`` 联合校验：
+
+    - development 测试码仅在 ``development`` / ``test`` 环境允许，
+      ``APP_ENV=production`` 一律拒绝；
+    - 未知环境 / 缺少 mode / 非法 mode / legacy 来源不明凭证一律拒绝；
+    - 正式凭证必须显式 ``mode=production`` + 可信签发来源 + 有效 + 未过期 + 场地匹配；
+    - 所有拒绝统一返回 30013（QR_VENUE_MISMATCH），不区分具体原因，防凭证探测。
+
+    日志只记录凭证 ID 与 reason，绝不输出 token / 口令 / JWT Secret / 数据库密码。
+    """
+    now = now_shanghai()
+    # 这里不把 mode / issuance 放进 SQL 过滤条件：即使是「应当被拒绝」的行，
+    # 也必须走同一套服务端判定逻辑，避免 SQL 层隐式放行或绕过审计。
+    cred = (
+        db.query(VenueQrCredential)
+        .filter(VenueQrCredential.token == token)
+        .first()
+    )
+    if cred is None:
+        raise _biz("QR_VENUE_MISMATCH", "二维码场地与预约不匹配")
+
+    allowed, reason = validate_credential(
+        app_env=settings.app_env,
+        mode=cred.mode,
+        issuance=cred.issuance,
+        is_active=cred.is_active,
+        expires_at=cred.expires_at,
+        venue_id=cred.venue_id,
+        expected_venue_id=venue_id,
+        now=now,
+    )
+    if not allowed:
+        logger.warning(
+            "checkin credential rejected: credential_id=%s reason=%s app_env=%s venue_id=%s",
+            cred.id, reason, settings.app_env, venue_id,
+        )
+        raise _biz("QR_VENUE_MISMATCH", "二维码场地与预约不匹配")
+    return cred
+
+
+def checkin_booking(
+    db: Session,
+    *,
+    user: User,
+    booking_id: int,
+    venue_id: int,
+    qr_token: str,
+) -> dict:
+    """本人扫码签到（S5-1）。
+
+    校验顺序（与契约 §6.1、需求 V1.2 §4.1.3 一致）：
+    1. 预约属于当前用户（越权 / 不存在统一 404）；
+    2. 凭证有效且绑定场地（无效 / 场地不匹配统一 30013）；
+    3. 预约状态必须为 PENDING_CHECKIN（其他状态 30011）；
+    4. 请求 venue_id 与预约 venue_id 一致（30013）；
+    5. 当前时间在签到窗口内（早于开始前 10 分钟 30014 / 晚于开始后 20 分钟 30015）；
+    6. 通过后在同一事务内：状态转 CHECKED_IN + 写 check_in_at + 写 BookingCheckin + 审计。
+
+    时间一律由 ``now_shanghai()`` 生成，不信任客户端；禁止客户端提交
+    user_id / check_in_at / status（Schema 已 extra=forbid）。
+
+    锁序：Venue -> User -> Booking（与 S4-3/S4-5/S4-6 一致，无锁序反转）。
+    """
+    now = now_shanghai()
+
+    # 先无锁定位 venue_id / user_id（仅用于锁序与越权初判）。
+    probe = (
+        db.query(Booking.venue_id, Booking.user_id)
+        .filter(Booking.id == booking_id)
+        .first()
+    )
+    if probe is None or probe.user_id != user.id:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    try:
+        # 锁序：Venue -> User -> Booking。
+        _lock_venue(db, probe.venue_id)
+        _lock_user_row(db, user.id)
+        booking = _lock_booking(db, booking_id)
+        if booking is None:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        # 锁内重新校验所有者（当前读）。
+        if booking.user_id != user.id:
+            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+        # 状态机：仅 PENDING_CHECKIN 可签到。
+        if booking.status != BOOKING_STATUS_PENDING_CHECKIN:
+            raise _biz("STATE_INVALID", "当前预约状态不允许签到")
+
+        # 请求 venue_id 与预约 venue_id 一致（防伪造 venue_id）。
+        if venue_id != booking.venue_id:
+            raise _biz("QR_VENUE_MISMATCH", "二维码场地与预约不匹配")
+
+        # 凭证校验（绑定场地 + 有效 + 未过期）。
+        _get_valid_credential(db, token=qr_token, venue_id=booking.venue_id)
+
+        # 时间窗口（含两端边界，服务端北京时间）。
+        early_boundary = booking.start_at - timedelta(minutes=CHECKIN_EARLY_MINUTES)
+        late_boundary = booking.start_at + timedelta(minutes=CHECKIN_LATE_MINUTES)
+        if now < early_boundary:
+            raise _biz("CHECKIN_TOO_EARLY", "预约开始前 10 分钟才可签到")
+        if now > late_boundary:
+            raise _biz("CHECKIN_TOO_LATE", "预约开始后 20 分钟签到已截止")
+
+        # 状态转换 + 签到时间 + 签到记录 + 审计（同一事务）。
+        booking.status = BOOKING_STATUS_CHECKED_IN
+        booking.check_in_at = now
+
+        db.add(
+            BookingCheckin(
+                booking_id=booking.id,
+                qr_token=qr_token,
+                check_in_at=now,
+            )
+        )
+
+        _write_audit(
+            db,
+            operator_id=user.id,
+            action=AUDIT_ACTION_CHECKIN,
+            booking_id=booking.id,
+            detail=f"签到预约 {booking.booking_no}（场地 {booking.venue_id}）",
+        )
+
+        db.commit()
+        logger.info(
+            "booking checked in: id=%s no=%s user=%s check_in_at=%s",
+            booking.id, booking.booking_no, user.id, now,
+        )
+        return {
+            "id": booking.id,
+            "status": booking.status,
+            "check_in_at": format_shanghai(booking.check_in_at),
+        }
+
+    except ApiError:
+        db.rollback()
+        raise
+    except OperationalError:
+        db.rollback()
+        logger.exception("booking checkin operational error")
         raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None
