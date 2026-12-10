@@ -23,17 +23,21 @@ from app.models.user_role import UserRole
 from app.models.venue import Venue, VenueHours, VenueMaintenance
 from app.models.venue_qr_credential import VenueQrCredential
 
-RUN_PREFIX = "S52T_" + datetime.now().strftime("%m%d%H%M%S") + "_" + uuid.uuid4().hex[:5] + "_"
-
-
 def session():
     return get_session_factory()()
 
 
 class S52Context:
-    """按 ID 跟踪并及时回收本模块创建的全部记录。"""
+    """按 ID 跟踪并及时回收本模块创建的全部记录。
 
-    def __init__(self) -> None:
+    ``prefix`` 允许 S5-3 等后续阶段复用本构造器并以独立标识（如 ``S53T_``）
+    隔离测试数据，避免与 S5-2 的 ``S52T_`` 白名单混淆。默认保持 ``S52T_``。
+    """
+
+    def __init__(self, *, prefix: str | None = None) -> None:
+        self.prefix = prefix or (
+            "S52T_" + datetime.now().strftime("%m%d%H%M%S") + "_" + uuid.uuid4().hex[:5] + "_"
+        )
         self.venue_ids: list[int] = []
         self.user_ids: list[int] = []
         self.booking_ids: list[int] = []
@@ -54,7 +58,7 @@ class S52Context:
         s = session()
         try:
             v = Venue(
-                name=f"{RUN_PREFIX}{suffix}", status="ENABLED",
+                name=f"{self.prefix}{suffix}", status="ENABLED",
                 capacity=capacity, location="S5-2 测试场地",
             )
             s.add(v)
@@ -96,7 +100,7 @@ class S52Context:
         s = session()
         try:
             u = User(
-                student_no=f"{RUN_PREFIX}{suffix}",
+                student_no=f"{self.prefix}{suffix}",
                 name=f"S5-2 测试用户{suffix}",
                 password_hash=hash_password("S52test!pass"),
                 is_active=True,
@@ -128,7 +132,7 @@ class S52Context:
         s = session()
         try:
             b = Booking(
-                booking_no=RUN_PREFIX + "b" + uuid.uuid4().hex[:8],
+                booking_no=self.prefix + "b" + uuid.uuid4().hex[:8],
                 venue_id=venue_id,
                 user_id=user_id,
                 start_at=start_at,
