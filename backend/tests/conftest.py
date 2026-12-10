@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 
 from app.core.database import get_session_factory
+from tests._s52_fixtures import S52Context
 from tests._test_accounts import ensure_test_accounts, load_test_credentials
 
 
@@ -33,3 +34,13 @@ def creds() -> dict[str, str]:
     fixture；它们返回的是同一个凭据对象，行为一致。
     """
     return load_test_credentials()
+
+
+@pytest.fixture(scope="module")
+def s52_ctx():
+    """S5-2 模块级测试数据上下文（真实 MySQL，按 ID 精确回收）。"""
+    ctx = S52Context()
+    try:
+        yield ctx
+    finally:
+        ctx.cleanup()

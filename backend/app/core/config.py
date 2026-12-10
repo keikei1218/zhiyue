@@ -1,12 +1,18 @@
 """应用配置：从环境变量 / .env 读取，提供默认值便于无数据库时启动。"""
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# .env 固定解析到 backend/.env（不依赖进程当前工作目录）。
+# S5-2：NO_SHOW worker 由项目根目录的 BAT / systemd 启动时 CWD 不是 backend，
+# 相对 ".env" 会漏读 DB_READY / DATABASE_URL，导致 worker 连不上真实 MySQL。
+_ENV_FILE = str(Path(__file__).resolve().parents[2] / ".env")
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=_ENV_FILE,
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",

@@ -1,0 +1,13 @@
+{
+  "_comment": "模板文件：复制为 backend/no_show_dev_scope.json（该真实文件已被 .gitignore 忽略，属本机私有配置，不入库）。仅 APP_ENV=development/test 加载；production 绝不继承。",
+  "_usage": "1) cp backend/no_show_dev_scope.example.json backend/no_show_dev_scope.json；2) 按本机 MySQL 实际情况填写 excluded_booking_ids / min_start_at；3) 未创建该文件时 worker 会 fail-closed 拒绝启动（退出码 2），不会全库扫描。",
+  "applies_to_envs": ["development", "test"],
+  "excluded_booking_ids": [
+    999999
+  ],
+  "exclusion_reason": "示例占位 ID：请替换为本机需要隔离的历史测试预约 ID（精确 ID，不要写前缀规则）。这些预约不应被 NO_SHOW worker 结算。",
+  "min_start_at": "2026-01-01T00:00:00",
+  "min_start_at_reason": "worker 上线水位：development/test 不追溯处理该时间之前的预约。请按本机数据填写；production 无此水位。",
+  "allowed_booking_no_prefixes": ["S52T_"],
+  "prefix_reason": "development/test 仅处理本阶段独立标识的测试预约，避免历史 seed 预约被误结算。这是环境级测试隔离配置，不是通用业务规则；production 不加载。"
+}
