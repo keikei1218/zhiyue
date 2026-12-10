@@ -1,0 +1,61 @@
+<view class="credit">
+  <view wx:if="{{errorMsg}}" class="error-box">
+    <text>{{errorMsg}}</text>
+    <view class="retry-btn" bindtap="retry">重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 信用分概览 -->
+    <view class="summary-card">
+      <view class="score-wrap">
+        <view class="score-label">当前信用分</view>
+        <view class="score-value">{{score}}</view>
+        <view class="score-cap">满分 100</view>
+      </view>
+
+      <view class="suspension {{suspended ? 'suspended' : 'normal'}}">
+        <block wx:if="{{suspended}}">
+          <view class="sus-title">暂停预约</view>
+          <view class="sus-desc">恢复时间：{{suspendedUntilText}}</view>
+        </block>
+        <block wx:else>
+          <view class="sus-title">预约资格正常</view>
+        </block>
+      </view>
+
+      <view class="no-show-row">累计爽约 {{noShowCount}} 次</view>
+    </view>
+
+    <!-- 申诉入口 -->
+    <view class="appeal-entry" bindtap="goAppeals">
+      <text>我的申诉</text>
+      <text class="arrow">›</text>
+    </view>
+
+    <!-- 积分流水 -->
+    <view class="records">
+      <view class="records-title">积分变化记录</view>
+
+      <view wx:if="{{!records.length && !recordsLoading}}" class="empty">暂无积分记录</view>
+
+      <view
+        wx:for="{{records}}"
+        wx:key="id"
+        class="record-item"
+      >
+        <view class="record-left">
+          <view class="record-event">{{item.eventText}}</view>
+          <view class="record-time">{{item.timeText}}</view>
+          <view wx:if="{{item.reason}}" class="record-reason">{{item.reason}}</view>
+        </view>
+        <view class="record-right">
+          <view class="record-change {{item.positive ? 'positive' : 'negative'}}">{{item.changeText}}</view>
+          <view class="record-balance">余额 {{item.balanceAfter}}</view>
+        </view>
+      </view>
+
+      <view wx:if="{{recordsLoading}}" class="loading-tip">加载中…</view>
+      <view wx:if="{{!hasMore && records.length}}" class="loading-tip">已加载全部</view>
+    </view>
+  </block>
+</view>

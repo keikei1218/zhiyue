@@ -33,4 +33,26 @@ Page({
     }
     wx.navigateTo({ url: '/pages/my-bookings/index' })
   },
+  // S6-4：进入「我的信用」页。
+  goCredit() {
+    if (!wx.getStorageSync('zhiyue_token')) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      setTimeout(() => {
+        wx.navigateTo({ url: '/pages/login/index' })
+      }, 600)
+      return
+    }
+    wx.navigateTo({ url: '/pages/credit/index' })
+  },
+  // S6-4：进入「我的申诉」页。
+  goAppeals() {
+    if (!wx.getStorageSync('zhiyue_token')) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      setTimeout(() => {
+        wx.navigateTo({ url: '/pages/login/index' })
+      }, 600)
+      return
+    }
+    wx.navigateTo({ url: '/pages/appeals/index' })
+  },
 })

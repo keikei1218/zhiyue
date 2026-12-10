@@ -82,8 +82,8 @@
       </view>
     </view>
 
-    <!-- S4-5 / S5-1 操作区：按状态展示，前端仅控制交互，后端做最终权限/状态判定 -->
-    <view wx:if="{{booking.canCancel || booking.canFinish || booking.canCheckin}}" class="action-bar">
+    <!-- S4-5 / S5-1 / S6-3 操作区：按状态展示，前端仅控制交互，后端做最终权限/状态判定 -->
+    <view wx:if="{{booking.canCancel || booking.canFinish || booking.canCheckin || booking.canAppeal}}" class="action-bar">
       <button
         wx:if="{{booking.canCheckin}}"
         class="btn btn-checkin"
@@ -108,6 +108,12 @@
         disabled="{{submitting}}"
         bindtap="onFinishTap"
       >提前结束</button>
+      <button
+        wx:if="{{booking.canAppeal}}"
+        class="btn btn-appeal"
+        disabled="{{submitting}}"
+        bindtap="onAppealTap"
+      >申诉</button>
     </view>
 
     <!-- S5-1 开发测试码输入区（仅 PENDING_CHECKIN 时通过「测试码」按钮展开） -->

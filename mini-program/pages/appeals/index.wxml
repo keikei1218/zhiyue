@@ -1,0 +1,52 @@
+<view class="appeals">
+  <!-- 提交申诉表单 -->
+  <view wx:if="{{showForm}}" class="form-card">
+    <view class="form-title">提交申诉</view>
+    <block wx:if="{{bookingInfo}}">
+      <view class="form-row">预约号：{{bookingInfo.bookingNo}}</view>
+      <view class="form-row">时间：{{bookingInfo.startAt}} ~ {{bookingInfo.endAt}}</view>
+      <view wx:if="{{bookingInfo.venueName}}" class="form-row">场地：{{bookingInfo.venueName}}</view>
+    </block>
+    <textarea
+      class="reason-input"
+      placeholder="请填写申诉理由（爽约原因说明）"
+      value="{{reason}}"
+      bindinput="onReasonInput"
+      maxlength="500"
+    />
+    <view class="form-actions">
+      <view class="cancel-btn" bindtap="closeForm">取消</view>
+      <view class="submit-btn {{submitting ? 'disabled' : ''}}" bindtap="doSubmit">
+        {{submitting ? '提交中…' : '提交申诉'}}
+      </view>
+    </view>
+    <view wx:if="{{submitMsg}}" class="submit-msg">{{submitMsg}}</view>
+  </view>
+
+  <!-- 错误 -->
+  <view wx:if="{{errorMsg}}" class="error-box">
+    <text>{{errorMsg}}</text>
+    <view class="retry-btn" bindtap="retry">重试</view>
+  </view>
+
+  <!-- 申诉列表 -->
+  <view class="list">
+    <view wx:if="{{!items.length && !loading && loaded}}" class="empty">暂无申诉记录</view>
+
+    <view wx:for="{{items}}" wx:key="id" class="appeal-item">
+      <view class="item-head">
+        <view class="item-booking">爽约预约 {{item.bookingNo}}</view>
+        <view class="item-status status-{{item.status}}">{{item.statusText}}</view>
+      </view>
+      <view class="item-row">爽约时间：{{item.noShowAt}}</view>
+      <view class="item-row">实际扣分：{{item.deducted}} 分</view>
+      <view wx:if="{{item.refunded > 0}}" class="item-row refund">已返还：{{item.refunded}} 分</view>
+      <view class="item-reason">申诉理由：{{item.reason}}</view>
+      <view wx:if="{{item.reviewComment}}" class="item-comment">审核意见：{{item.reviewComment}}</view>
+      <view class="item-time">提交于 {{item.createdAt}}</view>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading-tip">加载中…</view>
+    <view wx:if="{{!hasMore && items.length}}" class="loading-tip">已加载全部</view>
+  </view>
+</view>

@@ -45,6 +45,8 @@ const CANCELABLE_STATUS = ['PENDING_APPROVAL', 'PENDING_CHECKIN']
 const FINISHABLE_STATUS = ['CHECKED_IN']
 // 可签到状态：PENDING_CHECKIN。
 const CHECKINABLE_STATUS = ['PENDING_CHECKIN']
+// 可申诉状态：NO_SHOW（爽约）。
+const APPEALABLE_STATUS = ['NO_SHOW']
 
 Page({
   data: {
@@ -95,6 +97,7 @@ Page({
     const canCancel = CANCELABLE_STATUS.indexOf(data.status) >= 0
     const canFinish = FINISHABLE_STATUS.indexOf(data.status) >= 0
     const canCheckin = CHECKINABLE_STATUS.indexOf(data.status) >= 0
+    const canAppeal = APPEALABLE_STATUS.indexOf(data.status) >= 0
 
     return {
       ...data,
@@ -123,6 +126,7 @@ Page({
       canCancel,
       canFinish,
       canCheckin,
+      canAppeal,
       // 展示后端返回的实际积分变动（不自行计算最终信用分）。
       creditDelta: data.credit_deduction !== null && data.credit_deduction !== undefined
         ? data.credit_deduction
@@ -291,6 +295,14 @@ Page({
         const msg = (err && err.message) || '签到失败'
         wx.showToast({ title: msg, icon: 'none' })
       })
+  },
+
+  // S6-3：爽约申诉入口，跳转申诉页并携带 bookingId。
+  onAppealTap() {
+    if (this.data.submitting) return
+    const booking = this.data.booking
+    if (!booking || !booking.canAppeal) return
+    wx.navigateTo({ url: `/pages/appeals/index?bookingId=${this.data.id}` })
   },
 
   retry() {

@@ -1,0 +1,187 @@
+.credit {
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.error-box {
+  padding: 48rpx 24rpx;
+  text-align: center;
+  color: #999;
+  font-size: 28rpx;
+}
+
+.retry-btn {
+  display: inline-block;
+  margin-top: 24rpx;
+  padding: 12rpx 40rpx;
+  background: #1f6feb;
+  color: #fff;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+}
+
+.summary-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 40rpx 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
+.score-wrap {
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.score-label {
+  font-size: 26rpx;
+  color: #888;
+}
+
+.score-value {
+  font-size: 96rpx;
+  font-weight: 700;
+  color: #1f6feb;
+  line-height: 1.2;
+}
+
+.score-cap {
+  font-size: 24rpx;
+  color: #bbb;
+}
+
+.suspension {
+  padding: 24rpx;
+  border-radius: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.suspension.suspended {
+  background: #fff4f4;
+  border: 1rpx solid #ffdcdc;
+}
+
+.suspension.normal {
+  background: #f0f9f0;
+  border: 1rpx solid #d8f0d8;
+}
+
+.sus-title {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.suspension.suspended .sus-title {
+  color: #d9534f;
+}
+
+.suspension.normal .sus-title {
+  color: #2e9e4f;
+}
+
+.sus-desc {
+  font-size: 26rpx;
+  color: #666;
+  margin-top: 8rpx;
+}
+
+.no-show-row {
+  font-size: 26rpx;
+  color: #999;
+  text-align: center;
+}
+
+.appeal-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  font-size: 30rpx;
+  color: #333;
+}
+
+.arrow {
+  color: #bbb;
+  font-size: 36rpx;
+}
+
+.records {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+}
+
+.records-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+}
+
+.empty {
+  text-align: center;
+  color: #bbb;
+  font-size: 26rpx;
+  padding: 40rpx 0;
+}
+
+.record-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #f2f2f2;
+}
+
+.record-item:last-child {
+  border-bottom: none;
+}
+
+.record-event {
+  font-size: 28rpx;
+  color: #333;
+}
+
+.record-time {
+  font-size: 24rpx;
+  color: #aaa;
+  margin-top: 6rpx;
+}
+
+.record-reason {
+  font-size: 24rpx;
+  color: #999;
+  margin-top: 6rpx;
+}
+
+.record-right {
+  text-align: right;
+}
+
+.record-change {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.record-change.positive {
+  color: #2e9e4f;
+}
+
+.record-change.negative {
+  color: #d9534f;
+}
+
+.record-balance {
+  font-size: 24rpx;
+  color: #aaa;
+  margin-top: 6rpx;
+}
+
+.loading-tip {
+  text-align: center;
+  color: #bbb;
+  font-size: 24rpx;
+  padding: 20rpx 0;
+}

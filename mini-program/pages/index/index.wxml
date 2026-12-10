@@ -3,5 +3,7 @@
   <view class="desc">校园共享空间预约平台 · 学生端</view>
   <view class="entry" bindtap="goAvailability">场地空档查询</view>
   <view class="entry" bindtap="goMine">我的预约</view>
-  <view class="mock-tip">空档查询与我的预约已接入；其余业务功能将在后续模块接入</view>
+  <view class="entry" bindtap="goCredit">我的信用</view>
+  <view class="entry" bindtap="goAppeals">我的申诉</view>
+  <view class="mock-tip">空档查询、我的预约、我的信用、我的申诉已接入；其余业务功能将在后续模块接入</view>
 </view>

@@ -67,6 +67,36 @@ const finishBooking = (bookingId) => post(`/api/bookings/${bookingId}/finish`)
 // 返回 { id, status, check_in_at }；签到时间由后端确定。
 const checkinBooking = (bookingId, data) => post(`/api/bookings/${bookingId}/checkin`, data)
 
+// S6-4 我的信用概览：{ credit_score, suspended, suspended_until, no_show_count }
+const getCreditSummary = () => get('/api/users/me/credit')
+
+// S6-4 我的积分流水：params { page, pageSize } -> { items, total, page, page_size }
+const getCreditRecords = (params) => {
+  const parts = []
+  const append = (key, value) => {
+    if (value === undefined || value === null || value === '') return
+    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+  }
+  append('page', (params || {}).page)
+  append('page_size', (params || {}).pageSize)
+  return get(`/api/users/me/credit-records?${parts.join('&')}`)
+}
+
+// S6-3 学生提交申诉：bookingId 在路径，data { reason }
+const submitAppeal = (bookingId, data) => post(`/api/bookings/${bookingId}/appeal`, data)
+
+// S6-3 学生本人申诉列表：params { page, pageSize }
+const getMyAppeals = (params) => {
+  const parts = []
+  const append = (key, value) => {
+    if (value === undefined || value === null || value === '') return
+    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+  }
+  append('page', (params || {}).page)
+  append('page_size', (params || {}).pageSize)
+  return get(`/api/appeals/my?${parts.join('&')}`)
+}
+
 module.exports = {
   login,
   getCurrentUser,
@@ -78,4 +108,8 @@ module.exports = {
   cancelBooking,
   finishBooking,
   checkinBooking,
+  getCreditSummary,
+  getCreditRecords,
+  submitAppeal,
+  getMyAppeals,
 }
