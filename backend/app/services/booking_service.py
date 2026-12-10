@@ -419,6 +419,15 @@ def create_booking(db: Session, *, user: User, payload: BookingCreateRequest) ->
         venue = _lock_venue(db, payload.venue_id)
         _lock_user_row(db, user.id)
 
+        # S6-2：停权拦截（后端强制，隐藏前端按钮不可绕过）。
+        # 在锁用户行后、创建预约前检查信用账户是否处于有效停权期。
+        account = _lock_credit_account(db, user.id)
+        if account is not None and account.suspended_until is not None and account.suspended_until > now:
+            raise _biz(
+                "SUSPENDED",
+                f"账号处于停权期，{format_shanghai(account.suspended_until)} 后恢复预约资格",
+            )
+
         if venue.status != VENUE_STATUS_ENABLED:
             raise _biz("VENUE_UNAVAILABLE", "场地已停用，无法预约")
 

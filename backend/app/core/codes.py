@@ -57,6 +57,12 @@ BUSINESS_CODES: dict[str, int] = {
     # S4-3 预约创建（30017 保留：信用停权检查不在本阶段实现）
     "CAPACITY_EXCEEDED": 30016,
     "RULE_INPUT_INVALID": 30018,
+    # S6-2 停权拦截与申诉相关
+    "SUSPENDED": 30019,
+    "APPEAL_ALREADY_EXISTS": 30020,
+    "APPEAL_NOT_ALLOWED": 30021,
+    "APPEAL_EXPIRED": 30022,
+    "APPEAL_STATE_INVALID": 30023,
 }
 
 # 业务错误码常量（便于代码引用，数值与 BUSINESS_CODES 保持一致）。
@@ -81,6 +87,11 @@ BUSINESS_MESSAGES: dict[int, str] = {
     30015: "超时签到（晚于开始后 20 分钟）",
     30016: "参与人数超过场地容量",
     30018: "特殊预约入参不合法",
+    30019: "账号处于停权期，无法预约",
+    30020: "该爽约已提交过申诉",
+    30021: "当前记录不允许申诉",
+    30022: "已超过申诉期限",
+    30023: "申诉状态不允许该操作",
 }
 
 
