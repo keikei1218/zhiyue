@@ -32,18 +32,17 @@ from app.models.venue import Venue
 
 client = TestClient(app)
 
-_CRED_FILE = Path(__file__).resolve().parents[1] / ".seed_credentials.txt"
+from tests._test_accounts import (
+    STUDENT_A,
+    STUDENT_B,
+    COLLEGE_ADMIN,
+    VENUE_ADMIN,
+    load_test_credentials,
+)
 
 
 def _load_credentials() -> dict[str, str]:
-    if not _CRED_FILE.exists():
-        pytest.skip("缺少 .seed_credentials.txt")
-    creds: dict[str, str] = {}
-    for line in _CRED_FILE.read_text(encoding="utf-8").splitlines():
-        if "=" in line:
-            k, v = line.split("=", 1)
-            creds[k.strip()] = v.strip()
-    return creds
+    return load_test_credentials()
 
 
 def _db() -> Session:
@@ -117,7 +116,7 @@ def test_public_get_venue_not_found() -> None:
 
 def test_college_admin_create_venue() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     name = "S3T场地X"
     _delete_venue_by_name(name)
     before = _audit_count("venue_create")
@@ -139,7 +138,7 @@ def test_college_admin_create_venue() -> None:
 
 def test_create_venue_capacity_zero_rejected() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     resp = client.post(
         "/api/admin/venues",
         json={"name": "S3T容量0", "capacity": 0},
@@ -150,7 +149,7 @@ def test_create_venue_capacity_zero_rejected() -> None:
 
 def test_create_venue_capacity_negative_rejected() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     resp = client.post(
         "/api/admin/venues",
         json={"name": "S3T容量负", "capacity": -5},
@@ -161,7 +160,7 @@ def test_create_venue_capacity_negative_rejected() -> None:
 
 def test_create_venue_blank_name_rejected() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     resp = client.post(
         "/api/admin/venues",
         json={"name": "   "},
@@ -174,7 +173,7 @@ def test_create_venue_blank_name_rejected() -> None:
 
 def test_student_cannot_create_venue() -> None:
     creds = _load_credentials()
-    token = _login("DEV2024001", {"DEV2024001": creds["student_a"]})
+    token = _login(STUDENT_A, {STUDENT_A: creds["student_a"]})
     resp = client.post(
         "/api/admin/venues",
         json={"name": "S3T学生建", "capacity": 10},
@@ -185,7 +184,7 @@ def test_student_cannot_create_venue() -> None:
 
 def test_venue_admin_cannot_create_venue() -> None:
     creds = _load_credentials()
-    token = _login("DEVVENUEA", {"DEVVENUEA": creds["venue_admin_a"]})
+    token = _login(VENUE_ADMIN, {VENUE_ADMIN: creds["venue_admin_a"]})
     resp = client.post(
         "/api/admin/venues",
         json={"name": "S3T场地建", "capacity": 10},
@@ -196,7 +195,7 @@ def test_venue_admin_cannot_create_venue() -> None:
 
 def test_student_cannot_access_admin_venue_list() -> None:
     creds = _load_credentials()
-    token = _login("DEV2024001", {"DEV2024001": creds["student_a"]})
+    token = _login(STUDENT_A, {STUDENT_A: creds["student_a"]})
     resp = client.get("/api/admin/venues", headers=_auth_header(token))
     assert resp.status_code == 403, resp.text
 
@@ -205,7 +204,7 @@ def test_student_cannot_access_admin_venue_list() -> None:
 
 def test_venue_admin_can_edit_own_venue() -> None:
     creds = _load_credentials()
-    token = _login("DEVVENUEA", {"DEVVENUEA": creds["venue_admin_a"]})
+    token = _login(VENUE_ADMIN, {VENUE_ADMIN: creds["venue_admin_a"]})
     # 场地A 归场地管理员A 授权；临时修改后还原。
     v = _venue_by_name("DEV场地A")
     assert v is not None
@@ -229,7 +228,7 @@ def test_venue_admin_can_edit_own_venue() -> None:
 
 def test_venue_admin_cannot_edit_other_venue() -> None:
     creds = _load_credentials()
-    token = _login("DEVVENUEA", {"DEVVENUEA": creds["venue_admin_a"]})
+    token = _login(VENUE_ADMIN, {VENUE_ADMIN: creds["venue_admin_a"]})
     # 场地B 属于学院B，场地管理员A 未授权。
     resp = client.put(
         "/api/admin/venues/2",
@@ -241,7 +240,7 @@ def test_venue_admin_cannot_edit_other_venue() -> None:
 
 def test_college_admin_cannot_edit_other_college_venue() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     # 学院管理员A（学院A）不能编辑学院B 的场地B。
     resp = client.put(
         "/api/admin/venues/2",
@@ -253,7 +252,7 @@ def test_college_admin_cannot_edit_other_college_venue() -> None:
 
 def test_edit_venue_not_found() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     resp = client.put(
         "/api/admin/venues/999999",
         json={"capacity": 30},
@@ -266,7 +265,7 @@ def test_edit_venue_not_found() -> None:
 
 def test_college_admin_change_status() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     before = _audit_count("venue_status_change")
     # 场地A 属学院A。
     resp = client.patch(
@@ -288,7 +287,7 @@ def test_college_admin_change_status() -> None:
 
 def test_venue_admin_cannot_change_status() -> None:
     creds = _load_credentials()
-    token = _login("DEVVENUEA", {"DEVVENUEA": creds["venue_admin_a"]})
+    token = _login(VENUE_ADMIN, {VENUE_ADMIN: creds["venue_admin_a"]})
     resp = client.patch(
         "/api/admin/venues/1/status",
         json={"status": "DISABLED"},
@@ -299,7 +298,7 @@ def test_venue_admin_cannot_change_status() -> None:
 
 def test_college_admin_cannot_change_other_college_status() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     # 场地B 属学院B。
     resp = client.patch(
         "/api/admin/venues/2/status",
@@ -311,7 +310,7 @@ def test_college_admin_cannot_change_other_college_status() -> None:
 
 def test_change_status_invalid_value() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     resp = client.patch(
         "/api/admin/venues/1/status",
         json={"status": "INVALID"},
@@ -325,7 +324,7 @@ def test_change_status_invalid_value() -> None:
 def test_disable_venue_does_not_delete_bookings() -> None:
     # 当前 bookings 为空，停用场地不应影响预约表结构/数据。
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     resp = client.patch(
         "/api/admin/venues/1/status",
         json={"status": "DISABLED"},
@@ -348,7 +347,7 @@ def test_disable_venue_does_not_delete_bookings() -> None:
 
 def test_failed_create_no_audit() -> None:
     creds = _load_credentials()
-    token = _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    token = _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
     before = _audit_count("venue_create")
     # 空名称 -> 422，不应写审计。
     client.post(

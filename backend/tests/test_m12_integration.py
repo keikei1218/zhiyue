@@ -39,18 +39,17 @@ from app.models.user import User
 client = TestClient(app)
 
 # Seed 凭据文件（Git 忽略，不打印内容）。
-_CRED_FILE = Path(__file__).resolve().parents[1] / ".seed_credentials.txt"
+from tests._test_accounts import (
+    STUDENT_A,
+    STUDENT_B,
+    COLLEGE_ADMIN,
+    VENUE_ADMIN,
+    load_test_credentials,
+)
 
 
 def _load_credentials() -> dict[str, str]:
-    if not _CRED_FILE.exists():
-        pytest.skip("缺少 .seed_credentials.txt，请先执行 scripts/seed_dev.py")
-    creds: dict[str, str] = {}
-    for line in _CRED_FILE.read_text(encoding="utf-8").splitlines():
-        if "=" in line:
-            k, v = line.split("=", 1)
-            creds[k.strip()] = v.strip()
-    return creds
+    return load_test_credentials()
 
 
 def _db_session() -> Session:
@@ -80,14 +79,14 @@ def test_login_success_student() -> None:
     creds = _load_credentials()
     resp = client.post(
         "/api/auth/login",
-        json={"username": "DEV2024001", "password": creds["student_a"]},
+        json={"username": STUDENT_A, "password": creds["student_a"]},
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["code"] == 0
     assert body["data"]["token"]
     assert body["data"]["expires_in"] > 0
-    assert body["data"]["user"]["student_no"] == "DEV2024001"
+    assert body["data"]["user"]["student_no"] == STUDENT_A
     assert body["data"]["user"]["role"] == "STUDENT"
 
 
@@ -95,7 +94,7 @@ def test_login_success_college_admin_role() -> None:
     creds = _load_credentials()
     resp = client.post(
         "/api/auth/login",
-        json={"username": "DEVADMINA", "password": creds["college_admin_a"]},
+        json={"username": COLLEGE_ADMIN, "password": creds["college_admin_a"]},
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
@@ -106,7 +105,7 @@ def test_login_success_college_admin_role() -> None:
 def test_login_wrong_password_401_30012() -> None:
     resp = client.post(
         "/api/auth/login",
-        json={"username": "DEV2024001", "password": "wrong_password_123"},
+        json={"username": STUDENT_A, "password": "wrong_password_123"},
     )
     assert resp.status_code == 401
     assert resp.json()["code"] == 30012
@@ -127,7 +126,7 @@ def test_users_me_returns_real_user_and_role() -> None:
     creds = _load_credentials()
     login = client.post(
         "/api/auth/login",
-        json={"username": "DEV2024001", "password": creds["student_a"]},
+        json={"username": STUDENT_A, "password": creds["student_a"]},
     ).json()
     token = login["data"]["token"]
 
@@ -136,7 +135,7 @@ def test_users_me_returns_real_user_and_role() -> None:
     body = resp.json()
     assert body["code"] == 0
     data = body["data"]
-    assert data["student_no"] == "DEV2024001"
+    assert data["student_no"] == STUDENT_A
     assert data["name"] == "DEV学生A"
     assert data["role"] == "STUDENT"
     assert data["credit_score"] == 100
@@ -146,7 +145,7 @@ def test_users_me_college_admin_role_from_db() -> None:
     creds = _load_credentials()
     login = client.post(
         "/api/auth/login",
-        json={"username": "DEVADMINA", "password": creds["college_admin_a"]},
+        json={"username": COLLEGE_ADMIN, "password": creds["college_admin_a"]},
     ).json()
     token = login["data"]["token"]
     resp = client.get("/api/users/me", headers={"Authorization": f"Bearer {token}"})
@@ -197,21 +196,21 @@ def test_suspended_user_cannot_login_and_existing_token_rejected() -> None:
     creds = _load_credentials()
     admin_token = client.post(
         "/api/auth/login",
-        json={"username": "DEVADMINA", "password": creds["college_admin_a"]},
+        json={"username": COLLEGE_ADMIN, "password": creds["college_admin_a"]},
     ).json()["data"]["token"]
     admin_header = {"Authorization": f"Bearer {admin_token}"}
 
     # 学生 B 先登录取得「停用前」token，用于验证停用后该 token 是否失效。
     pre_login = client.post(
         "/api/auth/login",
-        json={"username": "DEV2024002", "password": creds["student_b"]},
+        json={"username": STUDENT_B, "password": creds["student_b"]},
     )
     assert pre_login.status_code == 200
     student_b_token = pre_login.json()["data"]["token"]
     # 停用前 token 访问 /me 正常。
     assert client.get("/api/users/me", headers={"Authorization": f"Bearer {student_b_token}"}).status_code == 200
 
-    student_b_id = _get_user_by_student_no("DEV2024002").id
+    student_b_id = _get_user_by_student_no(STUDENT_B).id
 
     try:
         # 学院管理员停权学生 B（学生 B 属学院 B，但学院管理员 A 属学院 A，会 404 越界）。
@@ -228,7 +227,7 @@ def test_suspended_user_cannot_login_and_existing_token_rejected() -> None:
         # 1) 停用后登录 -> 401 + 30012（不区分停用/密码错误，避免枚举）。
         resp_login = client.post(
             "/api/auth/login",
-            json={"username": "DEV2024002", "password": creds["student_b"]},
+            json={"username": STUDENT_B, "password": creds["student_b"]},
         )
         assert resp_login.status_code == 401
         assert resp_login.json()["code"] == 30012

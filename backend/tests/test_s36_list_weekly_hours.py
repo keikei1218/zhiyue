@@ -27,18 +27,17 @@ from app.models.venue import VenueHours
 
 client = TestClient(app)
 
-_CRED_FILE = Path(__file__).resolve().parents[1] / ".seed_credentials.txt"
+from tests._test_accounts import (
+    STUDENT_A,
+    STUDENT_B,
+    COLLEGE_ADMIN,
+    VENUE_ADMIN,
+    load_test_credentials,
+)
 
 
 def _load_credentials() -> dict[str, str]:
-    if not _CRED_FILE.exists():
-        pytest.skip("缺少 .seed_credentials.txt")
-    creds: dict[str, str] = {}
-    for line in _CRED_FILE.read_text(encoding="utf-8").splitlines():
-        if "=" in line:
-            k, v = line.split("=", 1)
-            creds[k.strip()] = v.strip()
-    return creds
+    return load_test_credentials()
 
 
 def _db() -> Session:
@@ -97,13 +96,13 @@ def creds() -> dict[str, str]:
 @pytest.fixture()
 def admin_token(creds: dict[str, str]) -> str:
     # 学院管理员A：学院A（college_id=1），含场地A id=1。
-    return _login("DEVADMINA", {"DEVADMINA": creds["college_admin_a"]})
+    return _login(COLLEGE_ADMIN, {COLLEGE_ADMIN: creds["college_admin_a"]})
 
 
 @pytest.fixture()
 def venue_admin_token(creds: dict[str, str]) -> str:
     # 场地管理员A：授权场地A（venue_id=1）。
-    return _login("DEVVENUEA", {"DEVVENUEA": creds["venue_admin_a"]})
+    return _login(VENUE_ADMIN, {VENUE_ADMIN: creds["venue_admin_a"]})
 
 
 def _find_by_id(items: list[dict], venue_id: int) -> dict | None:

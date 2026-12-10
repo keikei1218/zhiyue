@@ -33,26 +33,25 @@ from app.models.venue_special_rule import VenueSpecialRule
 
 client = TestClient(app)
 
-_CRED_FILE = Path(__file__).resolve().parents[1] / ".seed_credentials.txt"
+from tests._test_accounts import (
+    STUDENT_A,
+    STUDENT_B,
+    COLLEGE_ADMIN,
+    VENUE_ADMIN,
+    load_test_credentials,
+)
 
 # username -> 凭据文件 key 的映射（凭据 key 是角色名，不是 student_no）。
 _USERNAME_TO_CRED_KEY = {
-    "DEVADMINA": "college_admin_a",
-    "DEVVENUEA": "venue_admin_a",
-    "DEV2024001": "student_a",
-    "DEV2024002": "student_b",
+    COLLEGE_ADMIN: "college_admin_a",
+    VENUE_ADMIN: "venue_admin_a",
+    STUDENT_A: "student_a",
+    STUDENT_B: "student_b",
 }
 
 
 def _load_credentials() -> dict[str, str]:
-    if not _CRED_FILE.exists():
-        pytest.skip("缺少 .seed_credentials.txt")
-    creds: dict[str, str] = {}
-    for line in _CRED_FILE.read_text(encoding="utf-8").splitlines():
-        if "=" in line:
-            k, v = line.split("=", 1)
-            creds[k.strip()] = v.strip()
-    return creds
+    return load_test_credentials()
 
 
 def _db() -> Session:
@@ -129,7 +128,7 @@ def test_table_exists_and_migration_applied():
 
 def test_save_and_query_rule(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     body = {
         "rules": [
             {"rule_type": "PARTICIPANTS_THRESHOLD", "is_enabled": True, "config": {"min_participants": 30}}
@@ -163,7 +162,7 @@ def test_unique_constraint_same_type_duplicate():
 
 def test_different_venues_independent_rules(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     body_a = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     client.put("/api/admin/venues/1/special-rules", json=body_a, headers=_auth_header(token))
 
@@ -183,7 +182,7 @@ def test_different_venues_independent_rules(creds=None):
 
 def test_full_replace_replaces_old_rules(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     # 先写两条
     first = {
         "rules": [
@@ -208,7 +207,7 @@ def test_full_replace_replaces_old_rules(creds=None):
 
 def test_empty_array_clears_rules(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     first = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     client.put("/api/admin/venues/1/special-rules", json=first, headers=_auth_header(token))
 
@@ -227,7 +226,7 @@ def test_empty_array_clears_rules(creds=None):
 def test_transaction_rollback_on_failure(creds=None):
     """重复 rule_type 触发校验失败，验证整体回滚（旧规则保留）。"""
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     before = _audit_count("venue_special_rules_update")
 
     # 先写一条合法规则
@@ -258,7 +257,7 @@ def test_transaction_rollback_on_failure(creds=None):
 
 def test_all_four_rule_types_valid(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     body = {
         "rules": [
             {"rule_type": "PARTICIPANTS_THRESHOLD", "is_enabled": True, "config": {"min_participants": 30}},
@@ -288,7 +287,7 @@ def test_all_four_rule_types_valid(creds=None):
 ])
 def test_invalid_schema_rejected(rule, label):
     creds = _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     r = client.put("/api/admin/venues/1/special-rules", json={"rules": [rule]}, headers=_auth_header(token))
     assert r.status_code == 422, f"{label} 应 422，实际 {r.status_code}: {r.text}"
 
@@ -298,7 +297,7 @@ def test_invalid_schema_rejected(rule, label):
 
 def test_college_admin_can_manage_own_college_venue(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     r = client.put("/api/admin/venues/1/special-rules", json=body, headers=_auth_header(token))
     assert r.status_code == 200
@@ -307,7 +306,7 @@ def test_college_admin_can_manage_own_college_venue(creds=None):
 def test_college_admin_cannot_manage_other_college(creds=None):
     """学院管理员A（学院1）不能操作场地B（学院2）。"""
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     r = client.put("/api/admin/venues/2/special-rules", json=body, headers=_auth_header(token))
     assert r.status_code == 403
@@ -315,7 +314,7 @@ def test_college_admin_cannot_manage_other_college(creds=None):
 
 def test_venue_admin_cannot_modify_rules(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVVENUEA", creds)
+    token = _login(VENUE_ADMIN, creds)
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     r = client.put("/api/admin/venues/1/special-rules", json=body, headers=_auth_header(token))
     assert r.status_code == 403
@@ -325,7 +324,7 @@ def test_venue_admin_cannot_modify_rules(creds=None):
 
 def test_student_cannot_access(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEV2024001", creds)
+    token = _login(STUDENT_A, creds)
     r = client.get("/api/admin/venues/1/special-rules", headers=_auth_header(token))
     assert r.status_code == 403
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
@@ -335,7 +334,7 @@ def test_student_cannot_access(creds=None):
 
 def test_audit_log_written(creds=None):
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
     before = _audit_count("venue_special_rules_update")
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     r = client.put("/api/admin/venues/1/special-rules", json=body, headers=_auth_header(token))
@@ -346,7 +345,7 @@ def test_audit_log_written(creds=None):
 def test_audit_not_written_on_failure(creds=None):
     """越权修改失败时，审计也不应落库。"""
     creds = creds or _load_credentials()
-    token = _login("DEVVENUEA", creds)
+    token = _login(VENUE_ADMIN, creds)
     before = _audit_count("venue_special_rules_update")
     body = {"rules": [{"rule_type": "EXTERNAL_PARTICIPANTS", "is_enabled": True, "config": {}}]}
     client.put("/api/admin/venues/1/special-rules", json=body, headers=_auth_header(token))
@@ -361,7 +360,7 @@ def test_resave_same_rule_types_no_unique_conflict(creds=None):
     命中 uq_venue_special_rule_type 而返回 500。修复为删除后先 flush。
     """
     creds = creds or _load_credentials()
-    token = _login("DEVADMINA", creds)
+    token = _login(COLLEGE_ADMIN, creds)
 
     body = {
         "rules": [
