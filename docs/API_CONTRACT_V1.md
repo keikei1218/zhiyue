@@ -588,11 +588,13 @@ POST /api/bookings/{booking_id}/finish
 
 ## 7. 信用分及变动记录
 
-### 7.1 查询本人信用分
+### 7.1 查询本人信用概览
 
 ```
 GET /api/users/me/credit
 ```
+
+**认证**：学生本人（Bearer Token）。
 
 **响应**：
 
@@ -602,10 +604,14 @@ GET /api/users/me/credit
   "message": "success",
   "data": {
     "credit_score": 100,
-    "suspended_until": null
+    "suspended": false,
+    "suspended_until": null,
+    "no_show_count": 0
   }
 }
 ```
+
+> `suspended` 为服务端按 `now < suspended_until` 实时判定的停权状态；到期即 `false`，`suspended_until` 为 `null`。
 
 ### 7.2 信用分变动记录
 
@@ -670,12 +676,13 @@ GET /api/admin/no-shows?page=1&page_size=20
 POST /api/bookings/{booking_id}/appeal
 ```
 
+**认证**：学生本人（Bearer Token）。
+
 **请求**：
 
 ```json
 {
-  "reason": "因故未能及时签到",
-  "attachments": []
+  "reason": "因故未能及时签到"
 }
 ```
 
@@ -688,13 +695,42 @@ POST /api/bookings/{booking_id}/appeal
   "data": {
     "id": 8001,
     "booking_id": 1002,
+    "booking_no": "B20261122100102",
+    "user_id": 101,
+    "reason": "因故未能及时签到",
     "status": "PENDING",
+    "no_show_deducted": 20,
+    "no_show_at": "2026-11-22T15:30:00",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "review_comment": null,
+    "refunded_score": 0,
     "created_at": "2026-11-22T16:00:00"
   }
 }
 ```
 
-> 申诉须在爽约发生后 3 天内提交（TC-25）。
+> 申诉须在爽约结算后 3 天内提交（TC-25）；每条爽约仅一次申诉；仅本人可提交。
+
+### 8.2-1 查询本人申诉列表
+
+```
+GET /api/appeals/my?page=1&page_size=20
+```
+
+**认证**：学生本人。
+
+**响应**：分页结构，`items` 为本人申诉记录（字段同 8.2 响应 data）。
+
+### 8.2-2 查询本人申诉详情
+
+```
+GET /api/appeals/my/{appeal_id}
+```
+
+**认证**：学生本人（越权统一 404）。
+
+### 8.2.1 附件上传（预留，未实现）
 
 ### 8.2.1 附件上传
 
@@ -738,6 +774,8 @@ POST /api/uploads
 POST /api/admin/appeals/{appeal_id}/review
 ```
 
+**认证**：管理员（VENUE_ADMIN / COLLEGE_ADMIN）。
+
 **请求**：
 
 ```json
@@ -747,6 +785,8 @@ POST /api/admin/appeals/{appeal_id}/review
 }
 ```
 
+`decision` 取值：`APPROVE`（通过）/ `REJECT`（驳回）。
+
 **响应（通过）**：
 
 ```json
@@ -755,16 +795,38 @@ POST /api/admin/appeals/{appeal_id}/review
   "message": "success",
   "data": {
     "id": 8001,
+    "booking_id": 1002,
     "status": "APPROVED",
-    "refund_credit": 20,
-    "reviewed_at": "2026-11-23T10:00:00"
+    "refunded_score": 20,
+    "reviewed_at": "2026-11-23T10:00:00",
+    "review_comment": "情况属实，予以返还"
   }
 }
 ```
 
 **申诉状态枚举**：`PENDING`（待审核）、`APPROVED`（通过）、`REJECTED`（驳回）。
 
-> 申诉通过：返还本次实际扣除积分；撤销该爽约关联且仍有效的停权（TC-25）。
+> 申诉通过：返还本次**实际扣除**积分（非固定 20），并撤销该爽约关联且仍有效的停权；驳回保留原扣分与停权；重复审核返回业务错误，不产生二次返还（TC-25）。
+
+### 8.3-1 管理员申诉列表
+
+```
+GET /api/admin/appeals?status=PENDING&page=1&page_size=20
+```
+
+`status` 可选（PENDING/APPROVED/REJECTED），不传返回全部。
+
+```
+GET /api/admin/appeals/pending?page=1&page_size=20
+```
+
+仅待审核申诉。
+
+### 8.3-2 管理员申诉详情
+
+```
+GET /api/admin/appeals/{appeal_id}
+```
 
 ---
 
@@ -1116,6 +1178,13 @@ GET /api/admin/logs?page=1&page_size=20
 | `QR_VENUE_MISMATCH` | 30013 | 400 | 二维码场地与预约不匹配 | 签到 |
 | `CHECKIN_TOO_EARLY` | 30014 | 400 | 提前签到（早于开始前 10 分钟） | 签到 |
 | `CHECKIN_TOO_LATE` | 30015 | 400 | 超时签到（晚于开始后 20 分钟） | 签到 |
+| `CAPACITY_EXCEEDED` | 30016 | 400 | 参与人数超过场地容量 | S4-3 |
+| `RULE_INPUT_INVALID` | 30018 | 400 | 特殊预约入参不合法 | S4-3 |
+| `SUSPENDED` | 30019 | 400 | 账号处于停权期，无法预约 | S6-2 / TC-26 |
+| `APPEAL_ALREADY_EXISTS` | 30020 | 400 | 该爽约已提交过申诉 | S6-3 / TC-25 |
+| `APPEAL_NOT_ALLOWED` | 30021 | 400 | 当前记录不允许申诉 | S6-3 |
+| `APPEAL_EXPIRED` | 30022 | 400 | 已超过申诉期限 | S6-3 / TC-25 |
+| `APPEAL_STATE_INVALID` | 30023 | 400 | 申诉状态不允许该操作 | S6-3 |
 
 ---
 
@@ -1155,6 +1224,11 @@ GET /api/admin/logs?page=1&page_size=20
 | 28 | `POST /api/admin/appeals/{id}/review` | 审核申诉 | 管理员 |
 | 29 | `GET /api/admin/stats/utilization` | 利用率统计 | 管理员 |
 | 30 | `GET /api/admin/logs` | 操作日志 | 管理员 |
+| 31 | `GET /api/appeals/my` | 我的申诉列表 | 学生本人 |
+| 32 | `GET /api/appeals/my/{id}` | 我的申诉详情 | 学生本人 |
+| 33 | `GET /api/admin/appeals` | 申诉列表（可按状态筛选） | 管理员 |
+| 34 | `GET /api/admin/appeals/pending` | 待审核申诉列表 | 管理员 |
+| 35 | `GET /api/admin/appeals/{id}` | 申诉详情 | 管理员 |
 
 ---
 
