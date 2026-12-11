@@ -2,21 +2,45 @@
 // 品牌区 + 双猪欢迎插画 + 搜索 + AI找位横幅 + 分类 + 真实场地卡片
 // 数据来自真实后端 API（getVenues / getVenueCategories），不写死、不编造。
 //
-// 本轮视觉升级：奶油白背景 + 酒红/浅蓝撞色 + 双猪 IP + 手绘装饰
+// 品牌素材使用 assets/ 目录下的真实 PNG（用户提供），不再使用自创 SVG。
 // 业务逻辑完全保留：分类/搜索仍在本页真实调用 getVenues。
 const { getVenues, getVenueCategories, getHealth } = require('../../api/index')
-const { categoryText, categoryIcon } = require('../../utils/dict')
-const { mascot, decoration } = require('../../utils/mascot')
+const { categoryText } = require('../../utils/dict')
 const { icon } = require('../../utils/icons')
+
+// —— 品牌素材路径（用户提供真实 PNG）——
+const ASSET = {
+  logo: '/assets/mascot/logo.png',
+  readingDuo: '/assets/mascot/reading_duo.png',
+  aiSearch: '/assets/mascot/ai_search.png',
+}
+
+// 分类图标 PNG 路径映射（保留彩色圆角底的原始素材）
+const CATEGORY_ICON = {
+  STUDY_ROOM: '/assets/category/study.png',
+  GROUP_ROOM: '/assets/category/meeting.png',
+  ACTIVITY_ROOM: '/assets/category/activity.png',
+  CLASSROOM: '/assets/category/classroom.png',
+  OTHER: '/assets/category/other.png',
+}
+
+// 场地卡片图标 PNG 路径映射（按场地类型匹配）
+const VENUE_ICON = {
+  STUDY_ROOM: '/assets/icons/book.png',
+  GROUP_ROOM: '/assets/icons/people.png',
+  ACTIVITY_ROOM: '/assets/category/activity.png',
+  CLASSROOM: '/assets/icons/classroom_furniture.png',
+  OTHER: '/assets/category/other.png',
+}
 
 // 首页分类固定包含「全部」+ 受控分类枚举（与后端 VENUE_CATEGORIES 一致）。
 const HOME_CATEGORY_TEMPLATE = [
   { code: '', label: '全部', icon: '', bg: '#FAD9D9' },
-  { code: 'STUDY_ROOM', label: '自习空间', icon: '', bg: '#E4F0F8' },
-  { code: 'GROUP_ROOM', label: '小组研讨室', icon: '', bg: '#FAD9D9' },
-  { code: 'ACTIVITY_ROOM', label: '活动空间', icon: '', bg: '#E4F0F8' },
-  { code: 'CLASSROOM', label: '普通教室', icon: '', bg: '#F7E2C2' },
-  { code: 'OTHER', label: '其他场地', icon: '', bg: '#FAD9D9' },
+  { code: 'STUDY_ROOM', label: '自习空间', icon: CATEGORY_ICON.STUDY_ROOM, bg: '#E4F0F8' },
+  { code: 'GROUP_ROOM', label: '小组研讨室', icon: CATEGORY_ICON.GROUP_ROOM, bg: '#FAD9D9' },
+  { code: 'ACTIVITY_ROOM', label: '活动空间', icon: CATEGORY_ICON.ACTIVITY_ROOM, bg: '#E4F0F8' },
+  { code: 'CLASSROOM', label: '普通教室', icon: CATEGORY_ICON.CLASSROOM, bg: '#F7E2C2' },
+  { code: 'OTHER', label: '其他场地', icon: CATEGORY_ICON.OTHER, bg: '#FAD9D9' },
 ]
 
 Page({
@@ -30,19 +54,14 @@ Page({
     errorMsg: '',
     loaded: false,
     total: 0,
-    // —— 品牌素材 ——
-    mascotWelcome: mascot('pigWelcome'),
-    mascotMagnifier: mascot('pigMagnifier'),
-    mascotAvatar: mascot('pigAvatar'),
-    decSparkle: decoration('sparkle'),
-    decWave: decoration('wave'),
-    decBrush: decoration('brushStroke'),
+    // —— 品牌素材（真实 PNG）——
+    brandLogo: ASSET.logo,
+    heroIllustration: ASSET.readingDuo,
+    aiSearchImg: ASSET.aiSearch,
+    loadingImg: ASSET.logo,
+    // —— 功能图标（保留 SVG data URI，无对应 PNG 素材）——
     iconBell: icon('bell', '#653D30'),
     iconSearch: icon('search', '#653D30'),
-    iconChevron: icon('chevronRight', '#653D30'),
-    iconHome: icon('home', '#B8303A'),
-    iconFind: icon('search', '#B8A595'),
-    iconProfile: mascot('pigAvatar'),
   },
 
   _requestSeq: 0,
@@ -82,16 +101,13 @@ Page({
         const list = (data.items || []).map((c) => ({
           code: c.code,
           label: c.label || categoryText(c.code),
-          icon: categoryIcon(c.code),
+          icon: CATEGORY_ICON[c.code] || '',
           bg: bgMap[c.code] || '#FAD9D9',
         }))
         this.setData({ categories: all.concat(list) })
       })
       .catch(() => {
-        const fallback = HOME_CATEGORY_TEMPLATE.map((c) => ({
-          ...c,
-          icon: c.code ? categoryIcon(c.code) : '',
-        }))
+        const fallback = HOME_CATEGORY_TEMPLATE.map((c) => ({ ...c }))
         this.setData({ categories: fallback })
       })
   },
@@ -112,7 +128,7 @@ Page({
           id: v.id,
           name: v.display_name_label || v.display_name,
           categoryLabel: v.category_label || categoryText(v.category),
-          icon: categoryIcon(v.category),
+          icon: VENUE_ICON[v.category] || CATEGORY_ICON[v.category] || '',
           building: v.building,
           floor: v.floor,
           roomLabel: v.room_label,

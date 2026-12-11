@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智约 UI 素材预览 v2</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #FFF9F1;
+  color: #653D30;
+  padding: 24px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.header {
+  text-align: center;
+  padding: 32px 0 24px;
+}
+.header h1 { font-size: 28px; color: #B8303A; margin-bottom: 6px; }
+.header p { font-size: 14px; opacity: 0.6; }
+.section { margin-bottom: 36px; }
+.section-title {
+  font-size: 18px; font-weight: 600; color: #653D30;
+  padding: 12px 0; border-bottom: 2px solid rgba(184,48,58,0.15); margin-bottom: 16px;
+}
+.note { font-size: 13px; color: #B8303A; background: rgba(184,48,58,0.06); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; }
+.grid { display: flex; flex-wrap: wrap; gap: 16px; }
+.card {
+  width: calc(50% - 8px); background: #fff; border-radius: 12px; padding: 16px;
+  box-shadow: 0 2px 12px rgba(101,77,64,0.08);
+}
+.card.wide { width: 100%; }
+.preview-box {
+  width: 100%; height: 140px; display: flex; align-items: center; justify-content: center;
+  background: #f8f8f8; border-radius: 10px; overflow: hidden;
+}
+.preview-box.dark { background: #2a3d5c; }
+.preview-box.large { height: 200px; }
+.preview-box img { max-width: 90%; max-height: 90%; object-fit: contain; }
+.info { margin-top: 10px; }
+.info .name { font-size: 13px; font-weight: 600; color: #653D30; }
+.info .desc { font-size: 11px; color: #999; margin-top: 2px; }
+.info .size { font-size: 11px; color: #B8303A; margin-top: 2px; }
+
+/* 导航图标对比 */
+.nav-compare {
+  display: flex; gap: 20px; justify-content: center; align-items: flex-end;
+  background: #fff; border-radius: 12px; padding: 24px;
+  box-shadow: 0 2px 12px rgba(101,77,64,0.08); flex-wrap: wrap;
+}
+.nav-compare .group { text-align: center; }
+.nav-compare .group img { width: 48px; height: 48px; display: block; margin: 0 auto 6px; }
+.nav-compare .group .tag { font-size: 11px; color: #999; }
+.nav-compare .group .tag.red { color: #B8303A; font-weight: 600; }
+.nav-compare .group .tag.gray { color: #653D30; opacity: 0.5; }
+
+/* tabBar 模拟 */
+.tabbar-mock {
+  display: flex; justify-content: space-around; align-items: center;
+  background: #fff; border-radius: 12px; padding: 16px 0;
+  box-shadow: 0 2px 12px rgba(101,77,64,0.08);
+}
+.tabbar-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tabbar-item img { width: 32px; height: 32px; }
+.tabbar-item .label { font-size: 11px; }
+.tabbar-item .label.active { color: #B8303A; font-weight: 600; }
+.tabbar-item .label.inactive { color: #653D30; opacity: 0.45; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>智约 UI 素材预览 v2</h1>
+  <p>使用用户提供的原始素材 · 深色背景=去底验证</p>
+</div>
+
+<!-- 导航图标（用户素材） -->
+<div class="section">
+  <div class="section-title">底部导航图标（用户提供的原始素材）</div>
+  <div class="note">选中=酒红色描边 / 未选中=灰咖色描边 · 形状和比例完全不变，只替换描边颜色</div>
+  <div class="nav-compare">
+    <div class="group">
+      <img src="assets/nav/home.png">
+      <div class="tag gray">首页·未选中</div>
+    </div>
+    <div class="group">
+      <img src="assets/nav/home_active.png">
+      <div class="tag red">首页·选中</div>
+    </div>
+    <div class="group">
+      <img src="assets/nav/search.png">
+      <div class="tag gray">找空间·未选中</div>
+    </div>
+    <div class="group">
+      <img src="assets/nav/search_active.png">
+      <div class="tag red">找空间·选中</div>
+    </div>
+    <div class="group">
+      <img src="assets/nav/mine.png">
+      <div class="tag gray">我的·未选中</div>
+    </div>
+    <div class="group">
+      <img src="assets/nav/mine_active.png">
+      <div class="tag red">我的·选中</div>
+    </div>
+  </div>
+</div>
+
+<!-- tabBar 模拟 -->
+<div class="section">
+  <div class="section-title">底部导航栏模拟效果</div>
+  <div class="tabbar-mock">
+    <div class="tabbar-item">
+      <img src="assets/nav/home_active.png">
+      <div class="label active">首页</div>
+    </div>
+    <div class="tabbar-item">
+      <img src="assets/nav/search.png">
+      <div class="label inactive">找空间</div>
+    </div>
+    <div class="tabbar-item">
+      <img src="assets/nav/mine.png">
+      <div class="label inactive">我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- 品牌 IP 插画 -->
+<div class="section">
+  <div class="section-title">品牌 IP 插画 (mascot)</div>
+  <div class="grid">
+    <div class="card">
+      <div class="preview-box dark"><img src="assets/mascot/logo.png"></div>
+      <div class="info"><div class="name">logo.png</div><div class="desc">双猪Logo（去白底）</div><div class="size">190x120</div></div>
+    </div>
+    <div class="card wide">
+      <div class="preview-box large"><img src="assets/mascot/reading_duo.png"></div>
+      <div class="info"><div class="name">reading_duo.png</div><div class="desc">首页双猪阅读插画（保留奶油底）</div><div class="size">360x250</div></div>
+    </div>
+    <div class="card">
+      <div class="preview-box dark"><img src="assets/mascot/ai_search.png"></div>
+      <div class="info"><div class="name">ai_search.png</div><div class="desc">AI找位猪（去酒红+奶油底）</div><div class="size">230x170</div></div>
+    </div>
+    <div class="card">
+      <div class="preview-box dark"><img src="assets/mascot/find_pigs.png"></div>
+      <div class="info"><div class="name">find_pigs.png</div><div class="desc">找空间页双猪</div><div class="size">210x120</div></div>
+    </div>
+    <div class="card">
+      <div class="preview-box dark"><img src="assets/mascot/reading_pig.png"></div>
+      <div class="info"><div class="name">reading_pig.png</div><div class="desc">场地详情阅读猪</div><div class="size">185x170</div></div>
+    </div>
+    <div class="card">
+      <div class="preview-box dark"><img src="assets/mascot/computer_pig.png"></div>
+      <div class="info"><div class="name">computer_pig.png</div><div class="desc">预约列表电脑猪</div><div class="size">150x130</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 分类图标 -->
+<div class="section">
+  <div class="section-title">空间分类图标 — 保留彩色圆角底</div>
+  <div class="grid">
+    <div class="card"><div class="preview-box"><img src="assets/category/study.png"></div><div class="info"><div class="name">study.png</div><div class="desc">自习空间</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/category/meeting.png"></div><div class="info"><div class="name">meeting.png</div><div class="desc">小组研讨室</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/category/activity.png"></div><div class="info"><div class="name">activity.png</div><div class="desc">活动空间</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/category/classroom.png"></div><div class="info"><div class="name">classroom.png</div><div class="desc">普通教室</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/category/other.png"></div><div class="info"><div class="name">other.png</div><div class="desc">其他场地</div></div></div>
+  </div>
+</div>
+
+<!-- 设备图标 -->
+<div class="section">
+  <div class="section-title">设备图标 — 素材16(空调) + 补齐5个</div>
+  <div class="grid">
+    <div class="card"><div class="preview-box"><img src="assets/icons/air_conditioner.png"></div><div class="info"><div class="name">air_conditioner</div><div class="desc">空调（素材16）</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/icons/projector.png"></div><div class="info"><div class="name">projector</div><div class="desc">投影仪（补齐）</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/icons/whiteboard.png"></div><div class="info"><div class="name">whiteboard</div><div class="desc">白板（补齐）</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/icons/wifi.png"></div><div class="info"><div class="name">wifi</div><div class="desc">无线网络（补齐）</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/icons/computer_terminal.png"></div><div class="info"><div class="name">computer_terminal</div><div class="desc">电脑终端（补齐）</div></div></div>
+    <div class="card"><div class="preview-box"><img src="assets/icons/power_outlet.png"></div><div class="info"><div class="name">power_outlet</div><div class="desc">电源插座（补齐）</div></div></div>
+  </div>
+</div>
+
+<!-- 装饰 -->
+<div class="section">
+  <div class="section-title">装饰元素</div>
+  <div class="grid">
+    <div class="card"><div class="preview-box"><img src="assets/decorations/calendar.png"></div><div class="info"><div class="name">calendar.png</div><div class="desc">日历装饰</div></div></div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -2,7 +2,7 @@
   <!-- ① 顶部品牌区 -->
   <view class="brand-bar">
     <view class="brand-logo">
-      <image class="brand-pig" src="{{mascotAvatar}}" mode="aspectFit" />
+      <image class="brand-pig" src="{{brandLogo}}" mode="aspectFit" />
       <view class="brand-text">
         <view class="brand-title">智约</view>
         <view class="brand-sub">校园共享空间预约平台</view>
@@ -18,9 +18,7 @@
   <view class="hero">
     <view class="hero-en">Find Your Space!</view>
     <view class="hero-en-sub">Study Together · Make It Easy</view>
-    <image class="hero-illustration" src="{{mascotWelcome}}" mode="aspectFit" />
-    <image class="hero-sparkle s1" src="{{decSparkle}}" mode="aspectFit" />
-    <image class="hero-sparkle s2" src="{{decSparkle}}" mode="aspectFit" />
+    <image class="hero-illustration" src="{{heroIllustration}}" mode="aspectFit" />
   </view>
 
   <!-- ③ 搜索区 -->
@@ -43,7 +41,7 @@
   <!-- ④ AI 智能找位横幅 -->
   <view class="ai-banner" bindtap="goAiFind">
     <view class="ai-pig-circle">
-      <image class="ai-pig" src="{{mascotMagnifier}}" mode="aspectFit" />
+      <image class="ai-pig" src="{{aiSearchImg}}" mode="aspectFit" />
     </view>
     <view class="ai-text">
       <view class="ai-title">AI 智能找位</view>
@@ -58,7 +56,6 @@
   <view class="section">
     <view class="section-head-row">
       <view class="section-title">按空间类型找</view>
-      <image class="section-brush" src="{{decBrush}}" mode="aspectFit" />
     </view>
     <view class="category-row">
       <view
@@ -69,7 +66,8 @@
         bindtap="onCategoryTap"
       >
         <view class="cat-icon-circle" style="background:{{item.bg}}">
-          <image class="cat-icon-img" src="{{item.icon}}" mode="aspectFit" />
+          <image wx:if="{{item.icon}}" class="cat-icon-img" src="{{item.icon}}" mode="aspectFit" />
+          <text wx:else class="cat-icon-text">全部</text>
         </view>
         <view class="cat-label {{activeCategory === item.code ? 'active' : ''}}">{{item.label}}</view>
       </view>
@@ -80,7 +78,6 @@
   <view class="section">
     <view class="section-head-row">
       <view class="section-title">可预约空间</view>
-      <image class="section-brush" src="{{decBrush}}" mode="aspectFit" />
       <view class="section-count" wx:if="{{loaded && !loading}}">共 {{total}} 个</view>
       <view class="section-more" bindtap="goFind">
         <text>找空间</text>
@@ -90,7 +87,7 @@
 
     <!-- 加载态 -->
     <view wx:if="{{loading && featuredVenues.length === 0}}" class="state-loading">
-      <image class="loading-pig" src="{{mascotAvatar}}" mode="aspectFit" />
+      <image class="loading-pig" src="{{loadingImg}}" mode="aspectFit" />
       <text>正在找空间…</text>
     </view>
 
