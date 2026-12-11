@@ -10,7 +10,8 @@
     "pages/my-bookings/index",
     "pages/booking-detail/index",
     "pages/credit/index",
-    "pages/appeals/index"
+    "pages/appeals/index",
+    "pages/ai-find/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#f5f6f7",

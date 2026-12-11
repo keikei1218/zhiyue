@@ -25,6 +25,31 @@
           <el-option label="启用" value="ENABLED" />
           <el-option label="停用" value="DISABLED" />
         </el-select>
+        <el-select
+          v-model="categoryFilter"
+          placeholder="分类筛选"
+          clearable
+          style="width: 140px"
+          @change="handleSearch"
+        >
+          <el-option
+            v-for="c in CATEGORY_OPTIONS"
+            :key="c.value"
+            :label="c.label"
+            :value="c.value"
+          />
+        </el-select>
+        <el-select
+          v-model="publicationFilter"
+          placeholder="发布状态"
+          clearable
+          style="width: 140px"
+          @change="handleSearch"
+        >
+          <el-option label="草稿" value="DRAFT" />
+          <el-option label="已发布" value="PUBLISHED" />
+          <el-option label="已下架" value="DISABLED" />
+        </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
       <div class="toolbar-right">
@@ -45,11 +70,23 @@
     >
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="name" label="场地名称" min-width="140" show-overflow-tooltip />
+      <el-table-column label="分类" width="110">
+        <template #default="{ row }">
+          {{ categoryText(row.category) }}
+        </template>
+      </el-table-column>
       <el-table-column prop="college_name" label="所属学院" min-width="120" show-overflow-tooltip />
       <el-table-column prop="location" label="位置" min-width="140" show-overflow-tooltip />
       <el-table-column prop="capacity" label="容量" width="80">
         <template #default="{ row }">
           {{ row.capacity == null ? '—' : row.capacity }}
+        </template>
+      </el-table-column>
+      <el-table-column label="发布状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="publicationTagType(row.publication_status)" size="small">
+            {{ publicationText(row.publication_status) }}
+          </el-tag>
         </template>
       </el-table-column>
       <el-table-column label="开放时间" min-width="200" show-overflow-tooltip>
@@ -65,7 +102,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="420" fixed="right">
+      <el-table-column label="操作" width="520" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           <el-button v-if="canEdit" link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -81,6 +118,14 @@
             @click="toggleStatus(row)"
           >
             {{ row.status === 'ENABLED' ? '停用' : '启用' }}
+          </el-button>
+          <el-button
+            v-if="canChangePublication"
+            link
+            :type="row.publication_status === 'PUBLISHED' ? 'danger' : 'success'"
+            @click="togglePublication(row)"
+          >
+            {{ row.publication_status === 'PUBLISHED' ? '下架' : '发布' }}
           </el-button>
         </template>
       </el-table-column>
@@ -121,14 +166,30 @@
           <el-descriptions :column="2" border size="small" style="margin-bottom: 16px">
             <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
             <el-descriptions-item label="名称">{{ detail.name }}</el-descriptions-item>
+            <el-descriptions-item label="可读名称">{{ detail.display_name || '—' }}</el-descriptions-item>
             <el-descriptions-item label="所属学院">{{ detail.college_name || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="分类">{{ categoryText(detail.category) }}</el-descriptions-item>
             <el-descriptions-item label="状态">
               <el-tag :type="detail.status === 'ENABLED' ? 'success' : 'info'">
                 {{ detail.status === 'ENABLED' ? '启用' : '停用' }}
               </el-tag>
             </el-descriptions-item>
+            <el-descriptions-item label="发布状态">
+              <el-tag :type="publicationTagType(detail.publication_status)" size="small">
+                {{ publicationText(detail.publication_status) }}
+              </el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="建筑/区域">{{ detail.building || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="楼层">{{ detail.floor || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="房间号">{{ detail.room_label || '—' }}</el-descriptions-item>
             <el-descriptions-item label="位置">{{ detail.location || '—' }}</el-descriptions-item>
             <el-descriptions-item label="容量">{{ detail.capacity == null ? '—' : detail.capacity }}</el-descriptions-item>
+            <el-descriptions-item label="已配设备">
+              <span v-if="(detail.equipment || []).length">
+                {{ (detail.equipment || []).map((e) => equipmentText(e)).join('、') }}
+              </span>
+              <span v-else>—</span>
+            </el-descriptions-item>
             <el-descriptions-item label="描述" :span="2">{{ detail.description || '—' }}</el-descriptions-item>
             <el-descriptions-item label="创建时间">{{ detail.created_at || '—' }}</el-descriptions-item>
             <el-descriptions-item label="更新时间">{{ detail.updated_at || '—' }}</el-descriptions-item>
@@ -496,12 +557,38 @@
     <el-dialog
       v-model="formVisible"
       :title="isEdit ? '编辑场地' : '新增场地'"
-      width="520px"
+      width="640px"
       @closed="resetForm"
     >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="场地名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入场地名称" maxlength="100" />
+        </el-form-item>
+        <el-form-item label="可读名称" prop="display_name">
+          <el-input
+            v-model="form.display_name"
+            placeholder="学生端展示名称（可留空，默认用场地名称）"
+            maxlength="100"
+          />
+        </el-form-item>
+        <el-form-item label="分类" prop="category">
+          <el-select v-model="form.category" placeholder="选择分类" clearable style="width: 100%">
+            <el-option
+              v-for="c in CATEGORY_OPTIONS"
+              :key="c.value"
+              :label="c.label"
+              :value="c.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="建筑/区域" prop="building">
+          <el-input v-model="form.building" placeholder="建筑或区域名称（可选）" maxlength="100" />
+        </el-form-item>
+        <el-form-item label="楼层" prop="floor">
+          <el-input v-model="form.floor" placeholder="楼层（可选）" maxlength="32" />
+        </el-form-item>
+        <el-form-item label="房间号" prop="room_label">
+          <el-input v-model="form.room_label" placeholder="房间号/位置标识（可选）" maxlength="64" />
         </el-form-item>
         <el-form-item label="位置" prop="location">
           <el-input v-model="form.location" placeholder="请输入位置（可选）" maxlength="200" />
@@ -515,6 +602,29 @@
             controls-position="right"
             style="width: 100%"
           />
+        </el-form-item>
+        <el-form-item label="已配设备" prop="equipment">
+          <el-checkbox-group v-model="form.equipment">
+            <el-checkbox v-for="e in VENUE_EQUIPMENT_OPTIONS" :key="e.value" :label="e.value">
+              {{ e.label }}
+            </el-checkbox>
+          </el-checkbox-group>
+        </el-form-item>
+        <el-form-item label="场地图片" prop="image_url">
+          <div class="image-upload">
+            <el-input v-model="form.image_url" placeholder="图片 URL（或点击右侧上传）" />
+            <el-upload
+              :show-file-list="false"
+              :http-request="handleImageUpload"
+              :before-upload="beforeImageUpload"
+              accept="image/*"
+            >
+              <el-button :loading="imageUploading" type="primary" plain>上传图片</el-button>
+            </el-upload>
+          </div>
+          <div v-if="form.image_url" class="image-preview">
+            <el-image :src="form.image_url" fit="cover" style="width: 160px; height: 100px; border-radius: 6px" />
+          </div>
         </el-form-item>
         <el-form-item label="描述" prop="description">
           <el-input
@@ -543,12 +653,14 @@ import {
   createVenue,
   updateVenue,
   changeVenueStatus,
+  changeVenuePublication,
   getVenueHours,
   replaceVenueHours,
   listVenueMaintenance,
   createVenueMaintenance,
   getVenueSpecialRules,
   replaceVenueSpecialRules,
+  uploadImage,
 } from '@/api'
 import { useUserStore } from '@/stores/user'
 import { ROLE_COLLEGE_ADMIN, ROLE_VENUE_ADMIN } from '@/config/roles'
@@ -563,8 +675,46 @@ const canCreate = computed(() => role.value === ROLE_COLLEGE_ADMIN)
 const canEdit = computed(() => [ROLE_COLLEGE_ADMIN, ROLE_VENUE_ADMIN].includes(role.value))
 // 启停用：仅学院管理员。
 const canChangeStatus = computed(() => role.value === ROLE_COLLEGE_ADMIN)
+// 发布/下架：仅学院管理员。
+const canChangePublication = computed(() => role.value === ROLE_COLLEGE_ADMIN)
 // 特殊预约条件配置：仅学院管理员。
 const canConfigSpecialRules = computed(() => role.value === ROLE_COLLEGE_ADMIN)
+
+// 分类 / 设备 / 发布状态枚举（与后端 venue_catalog.py 一致）。
+const CATEGORY_OPTIONS = [
+  { value: 'STUDY_ROOM', label: '自习空间' },
+  { value: 'GROUP_ROOM', label: '小组研讨室' },
+  { value: 'ACTIVITY_ROOM', label: '活动空间' },
+  { value: 'CLASSROOM', label: '普通教室' },
+  { value: 'OTHER', label: '其他场地' },
+]
+const CATEGORY_LABELS = Object.fromEntries(CATEGORY_OPTIONS.map((c) => [c.value, c.label]))
+const VENUE_EQUIPMENT_OPTIONS = [
+  { value: 'WHITEBOARD', label: '白板' },
+  { value: 'PROJECTOR', label: '投影仪' },
+  { value: 'AIR_CONDITIONER', label: '空调' },
+  { value: 'WIFI', label: '无线网络' },
+  { value: 'POWER_OUTLET', label: '电源插座' },
+  { value: 'COMPUTER', label: '电脑终端' },
+]
+const VENUE_EQUIPMENT_LABELS = Object.fromEntries(VENUE_EQUIPMENT_OPTIONS.map((e) => [e.value, e.label]))
+const PUBLICATION_LABELS = { DRAFT: '草稿', PUBLISHED: '已发布', DISABLED: '已下架' }
+
+function categoryText(code) {
+  return CATEGORY_LABELS[code] || code || '—'
+}
+
+function equipmentText(code) {
+  return VENUE_EQUIPMENT_LABELS[code] || code
+}
+
+function publicationText(code) {
+  return PUBLICATION_LABELS[code] || '草稿'
+}
+
+function publicationTagType(code) {
+  return code === 'PUBLISHED' ? 'success' : code === 'DISABLED' ? 'info' : 'warning'
+}
 
 // 列表状态
 const loading = ref(false)
@@ -574,6 +724,8 @@ const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
 const statusFilter = ref('')
+const categoryFilter = ref('')
+const publicationFilter = ref('')
 
 // 详情（真实数据聚合）
 const detailVisible = ref(false)
@@ -593,11 +745,19 @@ const formVisible = ref(false)
 const isEdit = ref(false)
 const submitting = ref(false)
 const formRef = ref(null)
+const imageUploading = ref(false)
 const form = reactive({
   id: null,
   name: '',
+  display_name: '',
+  category: '',
+  building: '',
+  floor: '',
+  room_label: '',
   location: '',
   capacity: null,
+  equipment: [],
+  image_url: '',
   description: '',
 })
 
@@ -614,6 +774,8 @@ async function loadData() {
     }
     if (keyword.value) params.keyword = keyword.value
     if (statusFilter.value) params.status = statusFilter.value
+    if (categoryFilter.value) params.category = categoryFilter.value
+    if (publicationFilter.value) params.publication_status = publicationFilter.value
     const data = await listVenues(params)
     items.value = data.items || []
     total.value = data.total || 0
@@ -791,8 +953,15 @@ function openEdit(row) {
   isEdit.value = true
   form.id = row.id
   form.name = row.name
+  form.display_name = row.display_name || ''
+  form.category = row.category || ''
+  form.building = row.building || ''
+  form.floor = row.floor || ''
+  form.room_label = row.room_label || ''
   form.location = row.location || ''
   form.capacity = row.capacity
+  form.equipment = row.equipment || []
+  form.image_url = row.image_url || ''
   form.description = row.description || ''
   formVisible.value = true
 }
@@ -800,9 +969,17 @@ function openEdit(row) {
 function resetForm() {
   form.id = null
   form.name = ''
+  form.display_name = ''
+  form.category = ''
+  form.building = ''
+  form.floor = ''
+  form.room_label = ''
   form.location = ''
   form.capacity = null
+  form.equipment = []
+  form.image_url = ''
   form.description = ''
+  imageUploading.value = false
   if (formRef.value) formRef.value.clearValidate()
 }
 
@@ -813,8 +990,15 @@ async function submitForm() {
   try {
     const payload = {
       name: form.name,
+      display_name: form.display_name || null,
+      category: form.category || null,
+      building: form.building || null,
+      floor: form.floor || null,
+      room_label: form.room_label || null,
       location: form.location || null,
       capacity: form.capacity,
+      equipment: form.equipment.length ? form.equipment : null,
+      image_url: form.image_url || null,
       description: form.description || null,
     }
     if (isEdit.value) {
@@ -822,7 +1006,7 @@ async function submitForm() {
       ElMessage.success('修改成功')
     } else {
       await createVenue(payload)
-      ElMessage.success('新增成功')
+      ElMessage.success('新增成功（草稿状态，需发布后才学生可见）')
     }
     formVisible.value = false
     loadData()
@@ -831,6 +1015,64 @@ async function submitForm() {
     ElMessage.error(err.message || '保存失败')
   } finally {
     submitting.value = false
+  }
+}
+
+// 发布/下架。
+async function togglePublication(row) {
+  const target =
+    row.publication_status === 'PUBLISHED'
+      ? 'DISABLED'
+      : 'PUBLISHED'
+  const actionText = target === 'PUBLISHED' ? '发布' : '下架'
+  try {
+    await ElMessageBox.confirm(
+      target === 'PUBLISHED'
+        ? `确定发布场地「${row.name}」吗？发布后学生端即可查询该场地。`
+        : `确定下架场地「${row.name}」吗？下架后学生公开列表不再返回该场地。`,
+      `${actionText}确认`,
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await changeVenuePublication(row.id, target)
+    ElMessage.success(`${actionText}成功`)
+    loadData()
+    refreshDetailIfOpen(row.id)
+  } catch (err) {
+    ElMessage.error(err.message || `${actionText}失败`)
+  }
+}
+
+// 图片上传（真实上传到对象存储，返回 URL 回填表单）。
+function beforeImageUpload(file) {
+  const isImage = file.type.startsWith('image/')
+  if (!isImage) {
+    ElMessage.error('仅支持图片文件')
+    return false
+  }
+  const maxSize = 5 * 1024 * 1024 // 5MB
+  if (file.size > maxSize) {
+    ElMessage.error('图片大小不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+async function handleImageUpload(options) {
+  imageUploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', options.file)
+    const data = await uploadImage(fd)
+    form.image_url = data.url || data.object_key || ''
+    ElMessage.success('图片上传成功')
+  } catch (err) {
+    ElMessage.error(err.message || '图片上传失败')
+  } finally {
+    imageUploading.value = false
   }
 }
 
@@ -1367,5 +1609,17 @@ onMounted(loadData)
 .special-rule-hint {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+.image-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.image-upload .el-input {
+  flex: 1;
+}
+.image-preview {
+  margin-top: 8px;
 }
 </style>

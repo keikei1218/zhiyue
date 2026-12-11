@@ -36,6 +36,25 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
+    # 对象存储（阶段七 7-E）：默认 local（本地磁盘，开发联调）；
+    # 生产切换为 s3（AWS S3 兼容协议），密钥仅从环境变量读取，不写代码。
+    storage_backend: str = "local"  # local | s3
+    storage_local_dir: str = "./storage"  # local 后端存储根目录
+    storage_base_url: str = "/storage"  # 对象访问 URL 前缀（由静态挂载或 CDN 提供）
+    s3_endpoint_url: str = ""  # S3 兼容 endpoint（如 https://cos.xxx.myqcloud.com）
+    s3_bucket: str = ""  # 存储桶名
+    s3_region: str = ""  # 区域
+    s3_access_key_id: str = ""  # Access Key（仅环境变量）
+    s3_secret_access_key: str = ""  # Secret Key（仅环境变量）
+
+    # AI 找位（阶段七 7-D）：密钥仅从环境变量读取，不写代码/Git。
+    # ai_provider: openai 兼容协议（DeepSeek/Moonshot/Qwen/OpenAI 等）。
+    ai_provider: str = ""  # 留空 = 未配置，走降级规则解析
+    ai_base_url: str = ""  # 兼容 openai 的 base_url（如 https://api.deepseek.com/v1）
+    ai_api_key: str = ""  # API Key（仅环境变量）
+    ai_model: str = ""  # 模型名（如 deepseek-chat）
+    ai_timeout_seconds: int = 15  # 模型调用超时
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]

@@ -1,0 +1,98 @@
+<view class="ai-page">
+  <!-- 顶部说明 -->
+  <view class="ai-intro">
+    <view class="ai-intro-title">AI 智能找位</view>
+    <view class="ai-intro-sub">用一句话描述你的需求，帮你找到合适的空间</view>
+  </view>
+
+  <!-- 输入区 -->
+  <view class="ai-input-box">
+    <textarea
+      class="ai-input"
+      placeholder="例如：明天下午两点到四点，四个人，想找有投影的讨论空间"
+      value="{{query}}"
+      maxlength="500"
+      auto-height
+      bindinput="onQueryInput"
+    />
+    <view class="ai-actions">
+      <view class="ai-example" bindtap="useExample">试试示例</view>
+      <view class="ai-btn {{submitting ? 'disabled' : ''}}" bindtap="onSubmit">开始找位</view>
+    </view>
+  </view>
+
+  <!-- 解析中 -->
+  <view wx:if="{{submitting}}" class="ai-state">
+    <view class="ai-loading">正在解析需求…</view>
+    <view class="ai-loading-sub">AI 正在理解你的找位条件</view>
+  </view>
+
+  <!-- 缺失字段提示 -->
+  <view wx:if="{{!submitting && missingHint}}" class="ai-missing">
+    <view class="ai-missing-title">还差一点信息</view>
+    <view class="ai-missing-text">{{missingHint}}</view>
+    <view class="ai-missing-tip">请补充后重新输入更完整的需求</view>
+  </view>
+
+  <!-- 错误提示 -->
+  <view wx:if="{{!submitting && errorMsg}}" class="ai-error">
+    <view class="ai-error-text">{{errorMsg}}</view>
+    <view class="ai-error-action" bindtap="goManual">返回手动找空间</view>
+  </view>
+
+  <!-- 结构化条件展示 -->
+  <view wx:if="{{!submitting && parsed && !missingHint}}" class="ai-condition">
+    <view class="ai-condition-title">已识别的找位条件</view>
+    <view class="ai-condition-grid">
+      <view class="ai-condition-item">
+        <text class="ai-condition-label">日期</text>
+        <text class="ai-condition-value">{{parsed.date || '—'}}</text>
+      </view>
+      <view class="ai-condition-item">
+        <text class="ai-condition-label">时间</text>
+        <text class="ai-condition-value">{{parsed.start_time || '—'}} ~ {{parsed.end_time || '—'}}</text>
+      </view>
+      <view class="ai-condition-item">
+        <text class="ai-condition-label">人数</text>
+        <text class="ai-condition-value">{{parsed.participant_count || '—'}}</text>
+      </view>
+      <view class="ai-condition-item">
+        <text class="ai-condition-label">分类</text>
+        <text class="ai-condition-value">{{categoryLabel}}</text>
+      </view>
+    </view>
+    <view wx:if="{{degraded}}" class="ai-degraded">当前为规则解析模式（AI 服务不可用时的降级结果）</view>
+  </view>
+
+  <!-- 候选场地 -->
+  <view wx:if="{{!submitting && parsed && !missingHint}}" class="ai-candidates">
+    <view class="ai-candidates-title">为你找到 {{candidates.length}} 个可预约空间</view>
+
+    <view wx:if="{{candidates.length === 0}}" class="ai-empty">
+      <view class="ai-empty-text">没有找到符合条件的空间</view>
+      <view class="ai-empty-action" bindtap="goManual">返回手动找空间</view>
+    </view>
+
+    <view
+      wx:for="{{candidates}}"
+      wx:key="venue_id"
+      class="ai-card"
+      data-venue-id="{{item.venue_id}}"
+      bindtap="onCandidateTap"
+    >
+      <view class="ai-card-head">
+        <view class="ai-card-name">{{item.display_name}}</view>
+        <view class="ai-card-tag">{{item.category_label}}</view>
+      </view>
+      <view class="ai-card-meta">
+        <text wx:if="{{item.building}}" class="ai-card-loc">{{item.building}}{{item.location ? ' · ' + item.location : ''}}</text>
+      </view>
+      <view class="ai-card-reason">{{item.recommend_reason}}</view>
+      <view class="ai-card-foot">
+        <text class="ai-card-time">{{item.start_time}} - {{item.end_time}}</text>
+        <text wx:if="{{item.requires_approval}}" class="ai-card-approval">需审批</text>
+        <text class="ai-card-go">去预约 ›</text>
+      </view>
+    </view>
+  </view>
+</view>

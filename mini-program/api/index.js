@@ -120,6 +120,9 @@ const getMyAppeals = (params) => {
   return get(`/api/appeals/my?${parts.join('&')}`)
 }
 
+// 7-D AI 自然语言找位：data { query }
+const aiFindVenues = (query) => post('/api/ai/find', { query })
+
 module.exports = {
   login,
   getCurrentUser,
@@ -138,4 +141,5 @@ module.exports = {
   getCreditRecords,
   submitAppeal,
   getMyAppeals,
+  aiFindVenues,
 }
