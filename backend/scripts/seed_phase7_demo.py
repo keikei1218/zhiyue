@@ -242,6 +242,53 @@ def _get_or_create_student(session: Session, college: College) -> User:
     return user
 
 
+def _get_or_create_admin(
+    session: Session,
+    college: College,
+    student_no: str,
+    name: str,
+    password: str,
+) -> User:
+    """创建/复用演示管理员用户（幂等，可追溯，不建角色）。
+
+    按 student_no 唯一标识查找，已存在则复用，不重复创建用户、不覆盖密码、
+    不破坏已有预约关联。角色由调用方单独幂等补建。仅操作本 seed 拥有的 DEMO 管理员账号。
+    """
+    from app.core.security import hash_password
+
+    user = session.query(User).filter(User.student_no == student_no).first()
+    if user is None:
+        user = User(
+            student_no=student_no,
+            name=name,
+            phone=None,
+            college_id=college.id,
+            password_hash=hash_password(password),
+            is_active=True,
+        )
+        session.add(user)
+        session.flush()
+    return user
+
+
+def _ensure_role(
+    session: Session, user: User, role: str, venue_id: int | None
+) -> None:
+    """幂等补建角色；VENUE_ADMIN 需匹配 venue_id，其余角色 venue_id=None。"""
+    from app.models.user_role import UserRole
+
+    existing = (
+        session.query(UserRole)
+        .filter(UserRole.user_id == user.id, UserRole.role == role)
+        .all()
+    )
+    for ur in existing:
+        if (ur.venue_id is None and venue_id is None) or ur.venue_id == venue_id:
+            return
+    session.add(UserRole(user_id=user.id, role=role, venue_id=venue_id))
+    session.flush()
+
+
 def _sync_venue(session: Session, spec: dict, college: College) -> Venue:
     """按 name 唯一标识查找或创建演示场地；只更新本 seed 拥有的记录。"""
     venue = session.query(Venue).filter(Venue.name == spec["name"]).first()
@@ -306,10 +353,31 @@ def main() -> int:
         college = _get_or_create_college(session)
         student = _get_or_create_student(session, college)
 
+        # 演示学院管理员 + 场地管理员（修复学院错配：补齐演示学院的管理角色）。
+        # 此前演示学院（DEMOCOLLEGE）只有场地与学生，无管理员，导致 DEV 管理员
+        # （college=1）无法管理演示场地（college=120），7-C 管理后台写操作全部 403。
+        # 这里增补专属演示管理员，归属演示学院，不触碰 DEV 账号与历史数据。
+        from app.core import scopes as _scopes
+
+        demo_college_admin = _get_or_create_admin(
+            session, college, "DEMOADMINA", "演示学院管理员A", "demo123456",
+        )
+        demo_venue_admin = _get_or_create_admin(
+            session, college, "DEMOVENUEA", "演示场地管理员A", "demo123456",
+        )
+        # 学院管理员角色：venue_id=None（全院范围）。
+        _ensure_role(session, demo_college_admin, _scopes.ROLE_COLLEGE_ADMIN, None)
+
         venue_map: dict[int, Venue] = {}
         for spec in _DEMO_VENUES:
             venue = _sync_venue(session, spec, college)
             venue_map[spec["name"]] = venue
+
+        # 演示场地管理员：授权演示学院全部演示场地（幂等补建 venue 授权）。
+        for _vid in [v.id for v in venue_map.values()]:
+            _ensure_role(
+                session, demo_venue_admin, _scopes.ROLE_VENUE_ADMIN, _vid
+            )
 
         # 历史预约：按 booking_no 唯一标识，已存在则跳过（不覆盖）。
         now = datetime.now()
@@ -357,6 +425,9 @@ def main() -> int:
         print(f"  开放时间条数: {hours_count}")
         print(f"  演示预约条数: {bookings}")
         print(f"  演示学院 id={college.id} 演示学生 id={student.id}")
+        print(f"  演示学院管理员 id={demo_college_admin.id} student_no={demo_college_admin.student_no}")
+        print(f"  演示场地管理员 id={demo_venue_admin.id} student_no={demo_venue_admin.student_no} 授权场地数={len(venue_map)}")
+        print("  演示管理员登录密码: demo123456（明文见 backend/.seed_credentials.txt，勿提交）")
         return 0
     except Exception as exc:  # noqa: BLE001
         session.rollback()
