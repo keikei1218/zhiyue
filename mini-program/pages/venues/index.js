@@ -3,6 +3,8 @@
 // 只展示已发布且启用的场地，所有分类/设备使用中文映射，不泄露技术枚举。
 const { getVenues, getVenueCategories } = require('../../api/index')
 const { categoryText, categoryIcon, equipmentText } = require('../../utils/dict')
+const { mascot, decoration } = require('../../utils/mascot')
+const { icon } = require('../../utils/icons')
 
 // 场地「已配备设备」筛选（与后端 venue_catalog 受控枚举一致，非特殊审批设备）。
 const EQUIPMENT_OPTIONS = [
@@ -30,6 +32,13 @@ Page({
     loading: false,
     errorMsg: '',
     loaded: false,
+    // 素材
+    mascotWelcome: mascot('pigWelcome'),
+    mascotAvatar: mascot('pigAvatar'),
+    decSparkle: decoration('sparkle'),
+    decWave: decoration('wave'),
+    iconSearch: icon('search', '#653D30'),
+    iconChevron: icon('chevronRight', '#653D30'),
   },
 
   // 请求序号：快速连点分类/搜索时，旧请求的响应不得覆盖新请求的结果。

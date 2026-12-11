@@ -1,10 +1,11 @@
 <view class="login-page">
   <!-- 品牌视觉区 -->
   <view class="hero">
-    <view class="logo">智约</view>
-    <view class="brand-name">智约</view>
+    <image class="hero-pig" src="{{mascotWelcome}}" mode="aspectFit" />
+    <view class="brand-title">智约</view>
     <view class="brand-sub">校园共享空间预约平台</view>
     <view class="welcome">发现并预约属于你的校园空间</view>
+    <image class="hero-sparkle" src="{{decSparkle}}" mode="aspectFit" />
   </view>
 
   <!-- 登录表单 -->

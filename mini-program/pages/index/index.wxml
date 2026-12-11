@@ -1,66 +1,111 @@
 <view class="home">
-  <!-- 品牌区 -->
-  <view class="brand">
-    <view class="brand-title">智约</view>
-    <view class="brand-sub">校园共享空间预约平台</view>
-  </view>
-
-  <!-- 搜索框 -->
-  <view class="search">
-    <input
-      class="search-input"
-      placeholder="搜索教室 / 研讨室 / 活动空间"
-      value="{{keyword}}"
-      confirm-type="search"
-      bindinput="onKeywordInput"
-      bindconfirm="onSearch"
-    />
-    <view class="search-btn" bindtap="onSearch">搜索</view>
-  </view>
-
-  <!-- AI 找位入口 -->
-  <view class="ai-entry" bindtap="goAiFind">
-    <view class="ai-entry-left">
-      <view class="ai-entry-title">AI 智能找位</view>
-      <view class="ai-entry-sub">一句话描述需求，帮你找到合适空间</view>
+  <!-- ① 顶部品牌区 -->
+  <view class="brand-bar">
+    <view class="brand-logo">
+      <image class="brand-pig" src="{{mascotAvatar}}" mode="aspectFit" />
+      <view class="brand-text">
+        <view class="brand-title">智约</view>
+        <view class="brand-sub">校园共享空间预约平台</view>
+      </view>
     </view>
-    <view class="ai-entry-go">试试 ›</view>
+    <view class="bell-wrap" bindtap="onBellTap">
+      <image class="bell-icon" src="{{iconBell}}" mode="aspectFit" />
+      <view class="bell-dot"></view>
+    </view>
   </view>
 
-  <!-- 分类入口 -->
+  <!-- ② 欢迎插画区 -->
+  <view class="hero">
+    <view class="hero-en">Find Your Space!</view>
+    <view class="hero-en-sub">Study Together · Make It Easy</view>
+    <image class="hero-illustration" src="{{mascotWelcome}}" mode="aspectFit" />
+    <image class="hero-sparkle s1" src="{{decSparkle}}" mode="aspectFit" />
+    <image class="hero-sparkle s2" src="{{decSparkle}}" mode="aspectFit" />
+  </view>
+
+  <!-- ③ 搜索区 -->
+  <view class="search-wrap">
+    <view class="search-box">
+      <image class="search-icon" src="{{iconSearch}}" mode="aspectFit" />
+      <input
+        class="search-input"
+        placeholder="搜索教室 / 研讨室 / 活动空间"
+        placeholder-class="search-placeholder"
+        value="{{keyword}}"
+        confirm-type="search"
+        bindinput="onKeywordInput"
+        bindconfirm="onSearch"
+      />
+      <view class="search-btn" bindtap="onSearch">搜索</view>
+    </view>
+  </view>
+
+  <!-- ④ AI 智能找位横幅 -->
+  <view class="ai-banner" bindtap="goAiFind">
+    <view class="ai-pig-circle">
+      <image class="ai-pig" src="{{mascotMagnifier}}" mode="aspectFit" />
+    </view>
+    <view class="ai-text">
+      <view class="ai-title">AI 智能找位</view>
+      <view class="ai-sub">一句话描述需求，帮你找到合适空间！</view>
+    </view>
+    <view class="ai-go">
+      <text class="ai-arrow">→</text>
+    </view>
+  </view>
+
+  <!-- ⑤ 空间分类 -->
   <view class="section">
-    <view class="section-title">按空间类型找</view>
-    <view class="category-grid">
+    <view class="section-head-row">
+      <view class="section-title">按空间类型找</view>
+      <image class="section-brush" src="{{decBrush}}" mode="aspectFit" />
+    </view>
+    <view class="category-row">
       <view
         wx:for="{{categories}}"
         wx:key="code"
-        class="category-item {{activeCategory === item.code ? 'active' : ''}}"
+        class="cat-item {{activeCategory === item.code ? 'active' : ''}}"
         data-code="{{item.code}}"
         bindtap="onCategoryTap"
       >
-        <view class="category-icon {{activeCategory === item.code ? 'active' : ''}}"><image class="category-icon-img" src="{{item.icon}}" mode="aspectFit" /></view>
-        <view class="category-label {{activeCategory === item.code ? 'active' : ''}}">{{item.label}}</view>
+        <view class="cat-icon-circle" style="background:{{item.bg}}">
+          <image class="cat-icon-img" src="{{item.icon}}" mode="aspectFit" />
+        </view>
+        <view class="cat-label {{activeCategory === item.code ? 'active' : ''}}">{{item.label}}</view>
       </view>
     </view>
   </view>
 
-  <!-- 推荐场地 -->
+  <!-- ⑥ 可预约空间 -->
   <view class="section">
-    <view class="section-head">
+    <view class="section-head-row">
       <view class="section-title">可预约空间</view>
+      <image class="section-brush" src="{{decBrush}}" mode="aspectFit" />
       <view class="section-count" wx:if="{{loaded && !loading}}">共 {{total}} 个</view>
-      <view class="section-more" bindtap="goFind">找空间 ›</view>
+      <view class="section-more" bindtap="goFind">
+        <text>找空间</text>
+        <text class="more-arrow">›</text>
+      </view>
     </view>
 
-    <view wx:if="{{loading && featuredVenues.length === 0}}" class="state">加载中…</view>
-    <view wx:if="{{errorMsg}}" class="error">
+    <!-- 加载态 -->
+    <view wx:if="{{loading && featuredVenues.length === 0}}" class="state-loading">
+      <image class="loading-pig" src="{{mascotAvatar}}" mode="aspectFit" />
+      <text>正在找空间…</text>
+    </view>
+
+    <!-- 错误态 -->
+    <view wx:if="{{errorMsg}}" class="state-error">
       <text>{{errorMsg}}</text>
-      <view class="retry" bindtap="onRetry">重试</view>
-    </view>
-    <view wx:if="{{!loading && !errorMsg && loaded && featuredVenues.length === 0}}" class="state">
-      当前条件下没有可预约空间
+      <view class="retry-btn" bindtap="onRetry">重试</view>
     </view>
 
+    <!-- 空态 -->
+    <view wx:if="{{!loading && !errorMsg && loaded && featuredVenues.length === 0}}" class="state-empty-wrap">
+      <text>当前条件下没有可预约空间</text>
+    </view>
+
+    <!-- 场地卡片列表 -->
     <view
       wx:for="{{featuredVenues}}"
       wx:key="id"
@@ -68,14 +113,19 @@
       data-id="{{item.id}}"
       bindtap="onVenueTap"
     >
-      <view class="venue-icon"><image class="venue-icon-img" src="{{item.icon}}" mode="aspectFit" /></view>
+      <view class="venue-icon-box">
+        <image class="venue-icon-img" src="{{item.icon}}" mode="aspectFit" />
+      </view>
       <view class="venue-info">
         <view class="venue-name">{{item.name}}</view>
         <view class="venue-tags">
-          <text class="tag">{{item.categoryLabel}}</text>
-          <text wx:if="{{item.building}}" class="tag light">{{item.building}}{{item.floor ? ' ' + item.floor : ''}}</text>
+          <text class="tag-wine">{{item.categoryLabel}}</text>
+          <text wx:if="{{item.building}}" class="tag-sky">{{item.building}}{{item.floor ? ' ' + item.floor : ''}}</text>
         </view>
-        <view class="venue-meta">{{item.capacityText}}</view>
+        <view class="venue-meta">
+          <text class="meta-cap">{{item.capacityText}}</text>
+          <text wx:if="{{item.equipmentLabels.length > 0}}" class="meta-equip">· {{item.equipmentLabels[0]}}{{item.equipmentLabels.length > 1 ? ' 等' : ''}}</text>
+        </view>
       </view>
       <view class="venue-arrow">›</view>
     </view>

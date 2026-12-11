@@ -1,12 +1,16 @@
 // 智约学生端登录页（阶段七整改：Apple 风格 + 完整品牌视觉）
 // 保留真实认证 API，不静态 Token、不假登录、不改变后端 RBAC。
 const { login } = require('../../api/index')
+const { mascot, decoration } = require('../../utils/mascot')
 
 Page({
   data: {
     username: '',
     password: '',
     loading: false,
+    mascotWelcome: mascot('pigWelcome'),
+    mascotAvatar: mascot('pigAvatar'),
+    decSparkle: decoration('sparkle'),
   },
   onUsernameInput(e) {
     this.setData({ username: e.detail.value })

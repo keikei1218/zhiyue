@@ -1,28 +1,187 @@
-/* 智约学生端全局样式（清新绿主题，对齐截图风格） */
-page {
-  /* 主色：深绿 */
-  --primary: #2e7d32;
-  --primary-light: #e8f5e9;
-  --primary-dark: #1b5e20;
-  /* 文字 */
-  --text-title: #1a1a1a;
-  --text-body: #333333;
-  --text-secondary: #6b7280;
-  --text-tertiary: #9ca3af;
-  /* 背景与卡片 */
-  --bg: #f5f6f7;
-  --card: #ffffff;
-  --divider: #f0f0f2;
-  /* 语义色 */
-  --success: #2e7d32;
-  --success-bg: #e8f5e9;
-  --warning: #b45309;
-  --warning-bg: #fef3c7;
-  --danger: #dc2626;
-  --danger-bg: #fee2e2;
+/* ============================================================
+ * 智约 ZHiyue Doodle Campus — 全局设计系统
+ * 奶油手绘校园风 + 酒红/浅蓝撞色 + 双猪 IP
+ * ============================================================ */
 
-  background-color: var(--bg);
+page {
+  /* —— 品牌主色 —— */
+  --wine: #B8303A;            /* 酒红色：品牌主色 / 主按钮 / AI找位 */
+  --wine-dark: #9A2530;       /* 酒红深色：按下态 */
+  --wine-light: #FAD9D9;      /* 浅粉色：装饰底 / 选中态底 */
+  --sky: #A9CBE2;             /* 浅蓝色：辅助卡片 / 装饰 */
+  --sky-light: #E4F0F8;       /* 浅蓝淡色：标签底 */
+  --coffee: #653D30;          /* 深咖色：标题 / 正文 / 图标描边 */
+  --coffee-light: #8A6553;    /* 深咖浅色：次要文字 */
+
+  /* —— 背景与卡片 —— */
+  --cream: #FFF9F1;           /* 奶油白：页面主背景 */
+  --cream-deep: #EFE5DA;      /* 米白色：分区背景 */
+  --card: #FFFFFF;            /* 卡片白底 */
+  --card-soft: #FFFBF5;       /* 卡片柔底 */
+  --divider: #F0E6D8;         /* 分割线 */
+
+  /* —— 装饰色 —— */
+  --butter: #F7E2C2;          /* 奶黄色：装饰 / 图标底 */
+  --mint: #D9EAD3;            /* 浅绿色：成功状态 / 信用良好 */
+  --mint-deep: #5B9D5B;       /* 深绿：信用良好数字 */
+
+  /* —— 语义色 —— */
+  --success: #5B9D5B;
+  --success-bg: #D9EAD3;
+  --warning: #D4A534;
+  --warning-bg: #F7E2C2;
+  --danger: #B8303A;
+  --danger-bg: #FAD9D9;
+
+  /* —— 信用分阶段（对齐业务规则卡 V1.1）—— */
+  /* 0–50 限制预约（红） / 50–80 注意提升（黄） / 80–100 信用良好（绿） */
+  --credit-danger: #D65555;
+  --credit-danger-bg: #FAD9D9;
+  --credit-warn: #D4A534;
+  --credit-warn-bg: #F7E2C2;
+  --credit-good: #5B9D5B;
+  --credit-good-bg: #D9EAD3;
+
+  /* —— 文字 —— */
+  --text-title: #653D30;
+  --text-body: #653D30;
+  --text-secondary: #8A6553;
+  --text-tertiary: #B8A595;
+  --text-inverse: #FFFFFF;
+
+  /* —— 间距（8pt 体系）—— */
+  --sp-1: 8rpx;
+  --sp-2: 16rpx;
+  --sp-3: 24rpx;
+  --sp-4: 32rpx;
+  --sp-5: 40rpx;
+  --sp-6: 48rpx;
+  --sp-8: 64rpx;
+
+  /* —— 圆角 —— */
+  --radius-sm: 12rpx;
+  --radius-md: 20rpx;
+  --radius-lg: 28rpx;
+  --radius-xl: 36rpx;
+  --radius-pill: 999rpx;
+
+  /* —— 阴影（柔和奶油风）—— */
+  --shadow-sm: 0 4rpx 12rpx rgba(101, 61, 48, 0.06);
+  --shadow-md: 0 8rpx 24rpx rgba(101, 61, 48, 0.08);
+  --shadow-lg: 0 12rpx 36rpx rgba(101, 61, 48, 0.10);
+
+  /* —— 描边（手绘质感）—— */
+  --border-coffee: 2rpx solid #653D30;
+  --border-soft: 2rpx solid #F0E6D8;
+  --border-pink: 2rpx solid #FAD9D9;
+
+  background-color: var(--cream);
   font-size: 28rpx;
   color: var(--text-body);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+
+/* —— 通用卡片 —— */
+.doodle-card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  border: var(--border-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+/* —— 通用按钮：酒红主按钮 —— */
+.btn-primary {
+  background: var(--wine);
+  color: var(--text-inverse);
+  border-radius: var(--radius-pill);
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+.btn-primary:active {
+  transform: scale(0.96);
+  background: var(--wine-dark);
+}
+
+/* —— 通用按钮：描边按钮 —— */
+.btn-outline {
+  background: var(--card);
+  color: var(--wine);
+  border: 2rpx solid var(--wine);
+  border-radius: var(--radius-pill);
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+.btn-outline:active {
+  transform: scale(0.96);
+  background: var(--wine-light);
+}
+
+/* —— 胶囊标签 —— */
+.pill-tag {
+  display: inline-block;
+  font-size: 22rpx;
+  border-radius: var(--radius-pill);
+  padding: 4rpx 16rpx;
+}
+.pill-wine {
+  background: var(--wine);
+  color: var(--text-inverse);
+}
+.pill-pink {
+  background: var(--wine-light);
+  color: var(--wine);
+}
+.pill-sky {
+  background: var(--sky-light);
+  color: #4A7A9E;
+}
+.pill-butter {
+  background: var(--butter);
+  color: var(--coffee);
+}
+.pill-mint {
+  background: var(--mint);
+  color: var(--mint-deep);
+}
+
+/* —— 手绘装饰：闪光线 —— */
+.sparkle {
+  display: inline-block;
+}
+
+/* —— 分区标题 —— */
+.section-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--text-title);
+}
+
+/* —— 状态文字 —— */
+.state-empty {
+  text-align: center;
+  color: var(--text-tertiary);
+  font-size: 26rpx;
+  padding: 48rpx 0;
+}
+
+/* —— 动画：轻弹跳 —— */
+@keyframes bounce-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6rpx); }
+}
+
+/* —— 动画：脉冲呼吸 —— */
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* —— 动画：数字滚动 —— */
+@keyframes count-up {
+  from { transform: translateY(20rpx); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }

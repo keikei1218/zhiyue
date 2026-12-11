@@ -1,72 +1,150 @@
 <view class="profile">
-  <!-- 个人资料区 -->
-  <view class="user-card">
-    <view class="avatar">{{name[0] || '智'}}</view>
+  <!-- 页面标题 -->
+  <view class="page-title-row">
+    <view class="page-title">我的</view>
+    <image class="title-wave" src="{{decWave}}" mode="aspectFit" />
+  </view>
+
+  <!-- ① 用户信息卡片 -->
+  <view class="user-card" bindtap="goCredit">
+    <view class="avatar-circle">
+      <image class="avatar-pig" src="{{mascotAvatar}}" mode="aspectFit" />
+    </view>
     <view class="user-info">
       <view class="user-name">{{name}}</view>
       <view class="user-meta">{{identityText}} · {{user.student_no || '未绑定学号'}}</view>
     </view>
+    <view class="user-arrow">›</view>
   </view>
 
-  <!-- 信用积分卡片 -->
-  <view class="credit-card" bindtap="goCredit">
-    <view class="credit-left">
-      <view class="credit-label">我的信用分</view>
-      <view class="credit-score-row">
-        <text class="credit-score">{{creditScore === null ? '--' : creditScore}}</text>
-        <text class="credit-unit">分</text>
+  <!-- ② 信用分卡片（三阶段进度条） -->
+  <view class="credit-card">
+    <view class="credit-head">
+      <view class="credit-title">
+        <image class="credit-shield" src="{{icons.shield}}" mode="aspectFit" />
+        <text>我的信用分</text>
       </view>
-      <view class="credit-sub">
-        {{suspended ? '当前处于停权状态' : '信用良好'}}
-        <text wx:if="{{noShowCount > 0}}"> · 爽约 {{noShowCount}} 次</text>
+      <image class="credit-info-icon" src="{{icons.info}}" mode="aspectFit" />
+    </view>
+
+    <!-- 分数 + 小猪 -->
+    <view class="score-row">
+      <view class="score-main" style="color:{{creditColor}}">
+        <text class="score-num">{{creditScore === null ? '--' : creditScore}}</text>
+        <text class="score-unit">分</text>
       </view>
-      <view wx:if="{{suspended && suspendedUntilText}}" class="suspend-tip">停权至 {{suspendedUntilText}}</view>
+      <view class="score-pig-wrap">
+        <image class="score-pig" src="{{creditPig}}" mode="aspectFit" />
+      </view>
     </view>
-    <view class="credit-arrow">›</view>
-  </view>
 
-  <!-- 预约管理 -->
-  <view class="group">
-    <view class="group-title">预约管理</view>
-    <view class="cell" bindtap="goMyBookings">
-      <image class="cell-icon" src="{{icons.calendar}}" mode="aspectFit" />
-      <text class="cell-label">我的预约</text>
-      <text class="cell-arrow">›</text>
+    <!-- 三阶段渐变进度条 -->
+    <view class="credit-bar-wrap">
+      <view class="credit-bar-bg">
+        <view class="credit-bar-fill" style="width:{{creditBarPct}}%; background: linear-gradient(90deg, #D65555 0%, #D65555 50%, #D4A534 50%, #D4A534 80%, #5B9D5B 80%, #5B9D5B 100%);"></view>
+        <view class="credit-bar-cursor" style="left:{{creditBarPct}}%"></view>
+      </view>
+      <view class="credit-bar-scale">
+        <text>0</text>
+        <text>50</text>
+        <text>80</text>
+        <text>100</text>
+      </view>
     </view>
-    <view class="cell" bindtap="goPendingCheckin">
-      <image class="cell-icon" src="{{icons.clock}}" mode="aspectFit" />
-      <text class="cell-label">待签到预约</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="goInUse">
-      <image class="cell-icon" src="{{icons.location}}" mode="aspectFit" />
-      <text class="cell-label">使用中的预约</text>
-      <text class="cell-arrow">›</text>
-    </view>
-  </view>
 
-  <!-- 信用管理 -->
-  <view class="group">
-    <view class="group-title">信用管理</view>
-    <view class="cell" bindtap="goCredit">
-      <image class="cell-icon" src="{{icons.shield}}" mode="aspectFit" />
-      <text class="cell-label">我的信用</text>
-      <text class="cell-arrow">›</text>
-    </view>
-    <view class="cell" bindtap="goAppeals">
-      <image class="cell-icon" src="{{icons.file}}" mode="aspectFit" />
-      <text class="cell-label">我的申诉</text>
-      <text class="cell-arrow">›</text>
+    <!-- 阶段标签 -->
+    <view class="credit-stage-row">
+      <view class="stage-pill" style="background:{{creditBg}}; color:{{creditColor}}">
+        <text wx:if="{{creditStage === 'good'}}">✓</text>
+        <text wx:elif="{{creditStage === 'warn'}}">!</text>
+        <text wx:elif="{{creditStage === 'danger'}}">✕</text>
+        {{creditLabel}}
+      </view>
+      <view wx:if="{{suspended}}" class="suspend-tag">
+        停权至 {{suspendedUntilText}}
+      </view>
+      <text wx:if="{{noShowCount > 0}}" class="noshow-tag">爽约 {{noShowCount}} 次</text>
     </view>
   </view>
 
-  <!-- 账户管理 -->
-  <view class="group">
-    <view class="group-title">账户管理</view>
-    <view class="cell" bindtap="goPrivacy">
-      <image class="cell-icon" src="{{icons.lock}}" mode="aspectFit" />
-      <text class="cell-label">隐私与服务协议</text>
-      <text class="cell-arrow">›</text>
+  <!-- ③ 预约管理 -->
+  <view class="group-card">
+    <view class="group-head">
+      <view class="group-title-pill">
+        <image class="group-icon" src="{{icons.calendar}}" mode="aspectFit" />
+        <text>预约管理</text>
+      </view>
+    </view>
+    <view class="cell-row">
+      <view class="cell" bindtap="goMyBookings">
+        <image class="cell-icon" src="{{icons.calendar}}" mode="aspectFit" />
+        <text class="cell-label">我的预约</text>
+        <text class="cell-arrow">›</text>
+      </view>
+      <view class="cell-divider"></view>
+      <view class="cell" bindtap="goPendingCheckin">
+        <image class="cell-icon" src="{{icons.clock}}" mode="aspectFit" />
+        <text class="cell-label">待签到预约</text>
+        <text class="cell-arrow">›</text>
+      </view>
+      <view class="cell-divider"></view>
+      <view class="cell" bindtap="goInUse">
+        <image class="cell-icon" src="{{icons.location}}" mode="aspectFit" />
+        <text class="cell-label">使用中的预约</text>
+        <text class="cell-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ④ 信用管理 -->
+  <view class="group-card">
+    <view class="group-head">
+      <view class="group-title-pill">
+        <image class="group-icon" src="{{icons.shield}}" mode="aspectFit" />
+        <text>信用管理</text>
+      </view>
+    </view>
+    <view class="cell-row">
+      <view class="cell" bindtap="goCredit">
+        <image class="cell-icon" src="{{icons.shield}}" mode="aspectFit" />
+        <text class="cell-label">我的信用</text>
+        <text class="cell-arrow">›</text>
+      </view>
+      <view class="cell-divider"></view>
+      <view class="cell" bindtap="goAppeals">
+        <image class="cell-icon" src="{{icons.file}}" mode="aspectFit" />
+        <text class="cell-label">我的申诉</text>
+        <text class="cell-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ⑤ 账户管理 -->
+  <view class="group-card">
+    <view class="group-head">
+      <view class="group-title-pill">
+        <image class="group-icon" src="{{icons.settings}}" mode="aspectFit" />
+        <text>账户管理</text>
+      </view>
+    </view>
+    <view class="cell-row">
+      <view class="cell" bindtap="goPrivacy">
+        <image class="cell-icon" src="{{icons.lock}}" mode="aspectFit" />
+        <text class="cell-label">隐私与服务协议</text>
+        <text class="cell-arrow">›</text>
+      </view>
+      <view class="cell-divider"></view>
+      <view class="cell" bindtap="goSettings">
+        <image class="cell-icon" src="{{icons.settings}}" mode="aspectFit" />
+        <text class="cell-label">账号设置</text>
+        <text class="cell-arrow">›</text>
+      </view>
+      <view class="cell-divider"></view>
+      <view class="cell" bindtap="goHelp">
+        <image class="cell-icon" src="{{icons.help}}" mode="aspectFit" />
+        <text class="cell-label">使用帮助</text>
+        <text class="cell-arrow">›</text>
+      </view>
     </view>
   </view>
 

@@ -14,15 +14,15 @@
     "pages/ai-find/index"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#f5f6f7",
+    "navigationBarBackgroundColor": "#FFF9F1",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "智约",
-    "backgroundColor": "#f5f6f7"
+    "backgroundColor": "#FFF9F1"
   },
   "tabBar": {
-    "color": "#9ca3af",
-    "selectedColor": "#2e7d32",
-    "backgroundColor": "#ffffff",
+    "color": "#B8A595",
+    "selectedColor": "#B8303A",
+    "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       {
