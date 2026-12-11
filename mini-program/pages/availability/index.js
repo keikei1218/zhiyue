@@ -26,6 +26,8 @@ const normalizeItem = (item) => {
   const hint = item.rule_hint || {}
   return {
     ...item,
+    // 阶段七：使用后端返回的可读名称（display_name 优先），不再展示内部编码。
+    name: item.display_name || item.name,
     capacityText: item.capacity === null || item.capacity === undefined ? '未配置' : String(item.capacity),
     slotRows: (item.slots || []).map((s) => ({
       start: s.start_at.slice(11, 16),
@@ -54,15 +56,17 @@ Page({
     loading: false,
     errorMsg: '',
     queryWindow: null,
+    focusVenueId: null, // 从详情页进入时置顶的场地 id
   },
 
-  onLoad() {
+  onLoad(options) {
     const today = new Date()
     this.setData({
       minDate: formatLocalDate(today),
       // 72 小时滚动窗口（含两端）：today+3 的 00:00 必定不晚于 now+72h。
       maxDate: formatLocalDate(addDays(today, 3)),
       date: formatLocalDate(addDays(today, 1)),
+      focusVenueId: options && options.venue_id ? Number(options.venue_id) : null,
     })
     this.fetchList(true)
   },
@@ -108,7 +112,16 @@ Page({
       pageSize: this.data.pageSize,
     })
       .then((data) => {
-        const rows = (reset ? [] : this.data.items).concat((data.items || []).map(normalizeItem))
+        let rows = (reset ? [] : this.data.items).concat((data.items || []).map(normalizeItem))
+        // 从详情页进入时，把目标场地排最前（仅前端排序，不改后端算法）。
+        if (reset && this.data.focusVenueId) {
+          const fid = this.data.focusVenueId
+          rows = rows.slice().sort((a, b) => {
+            const ai = a.venue_id === fid ? 0 : 1
+            const bi = b.venue_id === fid ? 0 : 1
+            return ai - bi
+          })
+        }
         const total = data.total || 0
         const patch = {
           items: rows,

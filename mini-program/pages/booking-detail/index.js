@@ -9,7 +9,7 @@ const { handleUnauthorized } = require('../../utils/request')
 const STATUS_TEXT = {
   PENDING_APPROVAL: '待审批',
   PENDING_CHECKIN: '待签到',
-  CHECKED_IN: '已签到',
+  CHECKED_IN: '使用中',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
   NO_SHOW: '爽约',

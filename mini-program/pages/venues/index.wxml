@@ -1,0 +1,67 @@
+<view class="page">
+  <!-- 搜索栏 -->
+  <view class="search">
+    <input
+      class="search-input"
+      placeholder="搜索教室 / 研讨室 / 活动空间"
+      value="{{keyword}}"
+      confirm-type="search"
+      bindinput="onKeywordInput"
+      bindconfirm="onSearch"
+    />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <!-- 分类筛选 -->
+  <scroll-view scroll-x class="cat-scroll">
+    <view class="cat-row">
+      <view
+        wx:for="{{categories}}"
+        wx:key="code"
+        class="cat-item {{activeCategory === item.code ? 'active' : ''}}"
+        data-code="{{item.code}}"
+        bindtap="onCategoryTap"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 容量筛选 -->
+  <view class="capacity-row">
+    <text class="label">最小容量</text>
+    <input class="input" type="number" placeholder="不限" value="{{capacityInput}}" bindinput="onCapacityInput" />
+    <view class="btn" bindtap="onCapacityConfirm">应用</view>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:if="{{loading && items.length === 0}}" class="state">加载中…</view>
+  <view wx:if="{{errorMsg}}" class="error">
+    <text>{{errorMsg}}</text>
+    <view class="retry" bindtap="retry">重试</view>
+  </view>
+  <view wx:if="{{!loading && !errorMsg && loaded && items.length === 0}}" class="state">
+    当前条件下没有可预约空间
+  </view>
+
+  <view wx:for="{{items}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="onVenueTap">
+    <view class="card-icon">{{item.icon}}</view>
+    <view class="card-body">
+      <view class="card-name">{{item.name}}</view>
+      <view class="card-tags">
+        <text class="tag">{{item.categoryLabel}}</text>
+        <text wx:if="{{item.building}}" class="tag light">{{item.building}}{{item.floor ? ' ' + item.floor : ''}}</text>
+      </view>
+      <view class="card-meta">{{item.capacityText}}</view>
+      <view wx:if="{{item.equipmentLabels.length}}" class="card-equip">
+        <text wx:for="{{item.equipmentLabels}}" wx:for-item="eq" wx:key="*this" class="equip">{{eq}}</text>
+      </view>
+    </view>
+    <view class="card-arrow">›</view>
+  </view>
+
+  <view wx:if="{{hasMore && items.length > 0}}" class="load-more" bindtap="loadMore">
+    {{loading ? '加载中…' : '加载更多'}}
+  </view>
+  <view wx:if="{{!hasMore && !loading && items.length > 0}}" class="state">
+    已全部加载（共 {{total}} 个空间）
+  </view>
+</view>

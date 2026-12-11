@@ -7,11 +7,11 @@
 const { getMyBookings } = require('../../api/index')
 const { handleUnauthorized } = require('../../utils/request')
 
-// 七种正式预约状态 -> 统一术语文案。
+// 七种正式预约状态 -> 统一术语文案（阶段七：CHECKED_IN 使用中，与 dict.js 一致）。
 const STATUS_TEXT = {
   PENDING_APPROVAL: '待审批',
   PENDING_CHECKIN: '待签到',
-  CHECKED_IN: '已签到',
+  CHECKED_IN: '使用中',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
   NO_SHOW: '爽约',
@@ -23,7 +23,7 @@ const STATUS_FILTERS = [
   { code: '', label: '全部' },
   { code: 'PENDING_APPROVAL', label: '待审批' },
   { code: 'PENDING_CHECKIN', label: '待签到' },
-  { code: 'CHECKED_IN', label: '已签到' },
+  { code: 'CHECKED_IN', label: '使用中' },
   { code: 'COMPLETED', label: '已完成' },
   { code: 'CANCELLED', label: '已取消' },
   { code: 'NO_SHOW', label: '爽约' },

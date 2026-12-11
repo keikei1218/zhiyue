@@ -31,6 +31,28 @@ const buildAvailableQuery = (params) => {
 // 第一版不传 start_time / end_time。
 const getAvailableVenues = (params) => get(`/api/venues/available?${buildAvailableQuery(params || {})}`)
 
+// S7 学生端场地公开列表（只返回已发布且启用场地）。
+// params: { category, keyword, capacityMin, page, pageSize }
+const getVenues = (params) => {
+  const parts = []
+  const append = (key, value) => {
+    if (value === undefined || value === null || value === '') return
+    parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+  }
+  append('category', (params || {}).category)
+  append('keyword', (params || {}).keyword)
+  append('capacity_min', (params || {}).capacityMin)
+  append('page', (params || {}).page)
+  append('page_size', (params || {}).pageSize)
+  return get(`/api/venues?${parts.join('&')}`)
+}
+
+// S7 场地受控分类列表：{ items: [{ code, label }] }
+const getVenueCategories = () => get('/api/venues/categories')
+
+// S7 学生端场地详情（含 weekly_hours；返回展示字段与中文映射）。
+const getVenueDetail = (venueId) => get(`/api/venues/${venueId}`)
+
 // S4-3-3 预约创建：身份由后端从 Token 解析，前端不传 user_id。
 // data: { venue_id, start_at, end_at, expected_participants?, activity_type?,
 //         has_external_participants?, requested_equipment? }
@@ -102,6 +124,9 @@ module.exports = {
   getCurrentUser,
   getHealth,
   getAvailableVenues,
+  getVenues,
+  getVenueCategories,
+  getVenueDetail,
   createBooking,
   getMyBookings,
   getMyBookingDetail,

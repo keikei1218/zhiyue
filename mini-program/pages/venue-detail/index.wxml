@@ -1,0 +1,77 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state">加载中…</view>
+
+  <view wx:if="{{errorMsg}}" class="error">
+    <text>{{errorMsg}}</text>
+    <view class="retry" bindtap="retry">重试</view>
+  </view>
+
+  <view wx:if="{{!loading && !errorMsg && venue}}" class="detail">
+    <!-- 头部 -->
+    <view class="header">
+      <view class="header-icon">{{venue.icon}}</view>
+      <view class="header-main">
+        <view class="header-name">{{venue.name}}</view>
+        <view class="header-tags">
+          <text class="tag">{{venue.categoryLabel}}</text>
+          <text wx:if="{{venue.collegeName}}" class="tag light">{{venue.collegeName}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 基本信息 -->
+    <view class="card">
+      <view class="card-title">场地信息</view>
+      <view class="info-row">
+        <text class="info-label">位置</text>
+        <text class="info-value">{{venue.location || '未填写'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">楼栋楼层</text>
+        <text class="info-value">{{venue.building || '—'}}{{venue.floor ? ' ' + venue.floor : ''}}</text>
+      </view>
+      <view wx:if="{{venue.roomLabel}}" class="info-row">
+        <text class="info-label">房间号</text>
+        <text class="info-value">{{venue.roomLabel}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">容量</text>
+        <text class="info-value">{{venue.capacityText}}</text>
+      </view>
+    </view>
+
+    <!-- 设备 -->
+    <view class="card" wx:if="{{venue.equipmentLabels.length}}">
+      <view class="card-title">配套设施</view>
+      <view class="equip-list">
+        <text wx:for="{{venue.equipmentLabels}}" wx:key="*this" class="equip">{{item}}</text>
+      </view>
+    </view>
+
+    <!-- 简介 -->
+    <view class="card">
+      <view class="card-title">场地简介</view>
+      <view class="desc">{{venue.description}}</view>
+    </view>
+
+    <!-- 开放时间 -->
+    <view class="card">
+      <view class="card-title">开放时间</view>
+      <view wx:if="{{venue.weeklyHours.length}}">
+        <view wx:for="{{venue.weeklyHours}}" wx:key="index" class="hour-row">
+          <text class="hour-day">{{item.day}}</text>
+          <text class="hour-time">{{item.time}}</text>
+        </view>
+      </view>
+      <view wx:else class="desc">暂无开放时间</view>
+    </view>
+
+    <!-- 预约规则提示 -->
+    <view class="tip">预约时段以空档查询结果为准，提交后由后端再次校验冲突与开放时间。</view>
+  </view>
+
+  <!-- 底部操作 -->
+  <view wx:if="{{!loading && !errorMsg && venue}}" class="footer">
+    <view class="footer-btn" bindtap="goAvailability">查看可预约时段</view>
+  </view>
+</view>

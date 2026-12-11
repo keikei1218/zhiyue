@@ -1,0 +1,177 @@
+.page {
+  padding: 24rpx 32rpx 48rpx;
+  background: #f5f7fa;
+  min-height: 100vh;
+}
+
+/* 搜索 */
+.search {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 8rpx 16rpx;
+  box-shadow: 0 2rpx 8rpx rgba(31, 111, 235, 0.06);
+}
+.search-input {
+  flex: 1;
+  height: 72rpx;
+  font-size: 28rpx;
+  color: #1f2d3d;
+}
+.search-btn {
+  flex-shrink: 0;
+  padding: 12rpx 28rpx;
+  background: #1f6feb;
+  color: #fff;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}
+
+/* 分类筛选 */
+.cat-scroll {
+  margin-top: 24rpx;
+  white-space: nowrap;
+}
+.cat-row {
+  display: inline-flex;
+}
+.cat-item {
+  display: inline-block;
+  padding: 12rpx 32rpx;
+  font-size: 26rpx;
+  color: #606266;
+  background: #fff;
+  border-radius: 32rpx;
+  margin-right: 16rpx;
+}
+.cat-item.active {
+  background: #1f6feb;
+  color: #fff;
+}
+
+/* 容量筛选 */
+.capacity-row {
+  display: flex;
+  align-items: center;
+  margin-top: 24rpx;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 16rpx 24rpx;
+}
+.capacity-row .label {
+  font-size: 26rpx;
+  color: #1f2d3d;
+  margin-right: 16rpx;
+}
+.capacity-row .input {
+  flex: 1;
+  height: 64rpx;
+  font-size: 26rpx;
+  border: 1rpx solid #e4e7ed;
+  border-radius: 8rpx;
+  padding: 0 16rpx;
+}
+.capacity-row .btn {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 12rpx 24rpx;
+  background: #1f6feb;
+  color: #fff;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+}
+
+/* 卡片 */
+.card {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-top: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+.card-icon {
+  width: 96rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  text-align: center;
+  font-size: 48rpx;
+  background: #eaf2ff;
+  border-radius: 16rpx;
+  flex-shrink: 0;
+}
+.card-body {
+  flex: 1;
+  margin-left: 20rpx;
+  min-width: 0;
+}
+.card-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-tags {
+  margin-top: 8rpx;
+}
+.tag {
+  display: inline-block;
+  font-size: 22rpx;
+  color: #1f6feb;
+  background: #eaf2ff;
+  border-radius: 8rpx;
+  padding: 2rpx 12rpx;
+  margin-right: 8rpx;
+}
+.tag.light {
+  color: #8492a6;
+  background: #f0f2f5;
+}
+.card-meta {
+  font-size: 24rpx;
+  color: #8492a6;
+  margin-top: 8rpx;
+}
+.card-equip {
+  margin-top: 8rpx;
+}
+.equip {
+  display: inline-block;
+  font-size: 22rpx;
+  color: #67c23a;
+  margin-right: 12rpx;
+}
+.card-arrow {
+  font-size: 36rpx;
+  color: #c0c4cc;
+  margin-left: 8rpx;
+}
+
+/* 状态 */
+.state {
+  text-align: center;
+  color: #8492a6;
+  font-size: 26rpx;
+  padding: 48rpx 0;
+}
+.error {
+  text-align: center;
+  color: #f56c6c;
+  font-size: 26rpx;
+  padding: 32rpx 0;
+}
+.retry {
+  display: inline-block;
+  margin-left: 16rpx;
+  color: #1f6feb;
+}
+.load-more {
+  text-align: center;
+  color: #1f6feb;
+  font-size: 26rpx;
+  padding: 32rpx 0;
+}

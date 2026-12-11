@@ -1,0 +1,167 @@
+.page {
+  background: #f5f7fa;
+  min-height: 100vh;
+  padding-bottom: 160rpx;
+}
+
+/* 头部 */
+.header {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  padding: 40rpx 32rpx;
+}
+.header-icon {
+  width: 120rpx;
+  height: 120rpx;
+  line-height: 120rpx;
+  text-align: center;
+  font-size: 64rpx;
+  background: #eaf2ff;
+  border-radius: 24rpx;
+  flex-shrink: 0;
+}
+.header-main {
+  flex: 1;
+  margin-left: 24rpx;
+  min-width: 0;
+}
+.header-name {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1f2d3d;
+}
+.header-tags {
+  margin-top: 12rpx;
+}
+.tag {
+  display: inline-block;
+  font-size: 24rpx;
+  color: #1f6feb;
+  background: #eaf2ff;
+  border-radius: 8rpx;
+  padding: 4rpx 16rpx;
+  margin-right: 12rpx;
+}
+.tag.light {
+  color: #8492a6;
+  background: #f0f2f5;
+}
+
+/* 卡片 */
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  margin: 24rpx 32rpx 0;
+  padding: 32rpx;
+}
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin-bottom: 20rpx;
+}
+.info-row {
+  display: flex;
+  padding: 12rpx 0;
+}
+.info-label {
+  width: 160rpx;
+  font-size: 26rpx;
+  color: #8492a6;
+  flex-shrink: 0;
+}
+.info-value {
+  flex: 1;
+  font-size: 26rpx;
+  color: #1f2d3d;
+}
+
+/* 设备 */
+.equip-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+.equip {
+  font-size: 24rpx;
+  color: #67c23a;
+  background: #f0f9eb;
+  border-radius: 8rpx;
+  padding: 8rpx 20rpx;
+  margin: 0 16rpx 16rpx 0;
+}
+
+/* 简介 */
+.desc {
+  font-size: 26rpx;
+  color: #606266;
+  line-height: 1.6;
+}
+
+/* 开放时间 */
+.hour-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid #f0f2f5;
+}
+.hour-row:last-child {
+  border-bottom: none;
+}
+.hour-day {
+  font-size: 26rpx;
+  color: #606266;
+}
+.hour-time {
+  font-size: 26rpx;
+  color: #1f2d3d;
+  font-weight: 500;
+}
+
+/* 提示 */
+.tip {
+  margin: 24rpx 32rpx 0;
+  font-size: 24rpx;
+  color: #e6a23c;
+}
+
+/* 底部操作 */
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 20rpx 32rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+.footer-btn {
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  background: #1f6feb;
+  color: #fff;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+/* 状态 */
+.state {
+  text-align: center;
+  color: #8492a6;
+  font-size: 28rpx;
+  padding: 80rpx 0;
+}
+.error {
+  text-align: center;
+  color: #f56c6c;
+  font-size: 28rpx;
+  padding: 80rpx 0;
+}
+.retry {
+  display: inline-block;
+  margin-left: 16rpx;
+  color: #1f6feb;
+}

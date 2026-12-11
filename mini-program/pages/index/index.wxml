@@ -1,9 +1,73 @@
 <view class="home">
-  <view class="welcome">欢迎使用智约</view>
-  <view class="desc">校园共享空间预约平台 · 学生端</view>
-  <view class="entry" bindtap="goAvailability">场地空档查询</view>
-  <view class="entry" bindtap="goMine">我的预约</view>
-  <view class="entry" bindtap="goCredit">我的信用</view>
-  <view class="entry" bindtap="goAppeals">我的申诉</view>
-  <view class="mock-tip">空档查询、我的预约、我的信用、我的申诉已接入；其余业务功能将在后续模块接入</view>
+  <!-- 品牌区 -->
+  <view class="brand">
+    <view class="brand-title">智约</view>
+    <view class="brand-sub">校园共享空间预约平台</view>
+  </view>
+
+  <!-- 搜索框 -->
+  <view class="search">
+    <input
+      class="search-input"
+      placeholder="搜索教室 / 研讨室 / 活动空间"
+      value="{{keyword}}"
+      confirm-type="search"
+      bindinput="onKeywordInput"
+      bindconfirm="onSearch"
+    />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <!-- 分类入口 -->
+  <view class="section">
+    <view class="section-title">按空间类型找</view>
+    <view class="category-grid">
+      <view
+        wx:for="{{categories}}"
+        wx:key="code"
+        class="category-item"
+        data-code="{{item.code}}"
+        bindtap="onCategoryTap"
+      >
+        <view class="category-icon">{{item.icon}}</view>
+        <view class="category-label">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 推荐场地 -->
+  <view class="section">
+    <view class="section-head">
+      <view class="section-title">可预约空间</view>
+      <view class="section-more" bindtap="goFind">找空间 ›</view>
+    </view>
+
+    <view wx:if="{{loading && featuredVenues.length === 0}}" class="state">加载中…</view>
+    <view wx:if="{{errorMsg}}" class="error">
+      <text>{{errorMsg}}</text>
+      <view class="retry" bindtap="fetchFeatured">重试</view>
+    </view>
+    <view wx:if="{{!loading && !errorMsg && featuredVenues.length === 0}}" class="state">
+      暂无已发布的可预约空间
+    </view>
+
+    <view
+      wx:for="{{featuredVenues}}"
+      wx:key="id"
+      class="venue-card"
+      data-id="{{item.id}}"
+      bindtap="onVenueTap"
+    >
+      <view class="venue-icon">{{item.icon}}</view>
+      <view class="venue-info">
+        <view class="venue-name">{{item.name}}</view>
+        <view class="venue-tags">
+          <text class="tag">{{item.categoryLabel}}</text>
+          <text wx:if="{{item.building}}" class="tag light">{{item.building}}{{item.floor ? ' ' + item.floor : ''}}</text>
+        </view>
+        <view class="venue-meta">{{item.capacityText}}</view>
+      </view>
+      <view class="venue-arrow">›</view>
+    </view>
+  </view>
 </view>
