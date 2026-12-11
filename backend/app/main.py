@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.admin_audit_log import router as admin_audit_log_router
 from app.api.admin_bookings import router as admin_bookings_router
 from app.api.admin_no_show import router as admin_no_show_router
+from app.api.admin_stats import router as admin_stats_router
 from app.api.admin_users import router as admin_users_router
 from app.api.ai_find import router as ai_find_router
 from app.api.appeals import admin_router as admin_appeals_router
@@ -90,6 +91,7 @@ app.include_router(admin_users_router, prefix="/api")
 app.include_router(admin_audit_log_router, prefix="/api")
 app.include_router(admin_bookings_router, prefix="/api")
 app.include_router(admin_no_show_router, prefix="/api")
+app.include_router(admin_stats_router, prefix="/api")
 app.include_router(venues_admin_router, prefix="/api")
 app.include_router(credit_router, prefix="/api")
 app.include_router(appeals_router, prefix="/api")

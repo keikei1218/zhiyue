@@ -1076,9 +1076,16 @@ GET /api/admin/stats/utilization?venue_id=1&start_date=2026-11-01&end_date=2026-
 
 | 参数 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `venue_id` | int | 否 | 场地（不传则全院） |
-| `start_date` | string | 是 | 起始日期 |
-| `end_date` | string | 是 | 结束日期 |
+| `venue_id` | int | 否 | 场地（不传则统计授权范围内全部场地） |
+| `start_date` | string | 是 | 起始日期（含，`YYYY-MM-DD`） |
+| `end_date` | string | 是 | 结束日期（含，`YYYY-MM-DD`） |
+
+**权限**：仅 `COLLEGE_ADMIN` / `VENUE_ADMIN` 可访问；学生 403，未登录 401。
+
+**数据范围**（后端强制，不信任前端 `venue_id`）：
+- `COLLEGE_ADMIN`：仅所属学院场地（`Venue.college_id == user.college_id`）；
+- `VENUE_ADMIN`：仅授权场地（`Venue.id ∈ venue_admin_scope`）；
+- 指定 `venue_id` 超出授权范围返回 `403`（不泄露存在性）。
 
 **响应**：
 
@@ -1094,14 +1101,22 @@ GET /api/admin/stats/utilization?venue_id=1&start_date=2026-11-01&end_date=2026-
       {
         "venue_id": 1,
         "venue_name": "研讨室A",
-        "utilization": 0.62
+        "utilization": 0.62,
+        "total_booked_minutes": 7200,
+        "total_open_minutes": 11600
       }
     ]
   }
 }
 ```
 
-> 利用率 = 预约时长 / 场地开放时长，统一口径计算（权限矩阵"统计报表"）。
+> 利用率 = 有效预约时长 / 场地开放时长，统一口径计算（权限矩阵"统计报表"）。
+
+**计算口径**（S7-F 实现确认）：
+- **分母**（`total_open_minutes`）：按 `venue_hours` 展开统计周期内开放时长（分钟）。具体星期配置优先于 `weekday IS NULL` 通用配置；同一场地同一天多条开放区间先合并去重，避免重叠重复累计；`close_time <= open_time` 的规则视为跨天/无效，保守跳过。
+- **分子**（`total_booked_minutes`）：有效预约时长（分钟）。有效状态 = `PENDING_APPROVAL` / `PENDING_CHECKIN` / `CHECKED_IN` / `COMPLETED`（排除 `CANCELLED` / `REJECTED` / `NO_SHOW`）。预约只计与统计周期相交的部分，且进一步裁剪到开放时段内（不把开放时间之外的预约计入）。
+- **除零保护**：场地无开放规则或开放时长为 0 时，`utilization` 返回 `0`。
+- 统计使用真实数据库数据，日期边界与时间计算使用项目统一北京时间工具。
 
 ### 10.2 操作日志
 
