@@ -26,12 +26,25 @@ class VenueBrief(BaseModel):
 
     管理端列表（admin_list_venues）会在本结构基础上额外携带 weekly_hours
     （见 VenueBriefWithHours），公开列表/详情同样携带 weekly_hours。
+
+    阶段七扩展：新增用户可读展示字段（display_name/category/building/floor/
+    room_label/equipment/image_url）与发布状态（publication_status）。
+    name 保留为内部/历史字段；学生端展示一律使用 display_name（缺失回退 name），
+    后端在公开 DTO 层通过 display_name_label 提供「已解析的可读名称」。
     """
 
     id: int
     name: str
+    display_name: str | None = None
+    category: str | None = None
+    building: str | None = None
+    floor: str | None = None
+    room_label: str | None = None
     location: str | None = None
     status: str
+    publication_status: str | None = None
+    equipment: list[str] | None = None
+    image_url: str | None = None
     college_id: int | None = None
     college_name: str | None = None
     capacity: int | None = None
@@ -50,11 +63,18 @@ class VenueListData(BaseModel):
 
 
 class VenueCreateRequest(BaseModel):
-    """新增场地请求体。"""
+    """新增场地请求体（阶段七扩展展示字段）。"""
 
     name: str = Field(..., max_length=100, description="场地名称")
+    display_name: str | None = Field(None, max_length=100, description="用户可读名称（空则用 name）")
+    category: str | None = Field(None, max_length=32, description="场地分类（受控枚举）")
+    building: str | None = Field(None, max_length=100, description="建筑/区域名称")
+    floor: str | None = Field(None, max_length=32, description="楼层")
+    room_label: str | None = Field(None, max_length=64, description="房间号/位置标识")
     location: str | None = Field(None, max_length=200, description="位置")
     capacity: int | None = Field(None, ge=1, description="容量（可空，空=未配置，非空须>0）")
+    equipment: list[str] | None = Field(None, description="已配备设备（受控枚举数组）")
+    image_url: str | None = Field(None, max_length=500, description="场地图片 URL")
     description: str | None = Field(None, description="场地描述")
 
     @field_validator("name")
@@ -65,24 +85,77 @@ class VenueCreateRequest(BaseModel):
             raise ValueError("场地名称不能为空")
         return v
 
+    @field_validator("category")
+    @classmethod
+    def _category_valid(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        from app.core.venue_catalog import VENUE_CATEGORIES
+
+        if v not in VENUE_CATEGORIES:
+            raise ValueError(f"分类仅支持 {VENUE_CATEGORIES}")
+        return v
+
+    @field_validator("equipment")
+    @classmethod
+    def _equipment_valid(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        from app.core.venue_catalog import VENUE_EQUIPMENTS
+
+        for code in v:
+            if code not in VENUE_EQUIPMENTS:
+                raise ValueError(f"设备仅支持 {VENUE_EQUIPMENTS}")
+        return list(dict.fromkeys(v))
+
 
 class VenueUpdateRequest(BaseModel):
     """编辑场地请求体（全部可选，仅更新传入字段）。"""
 
     name: str | None = Field(None, max_length=100, description="场地名称")
+    display_name: str | None = Field(None, max_length=100, description="用户可读名称")
+    category: str | None = Field(None, max_length=32, description="场地分类（受控枚举）")
+    building: str | None = Field(None, max_length=100, description="建筑/区域名称")
+    floor: str | None = Field(None, max_length=32, description="楼层")
+    room_label: str | None = Field(None, max_length=64, description="房间号/位置标识")
     location: str | None = Field(None, max_length=200, description="位置")
     capacity: int | None = Field(None, ge=1, description="容量（可空，空=未配置，非空须>0）")
+    equipment: list[str] | None = Field(None, description="已配备设备（受控枚举数组）")
+    image_url: str | None = Field(None, max_length=500, description="场地图片 URL")
     description: str | None = Field(None, description="场地描述")
 
-    @field_validator("name")
+    @field_validator("name", "display_name")
     @classmethod
     def _name_not_blank(cls, v: str | None) -> str | None:
         if v is None:
             return v
         v = v.strip()
         if not v:
-            raise ValueError("场地名称不能为空")
+            raise ValueError("名称不能为空")
         return v
+
+    @field_validator("category")
+    @classmethod
+    def _category_valid(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        from app.core.venue_catalog import VENUE_CATEGORIES
+
+        if v not in VENUE_CATEGORIES:
+            raise ValueError(f"分类仅支持 {VENUE_CATEGORIES}")
+        return v
+
+    @field_validator("equipment")
+    @classmethod
+    def _equipment_valid(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        from app.core.venue_catalog import VENUE_EQUIPMENTS
+
+        for code in v:
+            if code not in VENUE_EQUIPMENTS:
+                raise ValueError(f"设备仅支持 {VENUE_EQUIPMENTS}")
+        return list(dict.fromkeys(v))
 
 
 class VenueStatusRequest(BaseModel):
@@ -95,6 +168,21 @@ class VenueStatusRequest(BaseModel):
     def _status_valid(cls, v: str) -> str:
         if v not in VENUE_STATUSES:
             raise ValueError(f"状态仅支持 {VENUE_STATUSES}")
+        return v
+
+
+class VenuePublicationRequest(BaseModel):
+    """场地发布/下架请求体（阶段七）。"""
+
+    publication_status: str = Field(..., description="DRAFT / PUBLISHED / DISABLED")
+
+    @field_validator("publication_status")
+    @classmethod
+    def _publication_valid(cls, v: str) -> str:
+        from app.core.venue_catalog import PUBLICATION_STATUSES
+
+        if v not in PUBLICATION_STATUSES:
+            raise ValueError(f"发布状态仅支持 {PUBLICATION_STATUSES}")
         return v
 
 
@@ -243,3 +331,41 @@ class MaintenanceListResponse(BaseModel):
 
     venue_id: int
     items: list[MaintenanceItem]
+
+
+# ============================ 阶段七：学生端公开展示 DTO ============================
+
+
+class PublicVenueItem(BaseModel):
+    """学生端场地列表/详情展示 DTO（已做中文映射与技术字段隔离）。
+
+    只返回允许公开（PUBLISHED 且 ENABLED）的场地；不暴露 source / 内部编码。
+    display_name_label 为「已解析的可读名称」（display_name 优先，缺失回退 name）。
+    category_label / equipment_labels / publication 均为中文，未知值安全兜底。
+    """
+
+    id: int
+    display_name: str
+    display_name_label: str
+    category: str | None = None
+    category_label: str
+    building: str | None = None
+    floor: str | None = None
+    room_label: str | None = None
+    location: str | None = None
+    capacity: int | None = None
+    equipment: list[str] = Field(default_factory=list)
+    equipment_labels: list[str] = Field(default_factory=list)
+    description: str | None = None
+    image_url: str | None = None
+    college_name: str | None = None
+    weekly_hours: list[HourItem] = Field(default_factory=list)
+
+
+class PublicVenueListData(BaseModel):
+    """学生端场地列表响应 data（统一分页）。"""
+
+    items: list[PublicVenueItem]
+    total: int
+    page: int
+    page_size: int

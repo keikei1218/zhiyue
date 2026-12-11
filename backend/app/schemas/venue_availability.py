@@ -27,6 +27,8 @@ class AvailableVenueItem(BaseModel):
 
     venue_id: int
     name: str
+    # 阶段七：用户可读名称（display_name 优先，缺失回退 name），学生端不展示内部编码。
+    display_name: str | None = None
     location: str | None = None
     capacity: int | None = None
     college_id: int | None = None

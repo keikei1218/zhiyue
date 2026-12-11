@@ -60,6 +60,9 @@ class S52Context:
             v = Venue(
                 name=f"{self.prefix}{suffix}", status="ENABLED",
                 capacity=capacity, location="S5-2 测试场地",
+                # 阶段七：空档查询仅返回 PUBLISHED 场地，测试场地须显式发布，
+                # 否则 /api/venues/available 会把它过滤掉。
+                publication_status="PUBLISHED",
             )
             s.add(v)
             s.flush()

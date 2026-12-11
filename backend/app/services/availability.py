@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.special_rules import RULE_TYPE_SPECIAL_EQUIPMENT
+from app.core.venue_catalog import PUBLICATION_PUBLISHED
 from app.models.booking import Booking
 from app.models.booking_status import ACTIVE_BOOKING_STATUSES
 from app.models.venue import Venue, VenueHours, VenueMaintenance
@@ -139,10 +140,15 @@ def query_available_venues(
             page=page, page_size=page_size,
         )
 
-    # 场地筛选：仅 ENABLED；capacity_min 仅匹配非空 capacity（NULL 视为未配置，不返回）。
+    # 场地筛选：仅 ENABLED；阶段七叠加 publication_status=PUBLISHED，
+    # 历史测试场地（DRAFT/LEGACY）不进入学生空档查询。
+    # capacity_min 仅匹配非空 capacity（NULL 视为未配置，不返回）。
     q = (
         db.query(Venue)
-        .filter(Venue.status == VENUE_STATUS_ENABLED)
+        .filter(
+            Venue.status == VENUE_STATUS_ENABLED,
+            Venue.publication_status == PUBLICATION_PUBLISHED,
+        )
         .options(joinedload(Venue.college))
     )
     if capacity_min is not None:
@@ -237,6 +243,7 @@ def query_available_venues(
             AvailableVenueItem(
                 venue_id=venue.id,
                 name=venue.name,
+                display_name=(venue.display_name or venue.name),
                 location=venue.location,
                 capacity=venue.capacity,
                 college_id=venue.college_id,

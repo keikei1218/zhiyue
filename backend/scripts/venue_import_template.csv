@@ -1,0 +1,4 @@
+﻿name,display_name,category,building,floor,room_label,location,capacity,equipment,description
+场地A,演示·静音自习室101,STUDY_ROOM,演示教学楼,1F,101,演示教学楼一层东侧,30,"WIFI,AIR_CONDITIONER",供个人安静自习使用
+场地B,演示·小组研讨室201,GROUP_ROOM,演示教学楼,2F,201,演示教学楼二层南侧,8,"WHITEBOARD,PROJECTOR,WIFI",适合小组讨论与协作
+场地C,演示·多功能活动室301,ACTIVITY_ROOM,演示活动中心,3F,301,演示活动中心三层大厅旁,60,"PROJECTOR,WIFI,AIR_CONDITIONER",适合社团活动与讲座

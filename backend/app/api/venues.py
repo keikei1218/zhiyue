@@ -19,7 +19,7 @@ import json
 from datetime import date as DateType, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -31,6 +31,14 @@ from app.core.codes import BUSINESS_CODES, Code
 from app.core.database import DB_READY, get_db
 from app.core.responses import ApiError, ok
 from app.core.special_rules import EQUIPMENT_TYPES
+from app.core.venue_catalog import (
+    PUBLICATION_DRAFT,
+    PUBLICATION_PUBLISHED,
+    SOURCE_OFFICIAL,
+    VENUE_CATEGORIES,
+    category_label,
+    equipment_label,
+)
 from app.models.audit_log import AuditLog
 from app.models.booking import Booking
 from app.models.booking_status import ACTIVE_BOOKING_STATUSES
@@ -44,6 +52,8 @@ from app.schemas.venue import (
     MaintenanceCreateResponse,
     MaintenanceItem,
     MaintenanceListResponse,
+    PublicVenueItem,
+    PublicVenueListData,
     VENUE_STATUS_DISABLED,
     VENUE_STATUS_ENABLED,
     VenueBrief,
@@ -53,6 +63,7 @@ from app.schemas.venue import (
     VenueHoursResponse,
     VenueListData,
     VenueMaintenanceCreateRequest,
+    VenuePublicationRequest,
     VenueStatusRequest,
     VenueUpdateRequest,
 )
@@ -123,14 +134,51 @@ def _to_brief(venue: Venue) -> VenueBrief:
     return VenueBrief(
         id=venue.id,
         name=venue.name,
+        display_name=venue.display_name,
+        category=venue.category,
+        building=venue.building,
+        floor=venue.floor,
+        room_label=venue.room_label,
         location=venue.location,
         status=venue.status,
+        publication_status=venue.publication_status,
+        equipment=venue.equipment,
+        image_url=venue.image_url,
         college_id=venue.college_id,
         college_name=venue.college.name if venue.college else None,
         capacity=venue.capacity,
         description=venue.description,
         created_at=venue.created_at.isoformat() if venue.created_at else None,
         updated_at=venue.updated_at.isoformat() if venue.updated_at else None,
+    )
+
+
+def _to_public_item(venue: Venue, hours: list[HourItem]) -> PublicVenueItem:
+    """Venue -> 学生端公开展示 DTO（中文映射 + 技术字段隔离）。
+
+    display_name_label = display_name 优先，缺失回退 name；
+    category_label / equipment_labels 为中文，未知值安全兜底；
+    不返回 source / venue_code 等内部字段。
+    """
+    display_name = (venue.display_name or venue.name or "").strip() or (venue.name or "")
+    equipment = list(venue.equipment or [])
+    return PublicVenueItem(
+        id=venue.id,
+        display_name=display_name,
+        display_name_label=display_name,
+        category=venue.category,
+        category_label=category_label(venue.category),
+        building=venue.building,
+        floor=venue.floor,
+        room_label=venue.room_label,
+        location=venue.location,
+        capacity=venue.capacity,
+        equipment=equipment,
+        equipment_labels=[equipment_label(c) for c in equipment],
+        description=venue.description,
+        image_url=venue.image_url,
+        college_name=venue.college.name if venue.college else None,
+        weekly_hours=hours,
     )
 
 
@@ -185,24 +233,67 @@ def _hours_summary(hours: list[HourItem]) -> list[dict]:
 # ============================ 公开接口 ============================
 
 
+@router.get("/venues/categories")
+def list_venue_categories() -> dict:
+    """场地受控分类列表（阶段七）：返回 code + 中文名，供学生端分类入口使用。
+
+    静态返回受控枚举，不依赖数据库；未知分类不会在此出现。
+    """
+    from app.core.venue_catalog import VENUE_CATEGORIES, category_label
+
+    items = [{"code": c, "label": category_label(c)} for c in VENUE_CATEGORIES]
+    return ok({"items": items})
+
+
 @router.get("/venues")
 def list_venues(
+    category: str | None = Query(None, description="场地分类（受控枚举）"),
+    keyword: str | None = Query(None, description="按可读名称/位置模糊搜索"),
+    capacity_min: int | None = Query(None, ge=1, description="最小容量；capacity 为 NULL 不返回"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ) -> dict:
-    """公开场地列表（全角色可读，分页），含 weekly_hours（阶段四空档查询数据源）。"""
+    """学生端公开场地列表（阶段七）：仅返回已发布且启用的场地。
+
+    - 只返回 publication_status=PUBLISHED 且 status=ENABLED 的场地；
+    - 支持 category / keyword（匹配 display_name 或 name 或 location）/ capacity_min 筛选；
+    - 返回统一公开展示 DTO（中文映射 + 技术字段隔离）。
+    历史测试场地（LEGACY/DRAFT）不会出现在本列表。
+    """
     _require_db()
+    if category is not None and category not in VENUE_CATEGORIES:
+        raise ApiError(Code.VALIDATION_ERROR, "category 含非法枚举值", http_status=422)
+
     offset = (page - 1) * page_size
-    base = db.query(Venue)
+    base = db.query(Venue).filter(
+        Venue.publication_status == PUBLICATION_PUBLISHED,
+        Venue.status == VENUE_STATUS_ENABLED,
+    )
+    if category is not None:
+        base = base.filter(Venue.category == category)
+    if keyword:
+        like = f"%{keyword}%"
+        base = base.filter(
+            or_(
+                Venue.display_name.like(like),
+                Venue.name.like(like),
+                Venue.location.like(like),
+                Venue.building.like(like),
+                Venue.room_label.like(like),
+            )
+        )
+    if capacity_min is not None:
+        base = base.filter(Venue.capacity >= capacity_min)
+
     total = base.count()
     items = base.order_by(Venue.id).offset(offset).limit(page_size).all()
-    rows = []
-    for v in items:
-        brief = _to_brief(v)
-        rows.append(
-            VenueBriefWithHours(**brief.model_dump(), weekly_hours=_hours_of(v)).model_dump()
-        )
+
+    hours_map = _hours_map(db, [v.id for v in items])
+    rows = [
+        _to_public_item(v, hours_map.get(v.id, [])).model_dump()
+        for v in items
+    ]
     data = {"items": rows, "total": total, "page": page, "page_size": page_size}
     return ok(data)
 
@@ -259,13 +350,24 @@ def list_available_venues(
 
 @router.get("/venues/{venue_id}")
 def get_venue(venue_id: int, db: Session = Depends(get_db)) -> dict:
-    """公开场地详情（全角色可读），含 weekly_hours。"""
+    """公开场地详情（全角色可读），含 weekly_hours 与中文映射字段。
+
+    阶段七：在保持 admin-web 兼容字段（name/college_name/status/...）的同时，
+    附加 display_name_label / category_label / equipment_labels 中文映射，
+    供学生端详情页直接展示，未知值安全兜底。
+    """
     _require_db()
     venue = db.get(Venue, venue_id)
     if venue is None:
         raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
     brief = _to_brief(venue)
-    return ok(VenueBriefWithHours(**brief.model_dump(), weekly_hours=_hours_of(venue)).model_dump())
+    equipment = list(venue.equipment or [])
+    display_name = (venue.display_name or venue.name or "").strip() or (venue.name or "")
+    data = VenueBriefWithHours(**brief.model_dump(), weekly_hours=_hours_of(venue)).model_dump()
+    data["display_name_label"] = display_name
+    data["category_label"] = category_label(venue.category)
+    data["equipment_labels"] = [equipment_label(c) for c in equipment]
+    return ok(data)
 
 
 # ============================ 管理接口 ============================
@@ -276,14 +378,17 @@ def admin_list_venues(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     keyword: str | None = Query(None, description="按名称模糊搜索"),
+    category: str | None = Query(None, description="按分类筛选"),
     status: str | None = Query(None, description="按状态筛选"),
+    publication_status: str | None = Query(None, description="按发布状态筛选"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """管理端场地列表：按角色数据范围过滤。
+    """管理端场地列表：按角色数据范围过滤，支持关键词/分类/状态/发布状态筛选。
 
     - COLLEGE_ADMIN：仅所属学院场地。
     - VENUE_ADMIN：仅授权场地。
+    返回全部场地（含 DRAFT/LEGACY），区别于学生端公开列表。
     """
     _require_db()
     offset = (page - 1) * page_size
@@ -302,8 +407,12 @@ def admin_list_venues(
 
     if keyword:
         base = base.filter(Venue.name.like(f"%{keyword}%"))
+    if category:
+        base = base.filter(Venue.category == category)
     if status:
         base = base.filter(Venue.status == status)
+    if publication_status:
+        base = base.filter(Venue.publication_status == publication_status)
 
     total = base.count()
     items = base.order_by(Venue.id).offset(offset).limit(page_size).all()
@@ -335,12 +444,26 @@ def create_venue(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """新增场地：仅 COLLEGE_ADMIN，归属当前学院（college_id 由后端强制，不信任前端）。"""
+    """新增场地：仅 COLLEGE_ADMIN，归属当前学院（college_id 由后端强制，不信任前端）。
+
+    阶段七扩展：支持 display_name/category/building/floor/room_label/equipment/
+    image_url 等展示字段。新场地默认 source=OFFICIAL、publication_status=DRAFT
+    （草稿，需后续发布才进入学生端）。
+    """
     _require_db()
     venue = Venue(
         name=body.name,
+        display_name=body.display_name,
+        category=body.category,
+        building=body.building,
+        floor=body.floor,
+        room_label=body.room_label,
         location=body.location,
         status=VENUE_STATUS_ENABLED,
+        publication_status=PUBLICATION_DRAFT,
+        source=SOURCE_OFFICIAL,
+        equipment=body.equipment,
+        image_url=body.image_url,
         college_id=college_id,
         capacity=body.capacity,
         description=body.description,
@@ -355,6 +478,11 @@ def create_venue(
         target_id=venue.id,
         detail={
             "name": venue.name,
+            "display_name": venue.display_name,
+            "category": venue.category,
+            "building": venue.building,
+            "floor": venue.floor,
+            "room_label": venue.room_label,
             "location": venue.location,
             "college_id": venue.college_id,
             "capacity": venue.capacity,
@@ -401,17 +529,38 @@ def update_venue(
 
     before = {
         "name": venue.name,
+        "display_name": venue.display_name,
+        "category": venue.category,
+        "building": venue.building,
+        "floor": venue.floor,
+        "room_label": venue.room_label,
         "location": venue.location,
         "capacity": venue.capacity,
+        "equipment": venue.equipment,
+        "image_url": venue.image_url,
         "description": venue.description,
     }
 
     if body.name is not None:
         venue.name = body.name
+    if body.display_name is not None:
+        venue.display_name = body.display_name
+    if body.category is not None:
+        venue.category = body.category
+    if body.building is not None:
+        venue.building = body.building
+    if body.floor is not None:
+        venue.floor = body.floor
+    if body.room_label is not None:
+        venue.room_label = body.room_label
     if body.location is not None:
         venue.location = body.location
     if body.capacity is not None:
         venue.capacity = body.capacity
+    if body.equipment is not None:
+        venue.equipment = body.equipment
+    if body.image_url is not None:
+        venue.image_url = body.image_url
     if body.description is not None:
         venue.description = body.description
 
@@ -424,8 +573,15 @@ def update_venue(
             "before": before,
             "after": {
                 "name": venue.name,
+                "display_name": venue.display_name,
+                "category": venue.category,
+                "building": venue.building,
+                "floor": venue.floor,
+                "room_label": venue.room_label,
                 "location": venue.location,
                 "capacity": venue.capacity,
+                "equipment": venue.equipment,
+                "image_url": venue.image_url,
                 "description": venue.description,
             },
         },
@@ -461,6 +617,42 @@ def change_venue_status(
         action=_ACTION_VENUE_STATUS,
         target_id=venue.id,
         detail={"before": before_status, "after": body.status},
+    )
+
+    db.commit()
+    db.refresh(venue)
+    return ok(_to_brief(venue).model_dump())
+
+
+@admin_router.patch("/venues/{venue_id}/publication")
+def change_venue_publication(
+    venue_id: int,
+    body: VenuePublicationRequest,
+    college_id: int = Depends(require_college_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """场地发布/下架（阶段七）：仅 COLLEGE_ADMIN，且场地须属于当前学院。
+
+    - PUBLISHED：进入学生端公开列表；
+    - DRAFT：草稿，不公开；
+    - DISABLED：下架，不公开。
+    不影响场地的 status（ENABLED/DISABLED 运营停用）与既有预约。
+    """
+    _require_db()
+    venue = _lock_venue_row(db, venue_id)
+    if venue is None or venue.college_id != college_id:
+        raise ApiError(Code.NOT_FOUND, "场地不存在", http_status=404)
+
+    before_status = venue.publication_status
+    venue.publication_status = body.publication_status
+
+    _write_audit(
+        db,
+        operator_id=current_user.id,
+        action="venue_publication_change",
+        target_id=venue.id,
+        detail={"before": before_status, "after": body.publication_status},
     )
 
     db.commit()

@@ -203,13 +203,24 @@ def checkin_booking_endpoint(
     return ok(CheckinData(**data).model_dump())
 
 
+def _venue_display_name(booking) -> str:
+    """预约关联场地的可读名称（display_name 优先，缺失回退 name）。
+
+    阶段七：预约列表/详情必须用中文可读名称，不把内部 name（技术编码）展示给学生。
+    """
+    venue = booking.venue
+    if venue is None:
+        return ""
+    return (venue.display_name or venue.name or "").strip() or (venue.name or "")
+
+
 def _to_list_item(booking) -> BookingListItem:
     """Booking -> 列表项（venue_name 经 JOIN 后的 relationship 冗余返回）。"""
     return BookingListItem(
         id=booking.id,
         booking_no=booking.booking_no,
         venue_id=booking.venue_id,
-        venue_name=booking.venue.name if booking.venue else "",
+        venue_name=_venue_display_name(booking),
         start_at=format_shanghai(booking.start_at),
         end_at=format_shanghai(booking.end_at),
         status=booking.status,
