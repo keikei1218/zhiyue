@@ -18,6 +18,15 @@
     <view class="search-btn" bindtap="onSearch">搜索</view>
   </view>
 
+  <!-- AI 找位入口 -->
+  <view class="ai-entry" bindtap="goAiFind">
+    <view class="ai-entry-left">
+      <view class="ai-entry-title">AI 智能找位</view>
+      <view class="ai-entry-sub">一句话描述需求，帮你找到合适空间</view>
+    </view>
+    <view class="ai-entry-go">试试 ›</view>
+  </view>
+
   <!-- 分类入口 -->
   <view class="section">
     <view class="section-title">按空间类型找</view>
@@ -25,12 +34,12 @@
       <view
         wx:for="{{categories}}"
         wx:key="code"
-        class="category-item"
+        class="category-item {{activeCategory === item.code ? 'active' : ''}}"
         data-code="{{item.code}}"
         bindtap="onCategoryTap"
       >
-        <view class="category-icon"><image class="category-icon-img" src="{{item.icon}}" mode="aspectFit" /></view>
-        <view class="category-label">{{item.label}}</view>
+        <view class="category-icon {{activeCategory === item.code ? 'active' : ''}}"><image class="category-icon-img" src="{{item.icon}}" mode="aspectFit" /></view>
+        <view class="category-label {{activeCategory === item.code ? 'active' : ''}}">{{item.label}}</view>
       </view>
     </view>
   </view>
@@ -39,16 +48,17 @@
   <view class="section">
     <view class="section-head">
       <view class="section-title">可预约空间</view>
+      <view class="section-count" wx:if="{{loaded && !loading}}">共 {{total}} 个</view>
       <view class="section-more" bindtap="goFind">找空间 ›</view>
     </view>
 
     <view wx:if="{{loading && featuredVenues.length === 0}}" class="state">加载中…</view>
     <view wx:if="{{errorMsg}}" class="error">
       <text>{{errorMsg}}</text>
-      <view class="retry" bindtap="fetchFeatured">重试</view>
+      <view class="retry" bindtap="onRetry">重试</view>
     </view>
-    <view wx:if="{{!loading && !errorMsg && featuredVenues.length === 0}}" class="state">
-      暂无已发布的可预约空间
+    <view wx:if="{{!loading && !errorMsg && loaded && featuredVenues.length === 0}}" class="state">
+      当前条件下没有可预约空间
     </view>
 
     <view

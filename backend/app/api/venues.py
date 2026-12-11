@@ -36,6 +36,7 @@ from app.core.venue_catalog import (
     PUBLICATION_PUBLISHED,
     SOURCE_OFFICIAL,
     CATEGORY_LABELS,
+    CATEGORY_SEARCH_ALIASES,
     VENUE_CATEGORIES,
     category_label,
     equipment_label,
@@ -292,6 +293,10 @@ def list_venues(
         matched_categories = [
             code for code, label in CATEGORY_LABELS.items() if keyword in label
         ]
+        # 口语化别名兜底：如「自习室」虽不含「自习空间」，但通过搜索别名映射到自习空间分类。
+        for alias, code in CATEGORY_SEARCH_ALIASES:
+            if alias in keyword and code not in matched_categories:
+                matched_categories.append(code)
         if matched_categories:
             name_conds.append(Venue.category.in_(matched_categories))
         base = base.filter(or_(*name_conds))

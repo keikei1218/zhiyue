@@ -34,6 +34,19 @@ CATEGORY_LABELS: dict[str, str] = {
     CATEGORY_OTHER: "其他场地",
 }
 
+# 分类搜索别名：口语化关键词 -> 分类 code。
+# 用于场地列表关键词搜索时，把「自习室/研讨室/活动室」等常用表达映射到受控分类，
+# 避免「自习室」与正式分类名「自习空间」不完全一致而搜不到对应分类下的场地。
+# 匹配采用「别名 in 关键词」的子串包含，与 AI 找位服务 _CATEGORY_ALIASES 语义一致。
+CATEGORY_SEARCH_ALIASES: tuple[tuple[str, str], ...] = (
+    ("自习", CATEGORY_STUDY),       # 自习室/自习/上自习 -> 自习空间
+    ("研讨", CATEGORY_GROUP),       # 研讨室 -> 小组研讨室
+    ("讨论", CATEGORY_GROUP),       # 讨论室/讨论空间 -> 小组研讨室
+    ("活动", CATEGORY_ACTIVITY),    # 活动室/活动大厅 -> 活动空间
+    ("讲座", CATEGORY_ACTIVITY),    # 讲座 -> 活动空间
+    ("教室", CATEGORY_CLASSROOM),   # 教室 -> 普通教室
+)
+
 # ---- 场地发布状态 ----
 PUBLICATION_DRAFT = "DRAFT"        # 草稿：未发布，不进学生公开列表
 PUBLICATION_PUBLISHED = "PUBLISHED"  # 已发布：学生端可见

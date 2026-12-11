@@ -45,6 +45,37 @@
   font-weight: 500;
 }
 
+/* AI 找位入口 */
+.ai-entry {
+  margin-top: 24rpx;
+  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  border-radius: 24rpx;
+  padding: 28rpx 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ai-entry-left {
+  flex: 1;
+}
+.ai-entry-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+.ai-entry-sub {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 6rpx;
+}
+.ai-entry-go {
+  font-size: 28rpx;
+  color: #ffffff;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
 /* 区块 */
 .section {
   margin-top: 48rpx;
@@ -63,6 +94,12 @@
 .section-more {
   font-size: 26rpx;
   color: #2e7d32;
+}
+.section-count {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
 }
 
 /* 分类网格 */
@@ -87,6 +124,9 @@
   align-items: center;
   justify-content: center;
 }
+.category-icon.active {
+  background: #2e7d32;
+}
 .category-icon-img {
   width: 48rpx;
   height: 48rpx;
@@ -95,6 +135,10 @@
   font-size: 24rpx;
   color: #333333;
   margin-top: 12rpx;
+}
+.category-label.active {
+  color: #2e7d32;
+  font-weight: 600;
 }
 
 /* 场地卡片 */

@@ -44,6 +44,20 @@ Page({
     this.fetchList(true)
   },
 
+  onShow() {
+    // 首页「找空间」通过 globalData 传递一次性筛选条件（tabBar 页不能带 query）。
+    const app = getApp()
+    const pending = app.globalData.pendingVenueFilter
+    if (pending && (pending.category || pending.keyword)) {
+      app.globalData.pendingVenueFilter = null
+      this.setData({
+        activeCategory: pending.category || '',
+        keyword: pending.keyword || '',
+      })
+      this.fetchList(true)
+    }
+  },
+
   onPullDownRefresh() {
     Promise.resolve(this.fetchList(true)).then(() => wx.stopPullDownRefresh())
   },
