@@ -54,3 +54,6 @@ backend/logs/no_show_worker_console.log
 # S5-2 本机数据库专用隔离配置（含本机 booking ID / 水位，不入团队仓库）
 # 团队模板见 backend/no_show_dev_scope.example.json
 backend/no_show_dev_scope.json
+
+# 7-E 对象存储本地后端（开发联调上传的图片，不入库）
+backend/storage/
