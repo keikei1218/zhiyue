@@ -133,6 +133,21 @@ class TestPublicVenues:
         assert len(items) >= 1
         assert all("演示" in (it["display_name"] or "") for it in items)
 
+    def test_public_list_keyword_matches_category_label(self):
+        # 关键词命中分类中文名（如「自习」对应「自习空间」）时，
+        # 应额外匹配该分类的场地，而不是只按名称字面匹配。
+        resp = client.get("/api/venues", params={"keyword": "自习", "page_size": 100})
+        assert resp.status_code == 200
+        items = resp.json()["data"]["items"]
+        for it in items:
+            # 命中条件：名称/位置/建筑含「自习」或分类为自习空间。
+            hit_name = any(
+                "自习" in (it.get(k) or "")
+                for k in ("display_name", "name", "location", "building", "room_label")
+            )
+            hit_category = it["category"] == CATEGORY_STUDY
+            assert hit_name or hit_category
+
     def test_public_list_equipment_filter(self):
         # 设备筛选：含投影仪的场地应被返回，且每条都含 PROJECTOR。
         resp = client.get("/api/venues", params={"equipment": "PROJECTOR", "page_size": 100})

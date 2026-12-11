@@ -35,6 +35,7 @@ from app.core.venue_catalog import (
     PUBLICATION_DRAFT,
     PUBLICATION_PUBLISHED,
     SOURCE_OFFICIAL,
+    CATEGORY_LABELS,
     VENUE_CATEGORIES,
     category_label,
     equipment_label,
@@ -278,15 +279,22 @@ def list_venues(
         base = base.filter(Venue.category == category)
     if keyword:
         like = f"%{keyword}%"
-        base = base.filter(
-            or_(
-                Venue.display_name.like(like),
-                Venue.name.like(like),
-                Venue.location.like(like),
-                Venue.building.like(like),
-                Venue.room_label.like(like),
-            )
-        )
+        name_conds = [
+            Venue.display_name.like(like),
+            Venue.name.like(like),
+            Venue.location.like(like),
+            Venue.building.like(like),
+            Venue.room_label.like(like),
+        ]
+        # 关键词命中分类中文名时，额外匹配该分类场地（如搜「自习」命中「自习空间」）。
+        # 这样用户输入口语化关键词（自习/研讨/活动/教室）也能搜到对应分类，
+        # 而不是因为名称里没有「自习」三字而漏掉「自习空间」分类下的场地。
+        matched_categories = [
+            code for code, label in CATEGORY_LABELS.items() if keyword in label
+        ]
+        if matched_categories:
+            name_conds.append(Venue.category.in_(matched_categories))
+        base = base.filter(or_(*name_conds))
     if capacity_min is not None:
         base = base.filter(Venue.capacity >= capacity_min)
     if equipment:
