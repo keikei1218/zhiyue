@@ -18,7 +18,7 @@
   <view class="hero">
     <view class="hero-en">Find Your Space!</view>
     <view class="hero-en-sub">Study Together · Make It Easy</view>
-    <image class="hero-illustration" src="{{heroIllustration}}" mode="aspectFit" />
+    <image class="hero-illustration" src="{{heroIllustration}}" mode="widthFix" />
   </view>
 
   <!-- ③ 搜索区 -->
@@ -40,9 +40,7 @@
 
   <!-- ④ AI 智能找位横幅 -->
   <view class="ai-banner" bindtap="goAiFind">
-    <view class="ai-pig-circle">
-      <image class="ai-pig" src="{{aiSearchImg}}" mode="aspectFit" />
-    </view>
+    <image class="ai-pig" src="{{aiSearchImg}}" mode="aspectFit" />
     <view class="ai-text">
       <view class="ai-title">AI 智能找位</view>
       <view class="ai-sub">一句话描述需求，帮你找到合适空间！</view>

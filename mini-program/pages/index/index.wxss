@@ -90,7 +90,6 @@
 }
 .hero-illustration {
   width: 100%;
-  height: 280rpx;
   margin-top: 12rpx;
 }
 
@@ -150,20 +149,10 @@
 .ai-banner:active {
   transform: scale(0.97);
 }
-.ai-pig-circle {
-  width: 120rpx;
-  height: 120rpx;
-  background: #FFFFFF;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
-}
 .ai-pig {
-  width: 100rpx;
-  height: 100rpx;
+  width: 140rpx;
+  height: 104rpx;
+  flex-shrink: 0;
 }
 .ai-text {
   flex: 1;
@@ -296,17 +285,18 @@
   box-shadow: 0 2rpx 8rpx rgba(101, 61, 48, 0.1);
 }
 .venue-icon-box {
-  width: 96rpx;
-  height: 72rpx;
-  border-radius: 16rpx;
+  width: 88rpx;
+  height: 88rpx;
+  background: #FFF4EC;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 .venue-icon-img {
-  width: 72rpx;
-  height: 56rpx;
+  width: 64rpx;
+  height: 52rpx;
 }
 .venue-info {
   flex: 1;
