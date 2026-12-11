@@ -63,7 +63,7 @@
         data-code="{{item.code}}"
         bindtap="onCategoryTap"
       >
-        <view class="cat-icon-circle" style="background:{{item.bg}}">
+        <view class="cat-icon-circle {{activeCategory === item.code ? 'is-active' : ''}}" style="background:{{activeCategory === item.code && !item.icon ? '#B8303A' : item.bg}}">
           <image wx:if="{{item.icon}}" class="cat-icon-img" src="{{item.icon}}" mode="aspectFit" />
           <text wx:else class="cat-icon-text">全部</text>
         </view>

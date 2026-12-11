@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "智约"
+  "navigationBarTitleText": "智约",
+  "navigationBarBackgroundColor": "#FFF9F1",
+  "navigationBarTextStyle": "black"
 }

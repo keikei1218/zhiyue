@@ -72,25 +72,25 @@
 /* —— ② 欢迎插画区 —— */
 .hero {
   position: relative;
-  padding: 20rpx 32rpx 8rpx;
+  padding: 8rpx 32rpx 4rpx;
   text-align: center;
 }
 .hero-en {
-  font-size: 36rpx;
+  font-size: 30rpx;
   font-weight: 800;
   color: #B8303A;
   font-style: italic;
   letter-spacing: 2rpx;
 }
 .hero-en-sub {
-  font-size: 20rpx;
+  font-size: 18rpx;
   color: #8A6553;
-  margin-top: 6rpx;
+  margin-top: 2rpx;
   letter-spacing: 1rpx;
 }
 .hero-illustration {
-  width: 100%;
-  margin-top: 12rpx;
+  width: 88%;
+  margin: 4rpx auto 0;
 }
 
 /* —— ③ 搜索区 —— */
@@ -242,10 +242,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  border: 3rpx solid transparent;
 }
-.cat-item.active .cat-icon-circle {
+.cat-icon-circle.is-active {
   transform: scale(1.12);
+  border-color: #B8303A;
   box-shadow: 0 4rpx 12rpx rgba(184, 48, 58, 0.15);
 }
 .cat-icon-img {
@@ -253,9 +255,13 @@
   height: 44rpx;
 }
 .cat-icon-text {
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: #653D30;
+}
+.cat-icon-circle.is-active .cat-icon-text {
+  color: #FFFFFF;
+  font-weight: 700;
 }
 .cat-label {
   font-size: 22rpx;
