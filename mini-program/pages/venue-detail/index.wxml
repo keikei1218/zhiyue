@@ -9,7 +9,7 @@
   <view wx:if="{{!loading && !errorMsg && venue}}" class="detail">
     <!-- 头部 -->
     <view class="header">
-      <view class="header-icon">{{venue.icon}}</view>
+      <view class="header-icon"><image class="header-icon-img" src="{{venue.icon}}" mode="aspectFit" /></view>
       <view class="header-main">
         <view class="header-name">{{venue.name}}</view>
         <view class="header-tags">

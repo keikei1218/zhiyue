@@ -1,7 +1,7 @@
-/* 智约个人中心（Apple 风格：浅灰白背景 + 白卡片 + 克制蓝 + 8pt 间距） */
+/* 智约个人中心（清新绿主题：浅灰白背景 + 白卡片大圆角 + 线性图标） */
 .profile {
   min-height: 100vh;
-  background: #f5f5f7;
+  background: #f5f6f7;
   padding: 32rpx 32rpx 120rpx;
   box-sizing: border-box;
 }
@@ -11,16 +11,15 @@
   display: flex;
   align-items: center;
   background: #ffffff;
-  border-radius: 24rpx;
-  padding: 40rpx 32rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  border-radius: 28rpx;
+  padding: 44rpx 36rpx;
 }
 .avatar {
-  width: 112rpx;
-  height: 112rpx;
+  width: 120rpx;
+  height: 120rpx;
   border-radius: 50%;
-  background: #007aff;
-  color: #fff;
+  background: #e8f5e9;
+  color: #2e7d32;
   font-size: 48rpx;
   font-weight: 600;
   display: flex;
@@ -34,14 +33,14 @@
   overflow: hidden;
 }
 .user-name {
-  font-size: 36rpx;
+  font-size: 38rpx;
   font-weight: 600;
-  color: #1d1d1f;
-  margin-bottom: 8rpx;
+  color: #1a1a1a;
+  margin-bottom: 10rpx;
 }
 .user-meta {
   font-size: 26rpx;
-  color: #86868b;
+  color: #9ca3af;
 }
 
 /* 信用积分卡片 */
@@ -49,95 +48,102 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, #007aff, #5ac8fa);
-  border-radius: 24rpx;
-  padding: 36rpx 32rpx;
+  background: #e8f5e9;
+  border-radius: 28rpx;
+  padding: 40rpx 36rpx;
   margin-top: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.22);
 }
 .credit-left {
   flex: 1;
 }
 .credit-label {
   font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.9);
-  margin-bottom: 8rpx;
+  color: #2e7d32;
+  margin-bottom: 10rpx;
 }
 .credit-score-row {
   display: flex;
   align-items: baseline;
 }
 .credit-score {
-  font-size: 64rpx;
+  font-size: 72rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #1b5e20;
   line-height: 1;
 }
 .credit-unit {
   font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.9);
+  color: #2e7d32;
   margin-left: 8rpx;
 }
 .credit-sub {
   font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.85);
-  margin-top: 12rpx;
+  color: #6b7280;
+  margin-top: 14rpx;
 }
 .suspend-tip {
   font-size: 22rpx;
-  color: #ffd60a;
+  color: #b45309;
   margin-top: 8rpx;
 }
 .credit-arrow {
   font-size: 40rpx;
-  color: rgba(255, 255, 255, 0.9);
+  color: #2e7d32;
   margin-left: 16rpx;
 }
 
 /* 功能分组 */
 .group {
   background: #ffffff;
-  border-radius: 24rpx;
+  border-radius: 28rpx;
   margin-top: 24rpx;
   overflow: hidden;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
 }
 .group-title {
   font-size: 26rpx;
-  color: #86868b;
-  padding: 24rpx 32rpx 8rpx;
+  color: #9ca3af;
+  padding: 28rpx 36rpx 8rpx;
 }
 .cell {
   display: flex;
   align-items: center;
-  padding: 28rpx 32rpx;
+  padding: 30rpx 36rpx;
   border-bottom: 1rpx solid #f0f0f2;
 }
 .cell:last-child {
   border-bottom: none;
 }
 .cell-icon {
-  font-size: 36rpx;
+  width: 40rpx;
+  height: 40rpx;
   margin-right: 24rpx;
+  flex-shrink: 0;
 }
 .cell-label {
   flex: 1;
   font-size: 30rpx;
-  color: #1d1d1f;
+  color: #1a1a1a;
 }
 .cell-arrow {
   font-size: 32rpx;
-  color: #c7c7cc;
+  color: #d1d5db;
 }
 
 /* 退出登录 */
 .logout-btn {
   margin-top: 40rpx;
   background: #ffffff;
-  color: #e5484d;
+  color: #dc2626;
   font-size: 32rpx;
   text-align: center;
-  border-radius: 24rpx;
-  padding: 28rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  border-radius: 28rpx;
+  padding: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logout-icon {
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 12rpx;
 }

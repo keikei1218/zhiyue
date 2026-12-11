@@ -61,16 +61,12 @@ function creditEventText(code) {
   return CREDIT_EVENT_TEXT[code] || '积分变动'
 }
 
-// 场地卡片图标（按分类返回统一 emoji/图标，无真实图片时作占位）
+// 场地卡片图标（按分类返回线性 SVG data URI，无真实图片时作占位）
+const { icon, CATEGORY_ICON } = require('./icons')
+
 function categoryIcon(code) {
-  const map = {
-    STUDY_ROOM: '📖',
-    GROUP_ROOM: '💬',
-    ACTIVITY_ROOM: '🎪',
-    CLASSROOM: '🏫',
-    OTHER: '🏢',
-  }
-  return map[code] || '🏢'
+  const name = CATEGORY_ICON[code] || 'other'
+  return icon(name)
 }
 
 module.exports = {

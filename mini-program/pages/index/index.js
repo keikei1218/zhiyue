@@ -50,11 +50,11 @@ Page({
       .catch(() => {
         // 分类加载失败不阻断首页；提供静态兜底（受控枚举）。
         const fallback = [
-          { code: 'STUDY_ROOM', label: '自习空间', icon: '📖' },
-          { code: 'GROUP_ROOM', label: '小组研讨室', icon: '💬' },
-          { code: 'ACTIVITY_ROOM', label: '活动空间', icon: '🎪' },
-          { code: 'CLASSROOM', label: '普通教室', icon: '🏫' },
-          { code: 'OTHER', label: '其他场地', icon: '🏢' },
+          { code: 'STUDY_ROOM', label: '自习空间', icon: categoryIcon('STUDY_ROOM') },
+          { code: 'GROUP_ROOM', label: '小组研讨室', icon: categoryIcon('GROUP_ROOM') },
+          { code: 'ACTIVITY_ROOM', label: '活动空间', icon: categoryIcon('ACTIVITY_ROOM') },
+          { code: 'CLASSROOM', label: '普通教室', icon: categoryIcon('CLASSROOM') },
+          { code: 'OTHER', label: '其他场地', icon: categoryIcon('OTHER') },
         ]
         this.setData({ categories: fallback })
       })

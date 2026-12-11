@@ -1,6 +1,28 @@
-/* 智约学生端全局样式 */
+/* 智约学生端全局样式（清新绿主题，对齐截图风格） */
 page {
-  background-color: #f5f7fa;
+  /* 主色：深绿 */
+  --primary: #2e7d32;
+  --primary-light: #e8f5e9;
+  --primary-dark: #1b5e20;
+  /* 文字 */
+  --text-title: #1a1a1a;
+  --text-body: #333333;
+  --text-secondary: #6b7280;
+  --text-tertiary: #9ca3af;
+  /* 背景与卡片 */
+  --bg: #f5f6f7;
+  --card: #ffffff;
+  --divider: #f0f0f2;
+  /* 语义色 */
+  --success: #2e7d32;
+  --success-bg: #e8f5e9;
+  --warning: #b45309;
+  --warning-bg: #fef3c7;
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+
+  background-color: var(--bg);
   font-size: 28rpx;
-  color: #1f2d3d;
+  color: var(--text-body);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
 }

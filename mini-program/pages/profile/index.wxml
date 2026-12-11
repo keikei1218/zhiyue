@@ -29,17 +29,17 @@
   <view class="group">
     <view class="group-title">预约管理</view>
     <view class="cell" bindtap="goMyBookings">
-      <text class="cell-icon">📋</text>
+      <image class="cell-icon" src="{{icons.calendar}}" mode="aspectFit" />
       <text class="cell-label">我的预约</text>
       <text class="cell-arrow">›</text>
     </view>
     <view class="cell" bindtap="goPendingCheckin">
-      <text class="cell-icon">⏰</text>
+      <image class="cell-icon" src="{{icons.clock}}" mode="aspectFit" />
       <text class="cell-label">待签到预约</text>
       <text class="cell-arrow">›</text>
     </view>
     <view class="cell" bindtap="goInUse">
-      <text class="cell-icon">📍</text>
+      <image class="cell-icon" src="{{icons.location}}" mode="aspectFit" />
       <text class="cell-label">使用中的预约</text>
       <text class="cell-arrow">›</text>
     </view>
@@ -49,12 +49,12 @@
   <view class="group">
     <view class="group-title">信用管理</view>
     <view class="cell" bindtap="goCredit">
-      <text class="cell-icon">🛡️</text>
+      <image class="cell-icon" src="{{icons.shield}}" mode="aspectFit" />
       <text class="cell-label">我的信用</text>
       <text class="cell-arrow">›</text>
     </view>
     <view class="cell" bindtap="goAppeals">
-      <text class="cell-icon">📝</text>
+      <image class="cell-icon" src="{{icons.file}}" mode="aspectFit" />
       <text class="cell-label">我的申诉</text>
       <text class="cell-arrow">›</text>
     </view>
@@ -64,12 +64,15 @@
   <view class="group">
     <view class="group-title">账户管理</view>
     <view class="cell" bindtap="goPrivacy">
-      <text class="cell-icon">🔒</text>
+      <image class="cell-icon" src="{{icons.lock}}" mode="aspectFit" />
       <text class="cell-label">隐私与服务协议</text>
       <text class="cell-arrow">›</text>
     </view>
   </view>
 
   <!-- 退出登录 -->
-  <view class="logout-btn" bindtap="onLogout">退出登录</view>
+  <view class="logout-btn" bindtap="onLogout">
+    <image class="logout-icon" src="{{icons.logout}}" mode="aspectFit" />
+    <text>退出登录</text>
+  </view>
 </view>

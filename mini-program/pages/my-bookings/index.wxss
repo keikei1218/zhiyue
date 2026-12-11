@@ -1,6 +1,6 @@
 .page {
   padding: 24rpx;
-  background: #f5f7fa;
+  background: #f5f6f7;
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -12,65 +12,64 @@
 }
 .filter-chip {
   display: inline-block;
-  padding: 12rpx 28rpx;
+  padding: 14rpx 32rpx;
   margin-right: 16rpx;
   font-size: 26rpx;
-  color: #606266;
-  background: #fff;
-  border: 1rpx solid #e4e7ed;
+  color: #6b7280;
+  background: #ffffff;
   border-radius: 32rpx;
 }
 .filter-chip.active {
-  color: #fff;
-  background: #1f6feb;
-  border-color: #1f6feb;
+  color: #ffffff;
+  background: #2e7d32;
+  font-weight: 500;
 }
 
 /* 预约卡片 */
 .booking-card {
-  background: #fff;
-  border-radius: 12rpx;
-  padding: 24rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
   margin-bottom: 20rpx;
 }
 .card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12rpx;
+  margin-bottom: 14rpx;
 }
 .booking-no {
   font-size: 26rpx;
-  color: #909399;
+  color: #9ca3af;
 }
 .status {
   font-size: 24rpx;
-  padding: 4rpx 16rpx;
+  padding: 4rpx 18rpx;
   border-radius: 24rpx;
 }
-.status-PENDING_APPROVAL { color: #e6a23c; background: #fdf6ec; }
-.status-PENDING_CHECKIN { color: #1f6feb; background: #ecf5ff; }
-.status-CHECKED_IN { color: #67c23a; background: #f0f9eb; }
-.status-COMPLETED { color: #909399; background: #f4f4f5; }
-.status-CANCELLED { color: #909399; background: #f4f4f5; }
-.status-NO_SHOW { color: #f56c6c; background: #fef0f0; }
-.status-REJECTED { color: #f56c6c; background: #fef0f0; }
+.status-PENDING_APPROVAL { color: #b45309; background: #fef3c7; }
+.status-PENDING_CHECKIN { color: #2e7d32; background: #e8f5e9; }
+.status-CHECKED_IN { color: #2e7d32; background: #e8f5e9; }
+.status-COMPLETED { color: #9ca3af; background: #f3f4f6; }
+.status-CANCELLED { color: #9ca3af; background: #f3f4f6; }
+.status-NO_SHOW { color: #dc2626; background: #fee2e2; }
+.status-REJECTED { color: #dc2626; background: #fee2e2; }
 .card-venue {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: #1a1a1a;
   margin-bottom: 8rpx;
 }
 .card-time {
   font-size: 26rpx;
-  color: #606266;
+  color: #6b7280;
 }
 
 /* S4-5 卡片操作提示 */
 .card-actions {
   margin-top: 16rpx;
   padding-top: 16rpx;
-  border-top: 1rpx solid #f0f2f5;
+  border-top: 1rpx solid #f0f0f2;
   display: flex;
   align-items: center;
 }
@@ -81,48 +80,48 @@
   margin-right: 12rpx;
 }
 .tag-cancel {
-  color: #f56c6c;
-  background: #fef0f0;
+  color: #dc2626;
+  background: #fee2e2;
 }
 .tag-finish {
-  color: #1f6feb;
-  background: #ecf5ff;
+  color: #2e7d32;
+  background: #e8f5e9;
 }
 .action-hint {
   font-size: 22rpx;
-  color: #c0c4cc;
+  color: #d1d5db;
 }
 
 /* 状态占位 */
 .state {
   padding: 120rpx 0;
   text-align: center;
-  color: #909399;
+  color: #9ca3af;
   font-size: 28rpx;
 }
 .error-text {
-  color: #f56c6c;
+  color: #dc2626;
 }
 .empty-text {
-  color: #606266;
+  color: #6b7280;
 }
 .empty-sub {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #c0c4cc;
+  color: #d1d5db;
 }
 .retry {
   display: inline-block;
   margin-top: 24rpx;
   padding: 12rpx 40rpx;
-  color: #1f6feb;
-  border: 1rpx solid #1f6feb;
+  color: #2e7d32;
+  border: 1rpx solid #2e7d32;
   border-radius: 32rpx;
 }
 
 .load-more {
   text-align: center;
   font-size: 24rpx;
-  color: #c0c4cc;
+  color: #d1d5db;
   padding: 24rpx 0;
 }

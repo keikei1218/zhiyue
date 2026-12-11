@@ -1,82 +1,89 @@
 .page {
   padding: 24rpx;
-  background: #f5f7fa;
+  background: #f5f6f7;
   min-height: 100vh;
+  box-sizing: border-box;
 }
 .card {
-  background: #fff;
-  border-radius: 12rpx;
-  padding: 24rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
   margin-bottom: 20rpx;
 }
 .title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: #1a1a1a;
   margin-bottom: 12rpx;
 }
 .meta {
   font-size: 26rpx;
-  color: #606266;
+  color: #6b7280;
   margin-top: 8rpx;
 }
 .hint {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #e6a23c;
-  background: #fdf6ec;
-  border-radius: 8rpx;
-  padding: 12rpx 16rpx;
+  color: #b45309;
+  background: #fef3c7;
+  border-radius: 16rpx;
+  padding: 14rpx 16rpx;
 }
 .block {
   margin-bottom: 28rpx;
 }
 .label {
   font-size: 26rpx;
-  color: #1f2d3d;
+  color: #1a1a1a;
   margin-bottom: 12rpx;
 }
 .req {
-  color: #f56c6c;
+  color: #dc2626;
   margin-left: 6rpx;
 }
 .tip {
   font-size: 22rpx;
-  color: #909399;
+  color: #9ca3af;
   margin-top: 8rpx;
 }
 .input {
-  border: 1rpx solid #e4e7ed;
-  border-radius: 8rpx;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 12rpx;
   padding: 14rpx 16rpx;
   font-size: 28rpx;
-  background: #fff;
+  background: #f9fafb;
 }
 .picker {
-  border: 1rpx solid #e4e7ed;
-  border-radius: 8rpx;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 12rpx;
   padding: 14rpx 16rpx;
   font-size: 28rpx;
-  color: #1f2d3d;
+  color: #1a1a1a;
+  background: #f9fafb;
 }
 .equip-item {
   display: block;
   font-size: 26rpx;
-  color: #1f2d3d;
+  color: #1a1a1a;
   padding: 10rpx 0;
 }
 .error {
   margin-bottom: 20rpx;
   font-size: 26rpx;
-  color: #f56c6c;
-  background: #fef0f0;
-  border-radius: 8rpx;
+  color: #dc2626;
+  background: #fee2e2;
+  border-radius: 16rpx;
   padding: 14rpx 16rpx;
 }
 .submit {
-  background: #1f6feb;
-  color: #fff;
+  background: #2e7d32;
+  color: #ffffff;
   font-size: 30rpx;
-  border-radius: 10rpx;
+  font-weight: 600;
+  border-radius: 20rpx;
   margin-top: 12rpx;
+}
+.submit[disabled] {
+  background: #a5c8a8;
+  color: #ffffff;
 }

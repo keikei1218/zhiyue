@@ -180,7 +180,7 @@ Page({
       title: '提前结束',
       content: '确定提前结束该预约吗？提前结束后无法恢复，剩余时段将释放。',
       confirmText: '确定结束',
-      confirmColor: '#1f6feb',
+      confirmColor: '#2e7d32',
       success: (res) => {
         if (res.confirm) this.doFinish()
       },

@@ -4,6 +4,7 @@
 // - 功能入口：预约管理 / 信用管理 / 账户管理（退出登录）
 const { getCurrentUser, getCreditSummary } = require('../../api/index')
 const { handleUnauthorized } = require('../../utils/request')
+const { icon } = require('../../utils/icons')
 
 // 角色 -> 中文身份标签（用于个人中心展示，不改变后端 RBAC）。
 const ROLE_TEXT = {
@@ -23,6 +24,15 @@ Page({
     noShowCount: 0,
     loading: false,
     errorMsg: '',
+    icons: {
+      calendar: icon('calendar'),
+      clock: icon('clock'),
+      location: icon('location'),
+      shield: icon('shield'),
+      file: icon('file'),
+      lock: icon('lock'),
+      logout: icon('logout', '#dc2626'),
+    },
   },
 
   onLoad() {

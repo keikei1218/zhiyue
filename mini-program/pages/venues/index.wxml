@@ -62,7 +62,7 @@
   </view>
 
   <view wx:for="{{items}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="onVenueTap">
-    <view class="card-icon">{{item.icon}}</view>
+    <view class="card-icon"><image class="card-icon-img" src="{{item.icon}}" mode="aspectFit" /></view>
     <view class="card-body">
       <view class="card-name">{{item.name}}</view>
       <view class="card-tags">

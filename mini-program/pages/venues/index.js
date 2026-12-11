@@ -32,10 +32,14 @@ Page({
     loaded: false,
   },
 
+  // 请求序号：快速连点分类/搜索时，旧请求的响应不得覆盖新请求的结果。
+  _requestSeq: 0,
+
   onLoad(options) {
     // 从首页进入时携带 category / keyword。
-    if (options && options.category) this.setData({ activeCategory: options.category })
-    if (options && options.keyword) this.setData({ keyword: options.keyword })
+    const category = (options && options.category) || ''
+    const keyword = (options && options.keyword) || ''
+    this.setData({ activeCategory: category, keyword })
     this.fetchCategories()
     this.fetchList(true)
   },
@@ -117,8 +121,8 @@ Page({
   },
 
   fetchList(reset) {
-    if (this.data.loading) return Promise.resolve()
     const page = reset ? 1 : this.data.page + 1
+    const seq = ++this._requestSeq
     const equipment = this.data.equipmentOptions.filter((o) => o.checked).map((o) => o.code)
     this.setData({ loading: true, errorMsg: '' })
 
@@ -131,6 +135,8 @@ Page({
       pageSize: this.data.pageSize,
     })
       .then((data) => {
+        // 过期响应丢弃，避免快速连点旧请求覆盖新结果。
+        if (seq !== this._requestSeq) return
         const rows = (reset ? [] : this.data.items).concat(
           (data.items || []).map((v) => ({
             id: v.id,
@@ -159,6 +165,7 @@ Page({
         })
       })
       .catch((err) => {
+        if (seq !== this._requestSeq) return
         this.setData({
           loading: false,
           errorMsg: (err && err.message) || '加载失败，请稍后重试',
