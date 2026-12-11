@@ -1106,12 +1106,60 @@ GET /api/admin/stats/utilization?venue_id=1&start_date=2026-11-01&end_date=2026-
 ### 10.2 操作日志
 
 ```
-GET /api/admin/logs?page=1&page_size=20
+GET /api/admin/audit-logs
 ```
 
-**响应**：分页结构，`items` 含 `operator_id`、`operator_name`、`action`、`target_type`、`target_id`、`summary`、`created_at`。
+权限：仅 `COLLEGE_ADMIN` 可访问；场地管理员 `VENUE_ADMIN` 与学生一律 403，未登录 401。
 
-> 日志不可修改、不可删除（NFR-S02）；学生不可见。
+> 权限说明：`AuditLog` 表无场地维度，无法可靠还原日志的场地归属，故本接口**不对场地管理员开放**，仅学院管理员可访问（最保守策略），避免跨场地信息泄露。
+
+数据范围：按「操作者所属学院」过滤——管理员只能看到操作者归属本学院的日志，跨学院不可见（不信任前端传入的 college_id）。
+
+**查询参数**（全部可选）：
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| page | int | 页码，默认 1（ge=1） |
+| page_size | int | 每页条数，默认 20（1~100） |
+| operator_id | int | 操作人 ID |
+| action | string | 操作类型 |
+| target_type | string | 业务对象类型（user / venue / booking / appeal） |
+| target_id | int | 业务对象 ID |
+| start_at | datetime | 时间范围起点（含，作用于 created_at） |
+| end_at | datetime | 时间范围终点（含） |
+
+**排序**：默认最新优先（`created_at desc, id desc`）。
+
+**响应**（统一信封 + 分页结构，字段严格对齐 `AuditLog` 模型，不虚构字段）：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "items": [
+      {
+        "id": 3254,
+        "operator_id": 3,
+        "operator_name": "DEV学院管理员A",
+        "action": "venue_create",
+        "target_type": "venue",
+        "target_id": 1995,
+        "detail": "{\"name\": \"...\"}",
+        "ip_address": null,
+        "created_at": "2026-12-11T13:30:23"
+      }
+    ],
+    "total": 1957,
+    "page": 1,
+    "page_size": 20
+  }
+}
+```
+
+`detail` 为 JSON 文本（写入时已确保不含密码/Token/AppSecret 等敏感字段），前端自行 parse。
+
+> 日志只追加、不可修改、不可删除（NFR-S02）；学生不可见。
 
 ---
 
@@ -1125,7 +1173,7 @@ GET /api/admin/logs?page=1&page_size=20
 | 预约记录 | 本人读写 | 本场地读取；审批/管理范围操作 | 全院读取；管理范围操作 |
 | 场地信息 | 全院开放场地只读 | 本场地读写 | 全院读写 |
 | 统计报表 | 不可见 | 本场地只读 | 全院只读 |
-| 操作日志 | 不可见 | 本场地只读 | 全院只读 |
+| 操作日志 | 不可见 | 不可见 | 全院只读 |
 | 信用分与爽约记录 | 本人 | 本场地预约处理所需只读 | 全院读写/处理 |
 | 申诉材料 | 本人提交与查看 | 本场地相关只读/授权处理 | 全院审核处理 |
 
@@ -1223,7 +1271,7 @@ GET /api/admin/logs?page=1&page_size=20
 | 27 | `GET /api/admin/no-shows` | 爽约名单 | 管理员 |
 | 28 | `POST /api/admin/appeals/{id}/review` | 审核申诉 | 管理员 |
 | 29 | `GET /api/admin/stats/utilization` | 利用率统计 | 管理员 |
-| 30 | `GET /api/admin/logs` | 操作日志 | 管理员 |
+| 30 | `GET /api/admin/audit-logs` | 操作日志 | 管理员 |
 | 31 | `GET /api/appeals/my` | 我的申诉列表 | 学生本人 |
 | 32 | `GET /api/appeals/my/{id}` | 我的申诉详情 | 学生本人 |
 | 33 | `GET /api/admin/appeals` | 申诉列表（可按状态筛选） | 管理员 |

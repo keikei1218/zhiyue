@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.admin_audit_log import router as admin_audit_log_router
 from app.api.admin_bookings import router as admin_bookings_router
 from app.api.admin_no_show import router as admin_no_show_router
 from app.api.admin_users import router as admin_users_router
@@ -86,6 +87,7 @@ app.include_router(users_router, prefix="/api")
 app.include_router(venues_router, prefix="/api")
 app.include_router(bookings_router, prefix="/api")
 app.include_router(admin_users_router, prefix="/api")
+app.include_router(admin_audit_log_router, prefix="/api")
 app.include_router(admin_bookings_router, prefix="/api")
 app.include_router(admin_no_show_router, prefix="/api")
 app.include_router(venues_admin_router, prefix="/api")
