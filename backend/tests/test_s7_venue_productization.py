@@ -133,6 +133,16 @@ class TestPublicVenues:
         assert len(items) >= 1
         assert all("演示" in (it["display_name"] or "") for it in items)
 
+    def test_public_list_equipment_filter(self):
+        # 设备筛选：含投影仪的场地应被返回，且每条都含 PROJECTOR。
+        resp = client.get("/api/venues", params={"equipment": "PROJECTOR", "page_size": 100})
+        assert resp.status_code == 200
+        items = resp.json()["data"]["items"]
+        if not items:
+            pytest.skip("无已发布且含投影仪的场地，跳过设备筛选断言")
+        for it in items:
+            assert "PROJECTOR" in (it["equipment"] or [])
+
     def test_public_detail_returns_chinese_fields(self):
         # 取一个已发布场地（DEMO 场地），验证详情中文映射。
         resp = client.get("/api/venues", params={"page_size": 1})

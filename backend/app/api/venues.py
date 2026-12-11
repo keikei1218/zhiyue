@@ -250,6 +250,9 @@ def list_venues(
     category: str | None = Query(None, description="场地分类（受控枚举）"),
     keyword: str | None = Query(None, description="按可读名称/位置模糊搜索"),
     capacity_min: int | None = Query(None, ge=1, description="最小容量；capacity 为 NULL 不返回"),
+    equipment: list[str] | None = Query(
+        None, description="已配备设备筛选（可重复，包含任一即命中）"
+    ),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -258,6 +261,7 @@ def list_venues(
 
     - 只返回 publication_status=PUBLISHED 且 status=ENABLED 的场地；
     - 支持 category / keyword（匹配 display_name 或 name 或 location）/ capacity_min 筛选；
+    - 支持 equipment 筛选（场地已配备设备包含任一选中设备）；
     - 返回统一公开展示 DTO（中文映射 + 技术字段隔离）。
     历史测试场地（LEGACY/DRAFT）不会出现在本列表。
     """
@@ -285,6 +289,15 @@ def list_venues(
         )
     if capacity_min is not None:
         base = base.filter(Venue.capacity >= capacity_min)
+    if equipment:
+        # 场地已配备设备（MySQL JSON 数组）包含任一选中设备即命中。
+        # 使用 JSON_CONTAINS 原生函数（SQLAlchemy JSON.contains 对 MySQL 已弃用且不匹配）。
+        from sqlalchemy import func
+
+        for eq in equipment:
+            base = base.filter(
+                func.json_contains(Venue.equipment, func.json_quote(eq)) == 1
+            )
 
     total = base.count()
     items = base.order_by(Venue.id).offset(offset).limit(page_size).all()

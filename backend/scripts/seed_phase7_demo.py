@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.core.database import get_session_factory  # noqa: E402
 from app.core.venue_catalog import (  # noqa: E402
     CATEGORY_ACTIVITY,
+    CATEGORY_CLASSROOM,
     CATEGORY_GROUP,
     CATEGORY_STUDY,
     EQUIPMENT_AIR_CONDITIONER,
@@ -49,7 +50,7 @@ from app.models.venue import Venue, VenueHours  # noqa: E402
 _DEMO_VENUE_PREFIX = "DEMO"
 _DEMO_BOOKING_PREFIX = "DEMO"
 
-# 3 个演示场地定义。
+# 10 个演示场地定义（覆盖自习/研讨/活动/普通教室四类，容量与设备组合多样）。
 _DEMO_VENUES = [
     {
         "name": "DEMO-STUDY-101",
@@ -68,6 +69,19 @@ _DEMO_VENUES = [
         ],
     },
     {
+        "name": "DEMO-STUDY-102",
+        "display_name": "演示·自习阅读室 102",
+        "category": CATEGORY_STUDY,
+        "building": "演示教学楼",
+        "floor": "1F",
+        "room_label": "102",
+        "location": "演示教学楼一层西侧",
+        "capacity": 40,
+        "equipment": [EQUIPMENT_WIFI, EQUIPMENT_AIR_CONDITIONER, EQUIPMENT_WHITEBOARD],
+        "description": "安静阅读与自主学习空间，光线充足，配备白板。",
+        "hours": [(None, "07:00", "23:00")],
+    },
+    {
         "name": "DEMO-GROUP-201",
         "display_name": "演示·小组研讨室 201",
         "category": CATEGORY_GROUP,
@@ -78,6 +92,32 @@ _DEMO_VENUES = [
         "capacity": 8,
         "equipment": [EQUIPMENT_WHITEBOARD, EQUIPMENT_PROJECTOR, EQUIPMENT_WIFI],
         "description": "适合小组讨论与协作，配备白板与投影仪。",
+        "hours": [(None, "08:00", "22:00")],
+    },
+    {
+        "name": "DEMO-GROUP-202",
+        "display_name": "演示·研讨室 202（四人）",
+        "category": CATEGORY_GROUP,
+        "building": "演示教学楼",
+        "floor": "2F",
+        "room_label": "202",
+        "location": "演示教学楼二层北侧",
+        "capacity": 4,
+        "equipment": [EQUIPMENT_WHITEBOARD, EQUIPMENT_WIFI],
+        "description": "小型讨论间，适合 2-4 人小组协作。",
+        "hours": [(None, "08:00", "22:00")],
+    },
+    {
+        "name": "DEMO-GROUP-203",
+        "display_name": "演示·研讨室 203（十二人）",
+        "category": CATEGORY_GROUP,
+        "building": "演示教学楼",
+        "floor": "2F",
+        "room_label": "203",
+        "location": "演示教学楼二层东侧",
+        "capacity": 12,
+        "equipment": [EQUIPMENT_WHITEBOARD, EQUIPMENT_PROJECTOR, EQUIPMENT_WIFI, EQUIPMENT_AIR_CONDITIONER],
+        "description": "中型研讨室，适合 8-12 人团队讨论与汇报。",
         "hours": [(None, "08:00", "22:00")],
     },
     {
@@ -96,20 +136,76 @@ _DEMO_VENUES = [
             (None, "13:30", "21:30"),
         ],
     },
+    {
+        "name": "DEMO-ACTIVITY-302",
+        "display_name": "演示·活动大厅 302",
+        "category": CATEGORY_ACTIVITY,
+        "building": "演示活动中心",
+        "floor": "3F",
+        "room_label": "302",
+        "location": "演示活动中心三层主厅",
+        "capacity": 100,
+        "equipment": [EQUIPMENT_PROJECTOR, EQUIPMENT_WIFI, EQUIPMENT_AIR_CONDITIONER],
+        "description": "大型活动大厅，适合讲座、晚会与年级集会。",
+        "hours": [(None, "08:00", "21:30")],
+    },
+    {
+        "name": "DEMO-CLASS-401",
+        "display_name": "演示·普通教室 401",
+        "category": CATEGORY_CLASSROOM,
+        "building": "演示教学楼",
+        "floor": "4F",
+        "room_label": "401",
+        "location": "演示教学楼四层南侧",
+        "capacity": 45,
+        "equipment": [EQUIPMENT_PROJECTOR, EQUIPMENT_WHITEBOARD, EQUIPMENT_AIR_CONDITIONER],
+        "description": "标准授课教室，配备投影与白板，适合课程与讲座。",
+        "hours": [(None, "08:00", "21:00")],
+    },
+    {
+        "name": "DEMO-CLASS-402",
+        "display_name": "演示·普通教室 402",
+        "category": CATEGORY_CLASSROOM,
+        "building": "演示教学楼",
+        "floor": "4F",
+        "room_label": "402",
+        "location": "演示教学楼四层北侧",
+        "capacity": 50,
+        "equipment": [EQUIPMENT_PROJECTOR, EQUIPMENT_WHITEBOARD, EQUIPMENT_WIFI, EQUIPMENT_AIR_CONDITIONER],
+        "description": "标准授课教室，配备投影、白板与无线网络。",
+        "hours": [(None, "08:00", "21:00")],
+    },
+    {
+        "name": "DEMO-STUDY-103",
+        "display_name": "演示·开放自习区 103",
+        "category": CATEGORY_STUDY,
+        "building": "演示教学楼",
+        "floor": "1F",
+        "room_label": "103",
+        "location": "演示教学楼一层中庭",
+        "capacity": 20,
+        "equipment": [EQUIPMENT_WIFI, EQUIPMENT_AIR_CONDITIONER],
+        "description": "开放式自习区域，适合个人学习与轻量交流。",
+        "hours": [(None, "07:00", "23:00")],
+    },
 ]
 
-# 10 条历史预约（合理状态分布，落在过去时间）。
+# 14 条历史预约（合理状态分布，落在过去时间，覆盖多种场地）。
 _DEMO_BOOKINGS = [
     ("DEMO0001", 1, "COMPLETED", 20),
     ("DEMO0002", 1, "COMPLETED", 19),
     ("DEMO0003", 1, "NO_SHOW", 15),
     ("DEMO0004", 1, "CANCELLED", 12),
-    ("DEMO0005", 2, "COMPLETED", 10),
-    ("DEMO0006", 2, "COMPLETED", 8),
-    ("DEMO0007", 2, "CANCELLED", 6),
-    ("DEMO0008", 3, "COMPLETED", 4),
-    ("DEMO0009", 3, "COMPLETED", 3),
-    ("DEMO0010", 3, "NO_SHOW", 2),
+    ("DEMO0005", 3, "COMPLETED", 10),
+    ("DEMO0006", 3, "COMPLETED", 8),
+    ("DEMO0007", 3, "CANCELLED", 6),
+    ("DEMO0008", 6, "COMPLETED", 4),
+    ("DEMO0009", 6, "COMPLETED", 3),
+    ("DEMO0010", 6, "NO_SHOW", 2),
+    ("DEMO0011", 2, "COMPLETED", 9),
+    ("DEMO0012", 4, "COMPLETED", 7),
+    ("DEMO0013", 7, "COMPLETED", 5),
+    ("DEMO0014", 8, "CANCELLED", 1),
 ]
 
 

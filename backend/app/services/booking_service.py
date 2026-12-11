@@ -532,6 +532,9 @@ def list_my_bookings(
         db.query(Booking)
         .join(Venue, Booking.venue_id == Venue.id)
         .filter(Booking.user_id == user_id)
+        # 阶段七：历史测试/压测场地（LEGACY）的预约不属于真实学生体验，
+        # 从学生「我的预约」列表排除；数据仍保留供管理端/测试分析，不删除。
+        .filter(Venue.source != "LEGACY")
     )
     if status:
         base = base.filter(Booking.status == status)
