@@ -32,7 +32,7 @@ const buildAvailableQuery = (params) => {
 const getAvailableVenues = (params) => get(`/api/venues/available?${buildAvailableQuery(params || {})}`)
 
 // S7 学生端场地公开列表（只返回已发布且启用场地）。
-// params: { category, keyword, capacityMin, page, pageSize }
+// params: { category, keyword, capacityMin, equipment: string[], page, pageSize }
 const getVenues = (params) => {
   const parts = []
   const append = (key, value) => {
@@ -44,6 +44,7 @@ const getVenues = (params) => {
   append('capacity_min', (params || {}).capacityMin)
   append('page', (params || {}).page)
   append('page_size', (params || {}).pageSize)
+  ;((params || {}).equipment || []).forEach((code) => append('equipment', code))
   return get(`/api/venues?${parts.join('&')}`)
 }
 

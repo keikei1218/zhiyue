@@ -2,7 +2,17 @@
 // 分类筛选 + 关键词搜索 + 容量筛选 + 真实场地卡片，数据来自 GET /api/venues。
 // 只展示已发布且启用的场地，所有分类/设备使用中文映射，不泄露技术枚举。
 const { getVenues, getVenueCategories } = require('../../api/index')
-const { categoryText, categoryIcon } = require('../../utils/dict')
+const { categoryText, categoryIcon, equipmentText } = require('../../utils/dict')
+
+// 场地「已配备设备」筛选（与后端 venue_catalog 受控枚举一致，非特殊审批设备）。
+const EQUIPMENT_OPTIONS = [
+  { code: 'PROJECTOR', label: '投影仪', checked: false },
+  { code: 'WHITEBOARD', label: '白板', checked: false },
+  { code: 'WIFI', label: '无线网络', checked: false },
+  { code: 'AIR_CONDITIONER', label: '空调', checked: false },
+  { code: 'COMPUTER', label: '电脑终端', checked: false },
+  { code: 'POWER_OUTLET', label: '电源插座', checked: false },
+]
 
 Page({
   data: {
@@ -11,6 +21,7 @@ Page({
     keyword: '',
     capacityInput: '',
     capacityApplied: '',
+    equipmentOptions: EQUIPMENT_OPTIONS,
     items: [],
     total: 0,
     page: 1,
@@ -85,15 +96,37 @@ Page({
     this.fetchList(true)
   },
 
+  toggleEquipment(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const options = this.data.equipmentOptions.map((o, i) =>
+      i === index ? { ...o, checked: !o.checked } : o
+    )
+    this.setData({ equipmentOptions: options })
+    this.fetchList(true)
+  },
+
+  clearFilters() {
+    this.setData({
+      activeCategory: '',
+      keyword: '',
+      capacityInput: '',
+      capacityApplied: '',
+      equipmentOptions: EQUIPMENT_OPTIONS.map((o) => ({ ...o, checked: false })),
+    })
+    this.fetchList(true)
+  },
+
   fetchList(reset) {
     if (this.data.loading) return Promise.resolve()
     const page = reset ? 1 : this.data.page + 1
+    const equipment = this.data.equipmentOptions.filter((o) => o.checked).map((o) => o.code)
     this.setData({ loading: true, errorMsg: '' })
 
     return getVenues({
       category: this.data.activeCategory,
       keyword: this.data.keyword,
       capacityMin: this.data.capacityApplied,
+      equipment,
       page,
       pageSize: this.data.pageSize,
     })

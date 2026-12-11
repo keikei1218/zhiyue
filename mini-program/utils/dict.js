@@ -32,6 +32,15 @@ const STATUS_TEXT = {
   REJECTED: '已拒绝',
 }
 
+// 信用流水事件类型 -> 中文（阶段六 CreditRecord.type 枚举，与后端一致）
+const CREDIT_EVENT_TEXT = {
+  COMPLETION: '正常完成预约',
+  EARLY_END: '提前结束预约',
+  EARLY_CANCEL: '临近开始取消',
+  NO_SHOW: '未按时签到',
+  APPEAL_REFUND: '申诉通过返还积分',
+}
+
 // 分类中文（带兜底）
 function categoryText(code) {
   return CATEGORY_TEXT[code] || '其他场地'
@@ -45,6 +54,11 @@ function equipmentText(code) {
 // 预约状态中文（带兜底）
 function statusText(code) {
   return STATUS_TEXT[code] || '状态未知'
+}
+
+// 信用流水事件中文（带兜底）
+function creditEventText(code) {
+  return CREDIT_EVENT_TEXT[code] || '积分变动'
 }
 
 // 场地卡片图标（按分类返回统一 emoji/图标，无真实图片时作占位）
@@ -63,8 +77,10 @@ module.exports = {
   CATEGORY_TEXT,
   EQUIPMENT_TEXT,
   STATUS_TEXT,
+  CREDIT_EVENT_TEXT,
   categoryText,
   equipmentText,
   statusText,
+  creditEventText,
   categoryIcon,
 }

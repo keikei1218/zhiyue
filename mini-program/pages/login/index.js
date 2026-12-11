@@ -1,4 +1,5 @@
-// 智约学生端登录页（M1-4：接入真实登录态）
+// 智约学生端登录页（阶段七整改：Apple 风格 + 完整品牌视觉）
+// 保留真实认证 API，不静态 Token、不假登录、不改变后端 RBAC。
 const { login } = require('../../api/index')
 
 Page({
@@ -15,26 +16,37 @@ Page({
   },
   onSubmit() {
     const { username, password } = this.data
-    if (!username || !password) {
-      wx.showToast({ title: '请输入账号和密码', icon: 'none' })
+    if (!username) {
+      wx.showToast({ title: '请输入账号', icon: 'none' })
+      return
+    }
+    if (!password) {
+      wx.showToast({ title: '请输入密码', icon: 'none' })
       return
     }
     this.setData({ loading: true })
-    // 对接真实登录接口；后端统一返回 {token, expires_in, user}。
     login({ username, password })
       .then((data) => {
-        // 登录态持久化：token + 用户信息写入 storage（登录态恢复用）。
         wx.setStorageSync('zhiyue_token', data.token)
         wx.setStorageSync('zhiyue_user', data.user || null)
+        const app = getApp()
+        if (app && app.globalData) app.globalData.userInfo = data.user || null
         wx.showToast({ title: '登录成功', icon: 'success' })
         wx.reLaunch({ url: '/pages/index/index' })
       })
       .catch((err) => {
-        // 错误码语义由后端决定，前端不自行判断角色/权限。
         wx.showToast({ title: err.message || '登录失败', icon: 'none' })
       })
       .finally(() => {
         this.setData({ loading: false })
       })
+  },
+  goPrivacy() {
+    wx.showModal({
+      title: '隐私与服务协议',
+      content: '智约尊重并保护用户隐私。本平台仅收集预约所需的必要信息，用于空间预约与信用管理。',
+      showCancel: false,
+      confirmText: '知道了',
+    })
   },
 })

@@ -1,41 +1,97 @@
+/* 智约登录页（Apple 风格：浅灰白背景 + 白卡片 + 克制蓝） */
 .login-page {
-  padding: 120rpx 60rpx;
-}
-.login-title {
-  font-size: 56rpx;
-  font-weight: 600;
-  text-align: center;
-  color: #1f6feb;
-}
-.login-subtitle {
-  font-size: 28rpx;
-  text-align: center;
-  color: #8492a6;
-  margin-top: 12rpx;
-  margin-bottom: 80rpx;
-}
-.login-form {
+  min-height: 100vh;
+  background: #f5f5f7;
+  padding: 0 48rpx;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+}
+
+/* 品牌视觉区 */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 140rpx;
+  padding-bottom: 80rpx;
+}
+.logo {
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #007aff, #5ac8fa);
+  color: #fff;
+  font-size: 56rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 32rpx rgba(0, 122, 255, 0.28);
+  margin-bottom: 32rpx;
+}
+.brand-name {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #1d1d1f;
+}
+.brand-sub {
+  font-size: 28rpx;
+  color: #86868b;
+  margin-top: 12rpx;
+}
+.welcome {
+  font-size: 26rpx;
+  color: #c7c7cc;
+  margin-top: 40rpx;
+}
+
+/* 登录表单卡片 */
+.form-card {
+  background: #ffffff;
+  border-radius: 32rpx;
+  padding: 48rpx 40rpx;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.05);
+}
+.field {
+  margin-bottom: 32rpx;
+}
+.field-label {
+  font-size: 26rpx;
+  color: #86868b;
+  margin-bottom: 12rpx;
 }
 .input {
   height: 96rpx;
   line-height: 96rpx;
-  background: #fff;
-  border: 1rpx solid #e4e7ed;
-  border-radius: 12rpx;
-  padding: 0 24rpx;
-  margin-bottom: 24rpx;
+  background: #f5f5f7;
+  border-radius: 16rpx;
+  padding: 0 28rpx;
+  font-size: 30rpx;
+  color: #1d1d1f;
 }
-.btn {
+.ph {
+  color: #c7c7cc;
+}
+
+.submit-btn {
   margin-top: 16rpx;
-  background: #1f6feb;
-  color: #fff;
-  border-radius: 12rpx;
+  background: #007aff;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 600;
+  border-radius: 16rpx;
+  height: 96rpx;
+  line-height: 96rpx;
 }
-.mock-tip {
-  margin-top: 24rpx;
-  font-size: 24rpx;
-  color: #e6a23c;
+.submit-btn[disabled] {
+  background: #9ac7ff;
+  color: #ffffff;
+}
+
+.agreement {
+  margin-top: 28rpx;
+  font-size: 22rpx;
+  color: #86868b;
   text-align: center;
 }

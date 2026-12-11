@@ -41,6 +41,8 @@ const normalizeItem = (item) => {
     dateText: (item.start_at || '').slice(0, 10),
     startText: (item.start_at || '').slice(11, 16),
     endText: (item.end_at || '').slice(11, 16),
+    // 场地名缺失时用安全兜底，不展示内部编码。
+    venueNameText: (item.venue_name && String(item.venue_name).trim()) || '历史场地信息待完善',
     canCancel,
     canFinish,
   }
@@ -60,7 +62,11 @@ Page({
     loaded: false,
   },
 
-  onLoad() {
+  onLoad(options) {
+    // 从个人中心进入时可携带初始状态筛选（如 status=PENDING_CHECKIN）。
+    if (options && options.status) {
+      this.setData({ activeStatus: options.status })
+    }
     this.fetchList(true)
   },
 

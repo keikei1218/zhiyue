@@ -32,6 +32,25 @@
     <view class="btn" bindtap="onCapacityConfirm">应用</view>
   </view>
 
+  <!-- 设备筛选 -->
+  <view class="equip-filter">
+    <view class="label">已配备设备</view>
+    <view class="equip-list">
+      <view
+        wx:for="{{equipmentOptions}}"
+        wx:key="code"
+        data-index="{{index}}"
+        bindtap="toggleEquipment"
+        class="equip-item {{item.checked ? 'checked' : ''}}"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- 清空筛选 -->
+  <view class="clear-row">
+    <view class="clear-btn" bindtap="clearFilters">清空全部筛选</view>
+  </view>
+
   <!-- 列表 -->
   <view wx:if="{{loading && items.length === 0}}" class="state">加载中…</view>
   <view wx:if="{{errorMsg}}" class="error">

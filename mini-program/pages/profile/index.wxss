@@ -1,0 +1,143 @@
+/* 智约个人中心（Apple 风格：浅灰白背景 + 白卡片 + 克制蓝 + 8pt 间距） */
+.profile {
+  min-height: 100vh;
+  background: #f5f5f7;
+  padding: 32rpx 32rpx 120rpx;
+  box-sizing: border-box;
+}
+
+/* 个人资料卡片 */
+.user-card {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 32rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+.avatar {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+  background: #007aff;
+  color: #fff;
+  font-size: 48rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 28rpx;
+  flex-shrink: 0;
+}
+.user-info {
+  flex: 1;
+  overflow: hidden;
+}
+.user-name {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 8rpx;
+}
+.user-meta {
+  font-size: 26rpx;
+  color: #86868b;
+}
+
+/* 信用积分卡片 */
+.credit-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #007aff, #5ac8fa);
+  border-radius: 24rpx;
+  padding: 36rpx 32rpx;
+  margin-top: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.22);
+}
+.credit-left {
+  flex: 1;
+}
+.credit-label {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 8rpx;
+}
+.credit-score-row {
+  display: flex;
+  align-items: baseline;
+}
+.credit-score {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
+}
+.credit-unit {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.9);
+  margin-left: 8rpx;
+}
+.credit-sub {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 12rpx;
+}
+.suspend-tip {
+  font-size: 22rpx;
+  color: #ffd60a;
+  margin-top: 8rpx;
+}
+.credit-arrow {
+  font-size: 40rpx;
+  color: rgba(255, 255, 255, 0.9);
+  margin-left: 16rpx;
+}
+
+/* 功能分组 */
+.group {
+  background: #ffffff;
+  border-radius: 24rpx;
+  margin-top: 24rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+.group-title {
+  font-size: 26rpx;
+  color: #86868b;
+  padding: 24rpx 32rpx 8rpx;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid #f0f0f2;
+}
+.cell:last-child {
+  border-bottom: none;
+}
+.cell-icon {
+  font-size: 36rpx;
+  margin-right: 24rpx;
+}
+.cell-label {
+  flex: 1;
+  font-size: 30rpx;
+  color: #1d1d1f;
+}
+.cell-arrow {
+  font-size: 32rpx;
+  color: #c7c7cc;
+}
+
+/* 退出登录 */
+.logout-btn {
+  margin-top: 40rpx;
+  background: #ffffff;
+  color: #e5484d;
+  font-size: 32rpx;
+  text-align: center;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}

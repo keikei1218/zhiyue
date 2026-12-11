@@ -1,0 +1,75 @@
+<view class="profile">
+  <!-- 个人资料区 -->
+  <view class="user-card">
+    <view class="avatar">{{name[0] || '智'}}</view>
+    <view class="user-info">
+      <view class="user-name">{{name}}</view>
+      <view class="user-meta">{{identityText}} · {{user.student_no || '未绑定学号'}}</view>
+    </view>
+  </view>
+
+  <!-- 信用积分卡片 -->
+  <view class="credit-card" bindtap="goCredit">
+    <view class="credit-left">
+      <view class="credit-label">我的信用分</view>
+      <view class="credit-score-row">
+        <text class="credit-score">{{creditScore === null ? '--' : creditScore}}</text>
+        <text class="credit-unit">分</text>
+      </view>
+      <view class="credit-sub">
+        {{suspended ? '当前处于停权状态' : '信用良好'}}
+        <text wx:if="{{noShowCount > 0}}"> · 爽约 {{noShowCount}} 次</text>
+      </view>
+      <view wx:if="{{suspended && suspendedUntilText}}" class="suspend-tip">停权至 {{suspendedUntilText}}</view>
+    </view>
+    <view class="credit-arrow">›</view>
+  </view>
+
+  <!-- 预约管理 -->
+  <view class="group">
+    <view class="group-title">预约管理</view>
+    <view class="cell" bindtap="goMyBookings">
+      <text class="cell-icon">📋</text>
+      <text class="cell-label">我的预约</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="goPendingCheckin">
+      <text class="cell-icon">⏰</text>
+      <text class="cell-label">待签到预约</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="goInUse">
+      <text class="cell-icon">📍</text>
+      <text class="cell-label">使用中的预约</text>
+      <text class="cell-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 信用管理 -->
+  <view class="group">
+    <view class="group-title">信用管理</view>
+    <view class="cell" bindtap="goCredit">
+      <text class="cell-icon">🛡️</text>
+      <text class="cell-label">我的信用</text>
+      <text class="cell-arrow">›</text>
+    </view>
+    <view class="cell" bindtap="goAppeals">
+      <text class="cell-icon">📝</text>
+      <text class="cell-label">我的申诉</text>
+      <text class="cell-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 账户管理 -->
+  <view class="group">
+    <view class="group-title">账户管理</view>
+    <view class="cell" bindtap="goPrivacy">
+      <text class="cell-icon">🔒</text>
+      <text class="cell-label">隐私与服务协议</text>
+      <text class="cell-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 退出登录 -->
+  <view class="logout-btn" bindtap="onLogout">退出登录</view>
+</view>

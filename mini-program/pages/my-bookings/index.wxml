@@ -35,10 +35,10 @@
       bindtap="openDetail"
     >
       <view class="card-head">
-        <view class="booking-no">{{item.booking_no}}</view>
+        <view class="booking-no">预约编号 {{item.booking_no}}</view>
         <view class="status status-{{item.status}}">{{item.statusText}}</view>
       </view>
-      <view class="card-venue">{{item.venue_name}}</view>
+      <view class="card-venue">{{item.venueNameText}}</view>
       <view class="card-time">
         {{item.dateText}} {{item.startText}} - {{item.endText}}
       </view>

@@ -6,22 +6,23 @@
     "pages/venue-detail/index",
     "pages/availability/index",
     "pages/booking-create/index",
+    "pages/profile/index",
     "pages/my-bookings/index",
     "pages/booking-detail/index",
     "pages/credit/index",
     "pages/appeals/index"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#1f6feb",
-    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#f5f5f7",
+    "navigationBarTextStyle": "black",
     "navigationBarTitleText": "智约",
-    "backgroundColor": "#f5f7fa"
+    "backgroundColor": "#f5f5f7"
   },
   "tabBar": {
-    "color": "#8492a6",
-    "selectedColor": "#1f6feb",
+    "color": "#86868b",
+    "selectedColor": "#007aff",
     "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
@@ -32,7 +33,7 @@
         "text": "找空间"
       },
       {
-        "pagePath": "pages/my-bookings/index",
+        "pagePath": "pages/profile/index",
         "text": "我的"
       }
     ]

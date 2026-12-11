@@ -1,6 +1,6 @@
 .page {
   padding: 24rpx 32rpx 48rpx;
-  background: #f5f7fa;
+  background: #f5f5f7;
   min-height: 100vh;
 }
 
@@ -22,7 +22,7 @@
 .search-btn {
   flex-shrink: 0;
   padding: 12rpx 28rpx;
-  background: #1f6feb;
+  background: #007aff;
   color: #fff;
   border-radius: 12rpx;
   font-size: 28rpx;
@@ -46,7 +46,7 @@
   margin-right: 16rpx;
 }
 .cat-item.active {
-  background: #1f6feb;
+  background: #007aff;
   color: #fff;
 }
 
@@ -76,10 +76,52 @@
   flex-shrink: 0;
   margin-left: 16rpx;
   padding: 12rpx 24rpx;
-  background: #1f6feb;
+  background: #007aff;
   color: #fff;
   border-radius: 8rpx;
   font-size: 26rpx;
+}
+
+/* 设备筛选区 */
+.equip-filter {
+  margin-top: 24rpx;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+}
+.equip-filter .label {
+  font-size: 26rpx;
+  color: #1f2d3d;
+  margin-bottom: 16rpx;
+}
+.equip-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+.equip-item {
+  padding: 10rpx 28rpx;
+  font-size: 24rpx;
+  color: #606266;
+  background: #f5f5f7;
+  border-radius: 32rpx;
+  margin-right: 16rpx;
+  margin-bottom: 16rpx;
+}
+.equip-item.checked {
+  background: #007aff;
+  color: #fff;
+}
+
+/* 清空筛选 */
+.clear-row {
+  margin-top: 24rpx;
+  text-align: center;
+}
+.clear-btn {
+  display: inline-block;
+  font-size: 26rpx;
+  color: #8492a6;
+  padding: 8rpx 24rpx;
 }
 
 /* 卡片 */
@@ -121,7 +163,7 @@
 .tag {
   display: inline-block;
   font-size: 22rpx;
-  color: #1f6feb;
+  color: #007aff;
   background: #eaf2ff;
   border-radius: 8rpx;
   padding: 2rpx 12rpx;
@@ -167,11 +209,11 @@
 .retry {
   display: inline-block;
   margin-left: 16rpx;
-  color: #1f6feb;
+  color: #007aff;
 }
 .load-more {
   text-align: center;
-  color: #1f6feb;
+  color: #007aff;
   font-size: 26rpx;
   padding: 32rpx 0;
 }
