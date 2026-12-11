@@ -1,0 +1,49 @@
+<view class="preview-page">
+  <view class="preview-header">
+    <text class="preview-title">智约 UI 素材预览</text>
+    <text class="preview-sub">ZHiyue Doodle Campus · 素材库</text>
+  </view>
+
+  <block wx:for="{{sections}}" wx:key="title" wx:for-item="section">
+    <view class="section">
+      <view class="section-title">{{section.title}}</view>
+      <view class="item-grid">
+        <block wx:for="{{section.items}}" wx:key="name" wx:for-item="item">
+          <view class="item-card">
+            <view class="item-preview {{item.name === 'reading_duo.png' ? 'preview-large' : ''}}">
+              <image
+                src="{{item.path}}"
+                mode="{{item.mode}}"
+                class="item-image"
+              />
+            </view>
+            <view class="item-info">
+              <text class="item-name">{{item.name}}</text>
+              <text class="item-desc">{{item.desc}}</text>
+              <text class="item-size">{{item.size}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
+  </block>
+
+  <!-- 导航图标对比区 -->
+  <view class="section">
+    <view class="section-title">导航图标对比（模拟 tabBar 效果）</view>
+    <view class="tabbar-mock">
+      <view class="tabbar-item">
+        <image src="/assets/nav/home.png" mode="aspectFit" class="tabbar-icon" />
+        <text class="tabbar-label inactive">首页</text>
+      </view>
+      <view class="tabbar-item">
+        <image src="/assets/nav/search_active.png" mode="aspectFit" class="tabbar-icon" />
+        <text class="tabbar-label active">找空间</text>
+      </view>
+      <view class="tabbar-item">
+        <image src="/assets/nav/mine.png" mode="aspectFit" class="tabbar-icon" />
+        <text class="tabbar-label inactive">我的</text>
+      </view>
+    </view>
+  </view>
+</view>

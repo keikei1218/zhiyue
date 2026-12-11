@@ -11,7 +11,8 @@
     "pages/booking-detail/index",
     "pages/credit/index",
     "pages/appeals/index",
-    "pages/ai-find/index"
+    "pages/ai-find/index",
+    "pages/preview/index"
   ],
   "window": {
     "navigationBarBackgroundColor": "#FFF9F1",
@@ -27,15 +28,21 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页"
+        "text": "首页",
+        "iconPath": "assets/nav/home.png",
+        "selectedIconPath": "assets/nav/home_active.png"
       },
       {
         "pagePath": "pages/venues/index",
-        "text": "找空间"
+        "text": "找空间",
+        "iconPath": "assets/nav/search.png",
+        "selectedIconPath": "assets/nav/search_active.png"
       },
       {
         "pagePath": "pages/profile/index",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "assets/nav/mine.png",
+        "selectedIconPath": "assets/nav/mine_active.png"
       }
     ]
   },
