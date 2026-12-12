@@ -1,98 +1,139 @@
 # 「智约」校园共享空间预约平台
 
-> 面向校园共享空间的预约与管理平台，规划覆盖学生端预约、管理端场地运营、签到核验、爽约处理与信用管理。**当前已交付到阶段三（场地与时段管理）**：管理端可真实维护场地、开放时间、维护窗口与特殊预约条件；预约闭环（空档查询、下单、审批、签到、信用）尚未实现。
+> 面向校园共享空间的预约与管理平台，覆盖学生端预约、管理端场地运营、扫码签到、爽约处理、信用管理与 AI 找位。当前**代码功能已实现**阶段一至阶段八（后端、学生端小程序、管理后台、AI 找位、信用系统等模块均已完成开发）；**生产环境已验收**的为：后端、MySQL、Nginx 与管理后台已部署至腾讯云 Lighthouse 并跑通；学生端小程序与云端后端的联调仍在进行中，尚未正式上线。
 
 ## 项目仓库
 
 - GitHub：https://github.com/keikei1218/zhiyue
 - 长期开发分支：`main`
-- 当前状态：阶段三「场地与时段管理」已通过验收并交付（见 `docs/STAGE3_ACCEPTANCE_REPORT.md`）
+- 当前状态：阶段八「公有云部署」已完成（部署与交付检查见 `docs/audit/`）
 
 ## 项目简介
 
-「智约」用于解决校园自习室、研讨室、活动室等共享空间在预约过程中存在的信息分散、时段冲突、签到监管和爽约处理不统一等问题。系统围绕「查询空档—提交预约—审批（如需）—扫码签到—完成/提前结束—信用结算」的业务链路建设，按阶段推进：阶段一需求与数据模型、阶段二基础工程与认证权限、**阶段三场地与时段管理**、阶段四预约与审批、阶段五签到与信用。
+「智约」用于解决校园自习室、研讨室、活动室等共享空间在预约过程中存在的信息分散、时段冲突、签到监管和爽约处理不统一等问题。系统围绕「查询空档 → 提交预约 → 审批（如需）→ 扫码签到 → 完成/提前结束 → 信用结算」的业务链路建设，分阶段推进：
+
+| 阶段 | 内容 | 状态 |
+| --- | --- | --- |
+| 阶段一 | 需求与数据模型、基础工程 | ✅ 完成 |
+| 阶段二 | 认证、权限与角色 | ✅ 完成 |
+| 阶段三 | 场地与时段管理 | ✅ 完成 |
+| 阶段四 | 预约与审批 | ✅ 完成 |
+| 阶段五 | 签到与信用 | ✅ 完成 |
+| 阶段六 | 信用与申诉 | ✅ 完成 |
+| 阶段七 | 学生端产品化 + AI 找位 + 对象存储 | ✅ 完成（本地存储已实现，云对象存储尚未接入） |
+| 阶段八 | 公有云部署 | ✅ 完成（云服务器已上线） |
 
 ## 项目成员与分工
 
 | 成员 | 学号 | 主要职责 | Git 提交身份 |
 |---|---|---|---|
-| 唐子淇 | 2024030202111 | 后端业务与接口、数据模型与 Alembic 迁移、权限与审计、MySQL 集成测试、后端缺陷修复与技术文档 | `唐子淇 <1946657609@qq.com>` |
-| 梁润怡 | 2024030202075 | 管理端页面与真实 API 接入、交互与权限展示、浏览器自动化验收、前端缺陷修复与交付材料 | `梁润怡 <1813535029@qq.com>` |
+| 唐子淇 | `2024***2111` | 后端业务与接口、数据模型与 Alembic 迁移、权限与审计、MySQL 集成测试、后端缺陷修复与技术文档 | `唐子淇 <keikei1218>` |
+| 梁润怡 | `2024***2075` | 管理端页面与真实 API 接入、交互与权限展示、浏览器自动化验收、前端缺陷修复与交付材料 | `梁润怡 <181***@qq.com>` |
 
-提交作者按**实际完成者**分别署名，不因分支或文件共享而统一归属；仓库提交历史可直接核对（见 README 末尾「Git 历史」）。
+提交作者按**实际完成者**分别署名，不因分支或文件共享而统一归属。
 
 ## 项目角色
 
 | 角色 | 标识 | 主要职责 |
 | --- | --- | --- |
-| 学生 | `STUDENT` | 查询空档、提交预约、扫码签到、取消预约、提前结束、查看信用分及申诉（阶段四/五实现） |
-| 场地管理员 | `VENUE_ADMIN` | 管理授权场地的开放时间与维护窗口、查看本场地信息（阶段三已实现） |
-| 学院管理员 | `COLLEGE_ADMIN` | 管理本院场地（新增、编辑、启停用）、开放时间、维护窗口、特殊条件配置（阶段三已实现） |
+| 学生 | `STUDENT` | 查询空档、提交预约、扫码签到、取消预约、提前结束、查看信用分及申诉 |
+| 场地管理员 | `VENUE_ADMIN` | 管理授权场地的开放时间与维护窗口、查看本场地信息 |
+| 学院管理员 | `COLLEGE_ADMIN` | 管理本院场地（新增、编辑、启停用）、开放时间、维护窗口、特殊条件配置、预约审批、爽约与申诉处理 |
 
-> 注：契约中学院管理员角色常量为 `COLLEGE_ADMIN`；前端菜单按主角色展示，最终授权以后端数据库角色与数据范围为准。
+> 契约中学院管理员角色常量为 `COLLEGE_ADMIN`；前端菜单按主角色展示，最终授权以后端数据库角色与数据范围为准。
 
-## 核心功能
+## 技术架构
 
-### 已实现（阶段三）
+```mermaid
+flowchart LR
+    subgraph 客户端
+        MP[微信原生小程序<br/>学生端]
+        WEB[Vue3 管理后台<br/>admin-web]
+    end
 
-管理端「场地管理」模块，全部对接真实 FastAPI 与真实 MySQL：
+    subgraph 接入层
+        NGINX[Nginx :80<br/>静态托管 + /api 反代]
+    end
 
-1. **场地管理**：列表（分页/关键词/状态筛选、按角色数据范围过滤）、详情、新增、编辑、启用/停用。
-2. **周期开放时间**：按周一至周日设置或「每天通用」，同一天支持多时段；拒绝重叠、跨午夜、开始等于结束、模式混用等非法配置。
-3. **维护窗口**：创建与查询，提交即计算与该时段重叠的既有预约并列出明细；**不自动取消、迁移、改状态或扣分**。
-4. **特殊预约条件**：人数阈值 / 特定活动用途 / 校外人员 / 特殊设备与场地布置四类规则，支持启用开关与整体覆盖保存。
-5. **权限与审计**：复用阶段二的认证、角色与数据范围依赖；新增、编辑、启停用、开放时间、维护窗口、特殊条件写 AuditLog（业务与审计同事务）。
+    subgraph 应用层
+        API[FastAPI 后端<br/>uvicorn 127.0.0.1:8000]
+        WORKER[爽约定时 Worker<br/>APScheduler]
+    end
 
-### 规划中（未实现）
+    subgraph 数据层
+        DB[(MySQL 8.0<br/>zhiyue / zhiyue_test / zhiyue_prod)]
+        OBJ[对象存储<br/>本地 local 已实现<br/>云存储未接入]
+    end
 
-| 模块 | 状态 |
-| --- | --- |
-| 学生端小程序：空档查询、预约下单、我的预约、取消 | 未实现（阶段四） |
-| 预约审批流（特殊条件命中进入 `PENDING_APPROVAL`） | 未实现（阶段四；阶段三只交付规则配置） |
-| 扫码签到、超时爽约结算、信用分与申诉、停权 | 未实现（阶段五） |
-| 利用率统计、操作日志查询页、用户与角色管理页 | 未实现（占位页） |
-| AI 找位助手、云部署 | 未实现 |
+    subgraph 外部服务
+        AI[AI 找位<br/>DeepSeek]
+    end
 
-## 技术架构（实际）
+    MP -->|HTTP /api| NGINX
+    WEB -->|HTTP /api| NGINX
+    NGINX -->|/api/* 反向代理| API
+    API --> DB
+    API --> OBJ
+    WORKER --> DB
+    API -.->|意图解析| AI
+```
 
 | 层次 | 技术方案 | 说明 |
 | --- | --- | --- |
-| 管理端 | Vue 3 + Vite 5 + Element Plus + Pinia + Vue Router + Axios | `admin-web/`，已完成登录、权限导航与场地管理页面 |
+| 学生端 | 微信原生小程序 | `mini-program/`，登录/首页/找空间/详情/空档/预约/我的/信用/申诉/AI 找位 |
+| 管理端 | Vue 3 + Vite 5 + Element Plus + Pinia + Vue Router + Axios | `admin-web/`，登录、场地、预约审批、爽约、申诉、用户、统计、日志 |
 | 后端 | Python + FastAPI + Pydantic v2 + SQLAlchemy 2.0 + Alembic | `backend/`，统一响应信封 `{code, message, data}` |
-| 数据库 | MySQL **26.10.0**（库 `zhiyue`，utf8mb4） | 表结构由 Alembic 管理，迁移链 `0001 → 0002 → 0003` |
-| 学生端 | 微信原生小程序 | `mini-program/`，阶段三未接入预约功能 |
-| 测试 | pytest + httpx + 真实 MySQL | 182 个用例；不使用 SQLite 替代 |
-| 验收自动化 | Playwright + 本机 Chrome（headless） | 35 项浏览器断言 + 15 张截图 |
-
-> 早期文档中的「MySQL 8」为规划基线写法，**当前环境实测为 MySQL 26.10.0**，所有验证均以实测版本为准。
+| 数据库 | MySQL 8.0（开发 `zhiyue` / 测试 `zhiyue_test` / 生产 `zhiyue_prod`，utf8mb4） | 表结构由 Alembic 管理，迁移链 `0001 → 0007` |
+| 对象存储 | 本地存储 `local`（云对象存储 S3/COS 尚未接入） | `STORAGE_BACKEND` 可配置，当前仅 `local` 生效 |
+| 测试 | pytest + httpx + 真实 MySQL | 30 个测试文件；不使用 SQLite 替代 |
+| 部署 | 腾讯云 Lighthouse（Ubuntu 22.04）+ systemd + Nginx | 阶段八已上线 |
 
 ## 项目目录结构
 
 ```text
 zhiyue/
 ├── backend/                     # FastAPI 后端
-│   ├── app/{api,core,models,schemas,services,tasks}
-│   ├── alembic/versions/        # 0001_initial / 0002_venue_fields / 0003_venue_special_rules
-│   ├── scripts/                 # init_db.sql（建库建用户）、seed_dev.py（开发数据）
-│   ├── tests/                   # 15 个测试文件，182 用例
+│   ├── app/
+│   │   ├── api/                 # 路由（auth/users/venues/bookings/credit/appeals/ai_find/uploads...）
+│   │   ├── core/                # 配置、数据库、安全、枚举常量
+│   │   ├── models/              # SQLAlchemy 模型（16 张表）
+│   │   ├── schemas/             # Pydantic 请求/响应模型
+│   │   ├── services/            # 业务逻辑（预约、信用、签到、AI 找位等）
+│   │   └── tasks/               # 后台任务（爽约结算 Worker）
+│   ├── alembic/versions/        # 0001 ~ 0007 共 7 个迁移
+│   ├── scripts/                 # init_db.sql、seed_dev.py、seed_phase7_demo.py、seed_guard.py 等
+│   ├── tests/                   # 30 个测试文件
+│   ├── .env.example             # 开发环境变量模板
+│   ├── .env.test.example        # 测试环境变量模板
+│   ├── .env.prod.example        # 生产环境变量模板
 │   └── requirements.txt
 ├── admin-web/                   # Vue 3 管理后台
-│   └── src/views/venues/index.vue   # 场地管理页面
+│   ├── src/views/               # 页面：venues/bookings/appeals/no-shows/users/stats/logs/home/login/error
+│   ├── src/api/                 # API 封装（同域 /api 前缀）
+│   └── package.json
 ├── mini-program/                # 学生端小程序
+│   ├── pages/                   # index/venues/venue-detail/availability/booking-create/my-bookings/
+│   │                            #   booking-detail/profile/credit/appeals/ai-find/login/preview
+│   ├── utils/                   # request 封装、图标、吉祥物素材
+│   └── app.js / app.json
 ├── docs/                        # 契约、设计、交付与验收文档
-│   └── acceptance/              # 验收脚本、结果 JSON、15 张截图
+│   ├── API_CONTRACT_V1.md       # API 接口契约
+│   ├── DATABASE_DESIGN.md       # 数据库设计说明
+│   ├── ai-log.md                # AI 使用日志
+│   ├── DEVELOPMENT_GUIDE.md     # 开发指南
+│   └── audit/                   # 审计与部署报告
 └── README.md
 ```
 
 ## 环境要求
 
-- Python 3.11+（实测 3.13.12）
-- Node.js 18 LTS+
-- MySQL（实测 26.10.0，库 `zhiyue`）
+- Python 3.10+（本地实测 3.13.12，服务器 3.10.12）
+- Node.js 18 LTS+（服务器 Node 20.19.0）
+- MySQL 8.0（库 `zhiyue` / `zhiyue_test` / `zhiyue_prod`）
 - Git
-- 微信开发者工具：仅阶段四/五联调小程序时需要
+- 微信开发者工具：小程序联调时需要
 
-## 本地启动（速查）
+## 本地开发启动步骤
 
 完整步骤（建库、配置、迁移、Seed、排错）见 **`docs/DEVELOPMENT_GUIDE.md`**。
 
@@ -107,6 +148,7 @@ python -m venv .venv
 cp .env.example .env            # 填 DATABASE_URL 与 DB_READY=true
 .venv/Scripts/python.exe -m alembic upgrade head
 .venv/Scripts/python.exe scripts/seed_dev.py
+.venv/Scripts/python.exe scripts/seed_phase7_demo.py   # 演示场地（10 个）
 .venv/Scripts/python.exe -m uvicorn app.main:app --reload --port 8000
 
 # 3) 管理端（另开终端）
@@ -117,164 +159,129 @@ npm run dev                     # http://localhost:5173
 
 开发账号由 `seed_dev.py` 生成（`DEVADMINA` / `DEVVENUEA` / `DEV2024001` / `DEV2024002`），口令写入本地 `backend/.seed_credentials.txt`（已被 `.gitignore` 忽略，不入库、不公开）。
 
+## 生产部署架构与访问方式
+
+生产环境部署在腾讯云 Lighthouse（Ubuntu 22.04，公网 IP 访问，域名与 HTTPS 待配置）。
+
+```mermaid
+flowchart LR
+    USER[公网用户] -->|HTTP :80| NGINX[Nginx]
+    NGINX -->|/ 静态资源| DIST[Vue dist/]
+    NGINX -->|/api/* 反代| API[FastAPI<br/>127.0.0.1:8000<br/>systemd 常驻]
+    API --> DB[(MySQL<br/>127.0.0.1:3306<br/>zhiyue_prod)]
+```
+
+- 管理后台：`http://<公网IP>/`（Nginx 托管 Vue 构建产物，`/api` 反代到后端）
+- 后端健康检查：`GET /api/health`
+- MySQL 仅监听 `127.0.0.1`，不开放公网 3306
+- 后端仅监听 `127.0.0.1:8000`，由 Nginx 反代对外
+- 防火墙（UFW）仅放行 22（SSH）与 80（HTTP）
+
+## 环境变量清单
+
+完整字段见 `backend/.env.example`（开发）、`backend/.env.test.example`（测试）、`backend/.env.prod.example`（生产）。**所有密钥均为占位符，真实值不提交。**
+
+| 变量 | 是否必填 | 示例占位值 | 说明 |
+| --- | --- | --- | --- |
+| `APP_NAME` | 否 | `智约` | 应用名 |
+| `APP_ENV` | 是 | `development` / `test` / `production` | 运行环境 |
+| `DEBUG` | 否 | `false` | 调试开关（生产必须 false） |
+| `DATABASE_URL` | 是 | `mysql+pymysql://zhiyue:change_me@localhost:3306/zhiyue` | 数据库连接串 |
+| `DB_ECHO` | 否 | `false` | 是否回显 SQL |
+| `DB_READY` | 是 | `false` | 是否启用数据库（false 时跳过连接） |
+| `ENV_DB_SAFETY_CHECK` | 生产必填 | `true` | 库名安全校验（fail-closed） |
+| `DB_EXPECTED_NAME` | 生产必填 | `zhiyue_prod` | 期望连接的库名 |
+| `JWT_SECRET` | 是 | `change_me`（生产须 ≥32 字节强随机） | JWT 密钥 |
+| `JWT_ALGORITHM` | 否 | `HS256` | JWT 算法 |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | 否 | `60` | Token 有效期（分钟） |
+| `CORS_ORIGINS` | 否 | `http://localhost:5173` | 允许的跨域来源 |
+| `STORAGE_BACKEND` | 否 | `local` | 对象存储：local / s3 |
+| `STORAGE_LOCAL_DIR` | 否 | `./storage` | 本地存储目录 |
+| `STORAGE_BASE_URL` | 否 | `/storage` | 存储访问前缀 |
+| `AI_PROVIDER` | 否 | 空 | AI 服务商（不配置走降级） |
+| `AI_BASE_URL` | 否 | 空 | AI 接口地址 |
+| `AI_API_KEY` | 否 | 空 | AI 密钥（勿提交） |
+| `AI_MODEL` | 否 | 空 | AI 模型名 |
+| `AI_TIMEOUT_SECONDS` | 否 | `15` | AI 调用超时 |
+| `S3_ENDPOINT_URL` / `S3_BUCKET` / `S3_REGION` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | 否（S3 模式时必填） | 空 | S3/COS 对象存储 |
+
+> 生产环境加载约定：`APP_ENV=production` 时自动匹配 `.env.prod`。因历史代码存在 `.env.prod` 与 `.env.production` 拼写不一致问题，启动时显式用 `ENV_FILE=.env.prod` 指定（见「常见错误排查」）。
+
 ## 测试与验收
 
 ```bash
 # 后端全量测试（需真实 MySQL + 已迁移 + 已 seed）
-cd backend && .venv/Scripts/python.exe -m pytest -q          # 182 passed
+cd backend && .venv/Scripts/python.exe -m pytest -q
 
 # 管理端构建
 cd admin-web && npm run build
-
-# 接口级验收（A01–A14，后端需已启动）
-cd backend && .venv/Scripts/python.exe ../docs/acceptance/s37_acceptance.py
-
-# 浏览器验收（A16，需后端 + vite dev 均在运行）
-node docs/acceptance/browser_acceptance.cjs
 ```
 
-验收结论：A01–A17 全部 PASS；后端 182 passed；接口断言 121/121；浏览器断言 35/35；构建通过。详见 `docs/STAGE3_ACCEPTANCE_REPORT.md`。
+验收结论：阶段七已通过（学生端深度整改 PASS，AI 找位真实模型跑通，对象存储为本地模式）；阶段八已完成云部署。详见 `docs/PHASE7_FINAL_ACCEPTANCE_REPORT.md` 与 `docs/audit/`。
 
-## V1.1 业务规则摘要
+## 业务规则摘要
 
-| 规则 | 当前约定 |
+| 规则 | 约定 |
 | --- | --- |
-| 最小预约粒度 | 30 分钟，开始和结束时间均须对齐网格 |
+| 最小预约粒度 | 30 分钟，起止时间对齐网格 |
 | 单次最长时长 | 2 小时，最短 30 分钟 |
-| 相邻预约间隔 | 允许首尾紧邻；按半开区间 `[start_at, end_at)` 判断，只有实际重叠才冲突 |
-| 提前预约窗口 | 滚动 72 小时，以服务端提交时刻计算 |
-| 签到窗口 | 预约开始前 10 分钟至开始后 20 分钟（含第 20 分钟） |
-| 未签到处理 | 超过开始后 20 分钟仍未签到，定时任务自动标记爽约并释放时段 |
-| 有效未来预约数 | 每名学生最多 2 笔（待审批、待签到） |
-| 取消规则 | 开始前 30 分钟及以上取消不扣分；不足 30 分钟扣 5 分；开始后不允许普通取消 |
-| 信用分 | 初始 100 分，范围 0–100；正常完成及提前结束 +5，爽约最多扣 20（最低 0），开始前不足 30 分钟取消 −5，上限 100 |
-| 提前结束 | 释放剩余时段；按完成预约 +5 分，不额外奖励 |
-| 停权 | 爽约扣分结算后若积分 ≤50 且无有效停权，触发固定 7 天停权；到期自动恢复 |
-| 申诉 | 爽约后 3 天内提交，每条爽约记录仅申诉一次；成功后恢复该次扣除积分并撤销相应停权 |
-
-> 以上为阶段四/五实现依据。阶段三已落地其中与场地相关的部分：**半开区间冲突判定**（用于维护窗口受影响预约识别）与**维护窗口不得自动处置预约**。
-
-## 阶段三已交付内容
-
-阶段三已完成 S3-0 至 S3-8，详细验收报告、操作指南、开发启动说明及自动化验收证据见 `docs/`（清单见「文档索引」）。
-
-| 任务 | 内容 | 状态 |
-| --- | --- | --- |
-| S3-2 | 场地基本信息管理（列表/详情/新增/编辑/启停用、学院归属强制、字段校验） | 完成 |
-| S3-3 | 周期开放时间（按星期/每天通用、多时段、非法配置拒绝） | 完成 |
-| S3-4 | 维护窗口（创建/查询、区间校验、时区归一化、受影响预约识别） | 完成 |
-| S3-5 | 特殊预约条件（四类规则配置与覆盖更新） | 完成 |
-| S3-6 | 管理端页面整合（列表开放时间列、详情真实数据聚合、批量返回避免 N+1） | 完成 |
-| S3-7 | 验收（A01–A17、182 测试、121 接口断言、35 浏览器断言、3 类缺陷修复） | 完成 |
-| S3-8 | 交付与归档（验收报告、使用说明、开发指南、README、证据整理） | 完成 |
+| 相邻预约间隔 | 半开区间 `[start_at, end_at)`，仅实际重叠才冲突 |
+| 提前预约窗口 | 滚动 72 小时 |
+| 签到窗口 | 开始前 10 分钟至开始后 20 分钟 |
+| 未签到处理 | 超时自动标记爽约并释放时段 |
+| 有效未来预约数 | 每名学生最多 2 笔 |
+| 取消规则 | 开始前 30 分钟及以上取消不扣分；开始前不足 30 分钟取消扣 5 分；开始后不可取消 |
+| 信用分 | 初始 100，范围 0–100；正常完成 +5、提前结束 +5、迟于规定时间取消 −5、爽约最多扣 20 |
+| 停权 | 积分 ≤50 触发固定 7 天停权 |
+| 申诉 | 爽约后 3 天内可申诉一次 |
 
 ## 关键设计原则
 
-- **后端是规则唯一权威来源**：所有预约、签到、取消、信用结算和权限校验均由后端再次验证；前端校验仅改善交互。
-- **并发安全**：创建预约时必须在数据库事务中复核冲突，确保同一场地同一时段只有一笔有效预约成功（阶段四）。
-- **任务幂等**：爽约定时任务可重试，同一预约不得重复扣分或重复结算（阶段五）。
-- **数据范围隔离**：学生只能访问本人数据；场地管理员仅访问授权场地；学院管理员访问本院范围。目标资源一律由后端重新查询校验。
-- **审计可追溯**：场地新增/编辑/启停用/开放时间/维护窗口/特殊条件均写操作日志，并与业务更新同事务。
-- **破坏性操作需人工确认**：维护窗口与既有预约冲突时只提示、不自动处理。
+- **后端是规则唯一权威来源**：所有预约、签到、取消、信用结算和权限校验均由后端再次验证。
+- **并发安全**：创建预约时在数据库事务中复核冲突，确保同场地同时段仅一笔成功。
+- **任务幂等**：爽约定时任务可重试，不重复扣分或结算。
+- **数据范围隔离**：学生仅本人数据；场地管理员仅授权场地；学院管理员仅本院范围。
+- **审计可追溯**：场地/预约/审批/爽约/申诉等写操作均记录 AuditLog。
 - **AI 能力受限**：LLM 只负责意图解析与补充提问，不直接决定空闲状态、不直接创建预约或修改信用分。
 
-## 已知限制
+## 常见错误排查
 
-| 项目 | 说明 |
-| --- | --- |
-| 小程序预约闭环 | 未实现、未真机验证（阶段四/五） |
-| 维护窗口编辑/删除/取消 | 不在阶段三已确认的 API 契约范围内（OUT OF SCOPE / DEFERRED），按执行计划不自行新增；界面仅支持创建与查询。如需支持，须先完成业务规则与契约评审再纳入后续开发 |
-| 特殊条件命中后的审批 | 只交付规则配置；`PENDING_APPROVAL` 流程属阶段四 |
-| `/api/users/me` 返回单 role | 多角色用户菜单按主角色展示；授权始终以后端真实角色为准 |
-| 数据库版本 | 实测 MySQL 26.10.0；跨环境部署前需确认版本一致 |
-| 统计与日志查询页 | 占位页，未实现 |
+| 现象 | 原因 | 解决 |
+| --- | --- | --- |
+| `1045 Access denied (using password: YES)` | 数据库密码不匹配 | 用 `ALTER USER ... IDENTIFIED BY` 重置密码，并同步 `.env` 中 `DATABASE_URL` |
+| 启动报 `JWT_SECRET must be at least 32 bytes` | 生产 JWT_SECRET 过短或为 `change_me` | 用 `openssl rand -base64 48` 生成强随机密钥 |
+| 生产环境读不到 `.env.prod` | 代码 `_resolve_env_file` 拼写 bug（生成 `.env.production`） | 启动时显式 `ENV_FILE=.env.prod` |
+| 接口 404 | 路由前缀错误或服务未启动 | 后端路由统一前缀 `/api`，确认请求带 `/api` 前缀 |
+| 前端无法访问 / 跨域报错 | 后端未配置 CORS 或前端地址错误 | 检查 `CORS_ORIGINS` 是否含前端域名；生产用 Nginx 同域反代规避跨域 |
+| 登录失败 | 账号停用 / 密码错误 / JWT 配置问题 | 确认账号 `is_active=true`、密码正确、`JWT_SECRET` 配置一致 |
+| Nginx 访问 dist 返回 `Permission denied` | `/home/ubuntu` 目录默认 750，www-data 进不去 | `chmod o+x /home/ubuntu` 放开目录遍历权限 |
+| Nginx 反代 404 | `location /api/` 未生效或后端未启动 | 确认后端 8000 在监听，`proxy_pass http://127.0.0.1:8000` |
+| 小程序真机连不上 | `apiBaseUrl` 是局域网 IP | 手机与后端同网段，或改用云服务器地址 |
+| `pip install` 超时 | 境外源不可达 | 加 `-i https://pypi.tuna.tsinghua.edu.cn/simple` |
+| `npm install` 慢/超时 | 官方源不可达 | `npm config set registry https://registry.npmmirror.com` |
 
 ## 文档索引
 
 | 文档 | 用途 |
 | --- | --- |
-| `docs/API_CONTRACT_V1.md` | API 契约（统一响应、权限、场地/开放时间/维护窗口/特殊条件接口） |
-| `docs/STAGE3_ACCEPTANCE_REPORT.md` | 阶段三验收报告（A01–A17、测试统计、缺陷修复、契约修订、遗留问题） |
-| `docs/STAGE3_USER_GUIDE.md` | 阶段三功能使用说明（面向老师与使用者，按角色说明操作） |
+| `docs/API_CONTRACT_V1.md` | API 契约（预约/查询/签到/取消/统计等全部接口、错误码） |
+| `docs/DATABASE_DESIGN.md` | 数据库设计说明（表结构、索引、字段取值） |
 | `docs/DEVELOPMENT_GUIDE.md` | 开发环境、启动、迁移、Seed、测试与验收复现 |
-| `docs/acceptance/` | 验收脚本、结果 JSON、15 张浏览器截图 |
-| `docs/M1-1_AUTH_DESIGN*.md` | 阶段二认证与权限设计（历史设计文档） |
+| `docs/ai-log.md` | AI 使用日志 |
+| `docs/PHASE7_FINAL_ACCEPTANCE_REPORT.md` | 阶段七最终验收报告 |
+| `docs/audit/` | 环境隔离、数据清洗、部署包、交付检查等审计报告 |
 
 ## Git 分支与提交约定
 
-- **`main` 是唯一长期开发与交付分支**，功能与文档均直接提交到 `main`（历史功能分支已在阶段三整合后删除）。
+- **`main` 是唯一长期开发与交付分支**；功能分支（如 `feat/zhiyue-cream-redesign`）合并后删除。
 - 提交信息采用 `feat/fix/test/docs(范围): 说明` 形式。
 - 作者按实际完成者署名，使用 `git -c user.name=... -c user.email=... commit` 临时指定，不改写他人或历史提交。
 - 不使用 `git add -A`；禁止 force push、rebase、`git clean`、`git reset --hard`。
 - 不提交 `.env`、`.seed_credentials.txt`、数据库密码、JWT 密钥、Token 等敏感文件。
 
-## Git 历史（阶段三关键提交）
-
-提交按时间倒序排列；作者为 `git log` 实际记录的 Author，非按分工表推测。
-
-| 提交 | 作者（Author） | 提交说明 |
-|---|---|---|
-| `da1a525` | 唐子淇 `<1946657609@qq.com>` | `docs(backend): 验收报告补齐提交编号与交付文件归属（S3-8）` |
-| `eef75e4` | 梁润怡 `<1813535029@qq.com>` | `docs(frontend): 新增阶段三管理端功能使用说明（S3-8）` |
-| `d590641` | 唐子淇 `<1946657609@qq.com>` | `docs(backend): 阶段三正式交付整理（S3-8）` |
-| `fb2799e` | 梁润怡 `<1813535029@qq.com>` | `test(frontend): 新增管理端浏览器端到端验收证据（S3-7）` |
-| `f189e4b` | 唐子淇 `<1946657609@qq.com>` | `docs(backend): 新增阶段三验收报告与接口级验收证据（S3-7）` |
-| `ddb4b54` | 梁润怡 `<1813535029@qq.com>` | `fix(frontend): 修正弹窗场地上下文丢失与维护时间时区提交（S3-7）` |
-| `d33a638` | 唐子淇 `<1946657609@qq.com>` | `fix(backend): 修复特殊规则二次保存冲突与维护窗口时区偏移（S3-7）` |
-| `5d5babd` | 梁润怡 `<1813535029@qq.com>` | `feat(frontend): 场地列表开放时间列与详情真实数据聚合（S3-6）` |
-| `fe84b25` | 唐子淇 `<1946657609@qq.com>` | `feat(backend): 管理端场地列表批量返回 weekly_hours（S3-6）` |
-| `13f9806` | 梁润怡 `<1813535029@qq.com>` | `feat(frontend): 完成S3-5特殊预约条件配置界面` |
-| `195442b` | 唐子淇 `<1946657609@qq.com>` | `feat(backend): 完成S3-5特殊预约条件管理` |
-| `e9a9d46` | 梁润怡 `<1813535029@qq.com>` | `feat(frontend): 完成阶段三场地管理端页面` |
-| `3939a61` | 唐子淇 `<1946657609@qq.com>` | `feat(backend): 完成S3-3开放时间与S3-4维护窗口测试及契约` |
-| `e9f4185` | 唐子淇 `<1946657609@qq.com>` | `feat(backend): 完成S3-2场地基本信息管理` |
-
-> 阶段一/二整合提交 `c00aa82`、`a857878` 由唐子淇作为仓库整合人提交，内容为合并既有分支成果，非新增开发；11 月早期两笔提交作者显示为 `keikei`（唐子淇的 GitHub 网页名，邮箱 `1946657609@qq.com` 正确），按纪律未改写历史。
-
-## 核心业务流程（规划）
-
-```text
-学生登录
-   ↓
-空档查询 → 选择场地与时段 → 提交预约
-                              ↓
-                      后端规则与冲突校验
-                              ↓
-                需审批？ ── 是 → 管理员审批
-                    │                 ↓通过
-                    └──── 否 ─────────┘
-                              ↓
-                          待签到
-                              ↓
-                       扫码签到成功
-                              ↓
-                           使用中
-                         ↙       ↘
-                  提前结束       正常结束
-                      ↓             ↓
-                 释放剩余时段    完成预约
-                         ↘       ↙
-                          信用结算
-
-未签到超过开始后20分钟 → 定时任务 → NO_SHOW → 按实际可扣金额扣分（最多20分）→ 释放时段 → 判断是否触发7天停权
-```
-
-> 上述链路为阶段四/五目标；阶段三位于「空档查询」之前，提供场地、开放时间与维护窗口数据。
-
 ## 系统边界
 
 本项目不做支付、不做实名认证、不接学校统一身份认证；不直接控制门禁硬件；不允许 AI 模型直接创建预约或修改信用分。具体边界以需求说明书为准。
-
-## 贡献与协作
-
-提交代码前先同步 `main`；提交信息建议采用：
-
-```text
-feat: add booking conflict validation
-fix: prevent duplicate no-show settlement
-docs: update business rule card
-test: add booking boundary cases
-```
 
 ## License
 
