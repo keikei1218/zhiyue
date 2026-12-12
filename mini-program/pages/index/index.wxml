@@ -16,7 +16,6 @@
 
   <!-- ② 欢迎插画区 -->
   <view class="hero">
-    <view class="hero-en">Find Your Space!</view>
     <image class="hero-illustration" src="{{heroIllustration}}" mode="widthFix" />
   </view>
 
@@ -40,13 +39,12 @@
   <!-- ④ AI 智能找位横幅 -->
   <view class="ai-banner" bindtap="goAiFind">
     <image class="ai-pig" src="{{aiSearchImg}}" mode="aspectFit" />
+    <view class="ai-divider"></view>
     <view class="ai-text">
       <view class="ai-title">AI 智能找位</view>
       <view class="ai-sub">一句话描述需求，帮你找到合适空间！</view>
     </view>
-    <view class="ai-go">
-      <text class="ai-arrow">→</text>
-    </view>
+    <view class="ai-go"><text class="ai-arrow">→</text></view>
   </view>
 
   <!-- ⑤ 空间分类 -->

@@ -8,6 +8,9 @@ const { getVenues, getVenueCategories, getHealth } = require('../../api/index')
 const { categoryText } = require('../../utils/dict')
 const { icon } = require('../../utils/icons')
 
+// 名称缺少面向学生的 display_name 时，不把内部测试编码当场地名展示。
+const INTERNAL_TEST_NAME = /^(?:S\d+T?_|PTEST_|TEST_|AUTO_|E2E_)/i
+
 // —— 品牌素材路径（用户提供真实 PNG）——
 const ASSET = {
   logo: '/assets/mascot/logo.png',
@@ -124,23 +127,29 @@ Page({
     })
       .then((data) => {
         if (seq !== this._requestSeq) return
-        const rows = (data.items || []).map((v) => ({
-          id: v.id,
-          name: v.display_name_label || v.display_name,
-          categoryLabel: v.category_label || categoryText(v.category),
-          icon: VENUE_ICON[v.category] || CATEGORY_ICON[v.category] || '',
-          building: v.building,
-          floor: v.floor,
-          roomLabel: v.room_label,
-          location: v.location,
-          capacity: v.capacity,
-          capacityText: v.capacity === null || v.capacity === undefined ? '容量待定' : `可容纳 ${v.capacity} 人`,
-          equipmentLabels: v.equipment_labels || [],
-          imageUrl: v.image_url,
-        }))
+        const rows = (data.items || [])
+          .filter((v) => {
+            const displayName = (v.display_name_label || v.display_name || '').trim()
+            const internalName = (v.name || '').trim()
+            return displayName ? !INTERNAL_TEST_NAME.test(displayName) : !INTERNAL_TEST_NAME.test(internalName)
+          })
+          .map((v) => ({
+            id: v.id,
+            name: (v.display_name_label || v.display_name || '').trim(),
+            categoryLabel: v.category_label || categoryText(v.category),
+            icon: VENUE_ICON[v.category] || CATEGORY_ICON[v.category] || '',
+            building: v.building,
+            floor: v.floor,
+            roomLabel: v.room_label,
+            location: v.location,
+            capacity: v.capacity,
+            capacityText: v.capacity === null || v.capacity === undefined ? '容量待定' : `可容纳 ${v.capacity} 人`,
+            equipmentLabels: v.equipment_labels || [],
+            imageUrl: v.image_url,
+          }))
         this.setData({
           featuredVenues: rows,
-          total: data.total || rows.length,
+          total: rows.length,
           loading: false,
           loaded: true,
         })

@@ -6,6 +6,9 @@ const { categoryText, categoryIcon, equipmentText } = require('../../utils/dict'
 const { mascot, decoration } = require('../../utils/mascot')
 const { icon } = require('../../utils/icons')
 
+// 不把未配置可读展示名的内部测试数据暴露在学生端场地列表。
+const INTERNAL_TEST_NAME = /^(?:S\d+T?_|PTEST_|TEST_|AUTO_|E2E_)/i
+
 // 场地「已配备设备」筛选（与后端 venue_catalog 受控枚举一致，非特殊审批设备）。
 const EQUIPMENT_OPTIONS = [
   { code: 'PROJECTOR', label: '投影仪', checked: false },
@@ -160,8 +163,13 @@ Page({
       .then((data) => {
         // 过期响应丢弃，避免快速连点旧请求覆盖新结果。
         if (seq !== this._requestSeq) return
+        const visibleItems = (data.items || []).filter((v) => {
+          const displayName = (v.display_name_label || v.display_name || '').trim()
+          const internalName = (v.name || '').trim()
+          return displayName ? !INTERNAL_TEST_NAME.test(displayName) : !INTERNAL_TEST_NAME.test(internalName)
+        })
         const rows = (reset ? [] : this.data.items).concat(
-          (data.items || []).map((v) => ({
+          visibleItems.map((v) => ({
             id: v.id,
             name: v.display_name_label || v.display_name,
             categoryLabel: v.category_label || categoryText(v.category),
@@ -182,7 +190,7 @@ Page({
           items: rows,
           total,
           page,
-          hasMore: rows.length < total,
+          hasMore: page * this.data.pageSize < total,
           loading: false,
           loaded: true,
         })
