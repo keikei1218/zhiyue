@@ -82,7 +82,7 @@
   border-radius: 28rpx;
   padding: 32rpx;
   margin-top: 20rpx;
-  border: 2rpx solid #F0E6D8;
+  border: 2rpx solid #EADBD0;
   box-shadow: 0 4rpx 16rpx rgba(101, 61, 48, 0.06);
 }
 .credit-head {
@@ -294,3 +294,4 @@
   height: 32rpx;
   margin-right: 12rpx;
 }
+

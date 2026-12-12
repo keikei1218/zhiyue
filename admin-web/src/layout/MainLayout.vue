@@ -2,7 +2,7 @@
   <el-container class="layout">
     <el-aside width="220px" class="aside">
       <div class="logo">智约 · 管理后台</div>
-      <el-menu :default-active="$route.path" router background-color="#1f2d3d" text-color="#c0ccda" active-text-color="#409eff">
+      <el-menu :default-active="$route.path" router background-color="#FFF9F1" text-color="#8C6A5C" active-text-color="#B8303A">
         <el-menu-item v-for="item in visibleMenus" :key="item.path" :index="item.path">
           <el-icon><component :is="item.icon" /></el-icon>
           <span>{{ item.title }}</span>
@@ -50,13 +50,14 @@ function onLogout() {
   height: 100%;
 }
 .aside {
-  background: #1f2d3d;
+  background: #fff9f1;
+  border-right: 1px solid #eadbd0;
 }
 .logo {
   height: 56px;
   line-height: 56px;
   text-align: center;
-  color: #fff;
+  color: #b8303a;
   font-weight: 600;
   font-size: 16px;
 }
@@ -64,12 +65,12 @@ function onLogout() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e4e7ed;
-  background: #fff;
+  border-bottom: 1px solid #eadbd0;
+  background: #fffdf9;
 }
 .header-title {
   font-size: 15px;
-  color: #1f2d3d;
+  color: #653d30;
 }
 .header-right {
   display: flex;
@@ -81,6 +82,6 @@ function onLogout() {
   color: #606266;
 }
 .main {
-  background: #f5f7fa;
+  background: #fff9f1;
 }
 </style>

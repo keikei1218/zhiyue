@@ -1,4 +1,5 @@
 <view class="ai-page">
+  <view class="ai-mascot"><image src="/assets/mascot/ai_search.png" mode="aspectFit"/></view>
   <!-- 顶部说明 -->
   <view class="ai-intro">
     <view class="ai-intro-title">AI 智能找位</view>

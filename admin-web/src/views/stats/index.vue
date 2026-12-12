@@ -1,7 +1,12 @@
-<template>
-  <ModulePlaceholder title="数据统计" subtitle="场地利用率等统计将在阶段七接入。" />
-</template>
-
+<template><div class="stats-page"><el-card shadow="never"><template #header><div class="head"><div><h2>场地利用率</h2><span>统计范围由服务端按当前管理员权限控制</span></div><el-button type="primary" :loading="loading" @click="load">查询统计</el-button></div></template><div class="filters"><el-date-picker v-model="range" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"/><el-select v-model="venueId" clearable placeholder="全部授权场地" style="width:240px"><el-option v-for="v in venues" :key="v.id" :label="v.name" :value="v.id"/></el-select></div><el-alert v-if="error" :title="error" type="error" show-icon :closable="false"/><div v-if="data" class="summary"><div class="metric"><span>整体利用率</span><strong>{{ percent(data.utilization) }}</strong></div><div class="metric"><span>有效预约时长</span><strong>{{ hours(data.total_booked_minutes) }}</strong></div><div class="metric"><span>开放时长</span><strong>{{ hours(data.total_open_minutes) }}</strong></div></div><el-table v-if="data" :data="data.by_venue||[]" stripe empty-text="该范围暂无统计数据"><el-table-column prop="venue_id" label="场地 ID" width="100"/><el-table-column prop="venue_name" label="场地" min-width="180"/><el-table-column label="利用率" min-width="220"><template #default="{row}"><el-progress :percentage="Math.min(100,Math.round(row.utilization*100))" color="#B8303A"/></template></el-table-column><el-table-column label="预约 / 开放时长" min-width="180"><template #default="{row}">{{ hours(row.total_booked_minutes) }} / {{ hours(row.total_open_minutes) }}</template></el-table-column></el-table><el-empty v-else-if="!loading&&!error" description="选择日期范围后查看真实统计"/></el-card></div></template>
 <script setup>
-import ModulePlaceholder from '@/components/ModulePlaceholder.vue'
+import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getUtilizationStats, listVenues } from '@/api'
+const loading=ref(false), range=ref([]), venueId=ref(), venues=ref([]), data=ref(null), error=ref('')
+const dateStr=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
+const percent=n=>`${((Number(n)||0)*100).toFixed(1)}%`, hours=n=>`${(Number(n||0)/60).toFixed(1)} 小时`
+async function load(){if(!range.value||range.value.length!==2){ElMessage.warning('请选择统计日期范围');return}loading.value=true;error.value='';try{data.value=await getUtilizationStats({start_date:range.value[0],end_date:range.value[1],...(venueId.value?{venue_id:venueId.value}:{})})}catch(e){data.value=null;error.value=e.message||'统计数据加载失败'}finally{loading.value=false}}
+onMounted(async()=>{const end=new Date(),start=new Date();start.setDate(start.getDate()-29);range.value=[dateStr(start),dateStr(end)];try{const d=await listVenues({page:1,page_size:100});venues.value=d.items||[]}catch(e){/* 场地筛选失败时仍可查看授权范围整体统计 */}await load()})
 </script>
+<style scoped>.head{display:flex;align-items:center;justify-content:space-between}.head h2{margin:0 0 6px;color:#653d30}.head span{color:#8c6a5c}.filters{display:flex;gap:14px;margin:8px 0 20px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}.metric{padding:20px;border-radius:16px;background:#fff9f1;border:1px solid #eadbd0}.metric span{display:block;color:#8c6a5c}.metric strong{display:block;margin-top:8px;font-size:28px;color:#b8303a}@media(max-width:700px){.summary{grid-template-columns:1fr}.filters{flex-wrap:wrap}}</style>

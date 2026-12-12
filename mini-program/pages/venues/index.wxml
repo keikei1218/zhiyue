@@ -6,8 +6,8 @@
   </view>
 
   <!-- 双猪装饰 -->
-  <view class="header-pigs">
-    <image class="header-pig" src="{{mascotWelcome}}" mode="aspectFit" />
+    <view class="header-pigs">
+    <image class="header-pig" src="/assets/mascot/find_pigs.png" mode="aspectFit" />
   </view>
 
   <!-- 搜索栏 -->

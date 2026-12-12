@@ -185,3 +185,8 @@ page {
   from { transform: translateY(20rpx); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* 全页面共享的奶油手绘基础组件 */
+view, input, textarea, button { box-sizing: border-box; }
+button::after { border: 0; }
+.doodle-card { background:#fffdf9; border:2rpx solid #eadbd0; border-radius:28rpx; box-shadow:0 6rpx 18rpx rgba(101,61,48,.06); }

@@ -71,8 +71,8 @@ export const MENU_ITEMS = [
     path: '/logs',
     title: '操作日志',
     icon: 'List',
-    // 契约：操作日志「管理员」。
-    roles: [ROLE_COLLEGE_ADMIN, ROLE_VENUE_ADMIN],
+    // 后端审计日志明确仅对学院管理员开放。
+    roles: [ROLE_COLLEGE_ADMIN],
   },
 ]
 

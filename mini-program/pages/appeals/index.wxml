@@ -1,4 +1,5 @@
 <view class="appeals">
+  <view class="appeal-page-title"><text>信用申诉</text><image src="/assets/mascot/reading_pig.png" mode="aspectFit"/></view>
   <!-- 提交申诉表单 -->
   <view wx:if="{{showForm}}" class="form-card">
     <view class="form-title">提交申诉</view>

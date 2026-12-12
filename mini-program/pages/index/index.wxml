@@ -17,7 +17,6 @@
   <!-- ② 欢迎插画区 -->
   <view class="hero">
     <view class="hero-en">Find Your Space!</view>
-    <view class="hero-en-sub">Study Together · Make It Easy</view>
     <image class="hero-illustration" src="{{heroIllustration}}" mode="widthFix" />
   </view>
 

@@ -1,12 +1,14 @@
 .appeals {
-  padding: 24rpx;
+  padding: 0 28rpx 40rpx;
   box-sizing: border-box;
-  background: #f5f6f7;
+  background: #FFF9F1;
   min-height: 100vh;
 }
+.appeal-page-title{height:112rpx;display:flex;align-items:center;justify-content:center;position:relative;font-size:36rpx;font-weight:800;color:#653D30}.appeal-page-title image{position:absolute;right:0;bottom:-14rpx;width:112rpx;height:108rpx}
 
 .form-card {
-  background: #ffffff;
+  background: #FFFDF9;
+  border: 2rpx solid #EADBD0;
   border-radius: 28rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
@@ -15,20 +17,20 @@
 .form-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
   margin-bottom: 20rpx;
 }
 
 .form-row {
   font-size: 26rpx;
-  color: #6b7280;
+  color: #8C6A5C;
   margin-bottom: 12rpx;
 }
 
 .reason-input {
   width: 100%;
   min-height: 160rpx;
-  background: #f9fafb;
+  background: #FFF9F1;
   border-radius: 16rpx;
   padding: 20rpx;
   box-sizing: border-box;
@@ -47,7 +49,7 @@
   text-align: center;
   padding: 20rpx 0;
   background: #f3f4f6;
-  color: #6b7280;
+  color: #8C6A5C;
   border-radius: 20rpx;
   font-size: 28rpx;
 }
@@ -56,8 +58,8 @@
   flex: 2;
   text-align: center;
   padding: 20rpx 0;
-  background: #2e7d32;
-  color: #ffffff;
+  background: #B8303A;
+  color: #FFFDF9;
   border-radius: 20rpx;
   font-size: 28rpx;
   font-weight: 500;
@@ -70,13 +72,13 @@
 .submit-msg {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #dc2626;
+  color: #B8303A;
 }
 
 .error-box {
   padding: 48rpx 24rpx;
   text-align: center;
-  color: #9ca3af;
+  color: #B39A8D;
   font-size: 28rpx;
 }
 
@@ -84,21 +86,21 @@
   display: inline-block;
   margin-top: 24rpx;
   padding: 12rpx 40rpx;
-  background: #2e7d32;
-  color: #ffffff;
+  background: #B8303A;
+  color: #FFFDF9;
   border-radius: 20rpx;
   font-size: 28rpx;
 }
 
 .empty {
   text-align: center;
-  color: #d1d5db;
+  color: #C9B4A9;
   font-size: 26rpx;
   padding: 60rpx 0;
 }
 
 .appeal-item {
-  background: #ffffff;
+  background: #FFFDF9;
   border-radius: 28rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
@@ -114,7 +116,7 @@
 .item-booking {
   font-size: 28rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
 }
 
 .item-status {
@@ -124,51 +126,52 @@
 }
 
 .status-PENDING {
-  background: #fef3c7;
-  color: #b45309;
+  background: #F7E2C2;
+  color: #98602E;
 }
 
 .status-APPROVED {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: #D9EAD3;
+  color: #3F7D46;
 }
 
 .status-REJECTED {
-  background: #fee2e2;
-  color: #dc2626;
+  background: #FAD9D9;
+  color: #B8303A;
 }
 
 .item-row {
   font-size: 26rpx;
-  color: #6b7280;
+  color: #8C6A5C;
   margin-bottom: 8rpx;
 }
 
 .item-row.refund {
-  color: #2e7d32;
+  color: #B8303A;
 }
 
 .item-reason {
   font-size: 26rpx;
-  color: #1a1a1a;
+  color: #653D30;
   margin-top: 8rpx;
 }
 
 .item-comment {
   font-size: 26rpx;
-  color: #9ca3af;
+  color: #B39A8D;
   margin-top: 8rpx;
 }
 
 .item-time {
   font-size: 24rpx;
-  color: #d1d5db;
+  color: #C9B4A9;
   margin-top: 12rpx;
 }
 
 .loading-tip {
   text-align: center;
-  color: #d1d5db;
+  color: #C9B4A9;
   font-size: 24rpx;
   padding: 20rpx 0;
 }
+

@@ -7,6 +7,7 @@
   </view>
 
   <view wx:if="{{!loading && !errorMsg && venue}}" class="detail">
+    <view class="detail-title"><view class="back-mark" bindtap="onBack">‹</view><text>场地详情</text><image src="/assets/mascot/reading_pig.png" mode="aspectFit"/></view>
     <!-- 头部 -->
     <view class="header">
       <view class="header-icon"><image class="header-icon-img" src="{{venue.icon}}" mode="aspectFit" /></view>

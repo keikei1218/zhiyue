@@ -69,6 +69,10 @@ Page({
     wx.navigateTo({ url: `/pages/availability/index?venue_id=${this.data.id}` })
   },
 
+  onBack() {
+    wx.navigateBack({ delta: 1 })
+  },
+
   retry() {
     this.fetchDetail()
   },

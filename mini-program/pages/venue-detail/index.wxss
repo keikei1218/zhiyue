@@ -1,20 +1,21 @@
 .page {
-  background: #f5f6f7;
+  background: #FFF9F1;
   min-height: 100vh;
   padding-bottom: 160rpx;
 }
+.detail-title{height:112rpx;display:flex;align-items:center;justify-content:center;position:relative;font-size:36rpx;font-weight:800;color:#653D30}.detail-title image{position:absolute;right:6rpx;bottom:-10rpx;width:128rpx;height:118rpx}.back-mark{position:absolute;left:24rpx;top:18rpx;font-size:50rpx;font-weight:400}
 
 /* 头部 */
 .header {
   display: flex;
   align-items: center;
-  background: #ffffff;
+  background: #FFF9F1;
   padding: 44rpx 32rpx;
 }
 .header-icon {
   width: 120rpx;
   height: 120rpx;
-  background: #e8f5e9;
+  background: #D9EAD3;
   border-radius: 28rpx;
   display: flex;
   align-items: center;
@@ -33,7 +34,7 @@
 .header-name {
   font-size: 40rpx;
   font-weight: 700;
-  color: #1a1a1a;
+  color: #653D30;
 }
 .header-tags {
   margin-top: 14rpx;
@@ -41,28 +42,29 @@
 .tag {
   display: inline-block;
   font-size: 24rpx;
-  color: #2e7d32;
-  background: #e8f5e9;
+  color: #B8303A;
+  background: #D9EAD3;
   border-radius: 20rpx;
   padding: 4rpx 18rpx;
   margin-right: 12rpx;
 }
 .tag.light {
-  color: #6b7280;
-  background: #f0f1f3;
+  color: #8C6A5C;
+  background: #F4EEE7;
 }
 
 /* 卡片 */
 .card {
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: #FFFDF9;
+  border: 2rpx solid #EADBD0;
+  border-radius: 26rpx;
   margin: 24rpx 32rpx 0;
   padding: 32rpx;
 }
 .card-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
   margin-bottom: 20rpx;
 }
 .info-row {
@@ -72,13 +74,13 @@
 .info-label {
   width: 160rpx;
   font-size: 26rpx;
-  color: #9ca3af;
+  color: #B39A8D;
   flex-shrink: 0;
 }
 .info-value {
   flex: 1;
   font-size: 26rpx;
-  color: #1a1a1a;
+  color: #653D30;
 }
 
 /* 设备 */
@@ -88,8 +90,8 @@
 }
 .equip {
   font-size: 24rpx;
-  color: #2e7d32;
-  background: #e8f5e9;
+  color: #B8303A;
+  background: #D9EAD3;
   border-radius: 20rpx;
   padding: 8rpx 22rpx;
   margin: 0 16rpx 16rpx 0;
@@ -98,7 +100,7 @@
 /* 简介 */
 .desc {
   font-size: 26rpx;
-  color: #6b7280;
+  color: #8C6A5C;
   line-height: 1.7;
 }
 
@@ -107,18 +109,18 @@
   display: flex;
   justify-content: space-between;
   padding: 14rpx 0;
-  border-bottom: 1rpx solid #f0f0f2;
+  border-bottom: 1rpx solid #EADBD0;
 }
 .hour-row:last-child {
   border-bottom: none;
 }
 .hour-day {
   font-size: 26rpx;
-  color: #6b7280;
+  color: #8C6A5C;
 }
 .hour-time {
   font-size: 26rpx;
-  color: #1a1a1a;
+  color: #653D30;
   font-weight: 500;
 }
 
@@ -126,7 +128,7 @@
 .tip {
   margin: 24rpx 32rpx 0;
   font-size: 24rpx;
-  color: #b45309;
+  color: #98602E;
 }
 
 /* 底部操作 */
@@ -135,7 +137,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: #ffffff;
+  background: #FFFDF9;
   padding: 20rpx 32rpx;
   padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
 }
@@ -143,8 +145,8 @@
   height: 92rpx;
   line-height: 92rpx;
   text-align: center;
-  background: #2e7d32;
-  color: #ffffff;
+  background: #B8303A;
+  color: #FFFDF9;
   border-radius: 20rpx;
   font-size: 30rpx;
   font-weight: 600;
@@ -153,18 +155,19 @@
 /* 状态 */
 .state {
   text-align: center;
-  color: #9ca3af;
+  color: #B39A8D;
   font-size: 28rpx;
   padding: 80rpx 0;
 }
 .error {
   text-align: center;
-  color: #dc2626;
+  color: #B8303A;
   font-size: 28rpx;
   padding: 80rpx 0;
 }
 .retry {
   display: inline-block;
   margin-left: 16rpx;
-  color: #2e7d32;
+  color: #B8303A;
 }
+
