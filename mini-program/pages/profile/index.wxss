@@ -58,8 +58,8 @@
   margin-right: 24rpx;
 }
 .avatar-pig {
-  width: 132rpx;
-  height: 132rpx;
+  width: 136rpx;
+  height: 126rpx;
 }
 .user-info {
   flex: 1;
@@ -136,22 +136,29 @@
   font-size: 28rpx;
   margin-left: 8rpx;
 }
-.score-pig-wrap {
-  width: 174rpx;
-  height: 142rpx;
+.credit-bar-wrap {
+  margin-top: 24rpx;
   position: relative;
+}
+.credit-pig-wrap {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: -102rpx;
+  width: 152rpx;
+  height: 112rpx;
 }
 .score-pig {
   position: absolute;
   right: 0;
-  bottom: -10rpx;
-  width: 138rpx;
-  height: 138rpx;
+  bottom: 0;
+  width: 148rpx;
+  height: 102rpx;
 }
 .score-speech {
   position: absolute;
-  top: 0;
-  left: -30rpx;
+  top: -6rpx;
+  left: -44rpx;
   z-index: 1;
   padding: 8rpx 18rpx;
   border: 2rpx solid #653D30;
@@ -163,9 +170,6 @@
 }
 
 /* 三阶段渐变进度条 */
-.credit-bar-wrap {
-  margin-top: 24rpx;
-}
 .credit-bar-bg {
   position: relative;
   width: 100%;
@@ -297,8 +301,9 @@
   height: 132rpx;
   pointer-events: none;
 }
+.books-decoration { width: 142rpx; height: 120rpx; right: 8rpx; bottom: -2rpx; }
 .account-row { min-height: 156rpx; }
-.computer-decoration { width: 188rpx; height: 148rpx; right: 0; }
+.computer-decoration { width: 156rpx; height: 126rpx; right: 8rpx; bottom: 0; }
 .privacy-link {
   display: flex;
   justify-content: space-between;

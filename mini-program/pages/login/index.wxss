@@ -1,110 +1,243 @@
-/* ============================================================
- * 智约登录页 — ZHiyue Doodle Campus
- * 奶油手绘校园风 + 双猪欢迎插画 + 酒红主按钮
- * ============================================================ */
-
+/* 智约登录页：品牌素材沿用站内双猪形象，内容可随小屏滚动。 */
 .login-page {
+  position: relative;
   min-height: 100vh;
-  background: #FFF9F1;
-  padding: 0 48rpx;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
+  padding: 0 28rpx calc(76rpx + env(safe-area-inset-bottom));
+  background: #FFF9EF;
+}
+.login-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
 }
 
-/* 品牌视觉区 */
-.hero {
+.brand-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding-top: 100rpx;
-  padding-bottom: 60rpx;
-  position: relative;
+  justify-content: center;
+  min-height: 134rpx;
+  margin-top: 4rpx;
 }
-.hero-pig {
-  width: 360rpx;
-  height: 200rpx;
-  margin-bottom: 24rpx;
+.brand-logo { width: 190rpx; height: 120rpx; flex-shrink: 0; }
+.brand-divider {
+  width: 4rpx;
+  height: 90rpx;
+  margin: 0 22rpx;
+  background: #542B25;
 }
-.brand-title {
-  font-size: 56rpx;
-  font-weight: 800;
-  color: #B8303A;
-  letter-spacing: 6rpx;
+.brand-copy { min-width: 0; }
+.brand-name {
+  color: #A83238;
+  font-size: 60rpx;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 7rpx;
 }
 .brand-sub {
-  font-size: 26rpx;
-  color: #8A6553;
   margin-top: 10rpx;
-  letter-spacing: 1rpx;
-}
-.welcome {
-  font-size: 24rpx;
-  color: #B8A595;
-  margin-top: 24rpx;
-}
-.hero-sparkle {
-  position: absolute;
-  width: 32rpx;
-  height: 32rpx;
-  top: 80rpx;
-  right: 60rpx;
-}
-
-/* 登录表单卡片 */
-.form-card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 48rpx 40rpx;
-  border: 2rpx solid #F0E6D8;
-  box-shadow: 0 8rpx 24rpx rgba(101, 61, 48, 0.08);
-}
-.field {
-  margin-bottom: 32rpx;
-}
-.field-label {
-  font-size: 26rpx;
-  color: #8A6553;
-  margin-bottom: 12rpx;
-  font-weight: 600;
-}
-.input {
-  height: 96rpx;
-  line-height: 96rpx;
-  background: #FFFBF5;
-  border: 2rpx solid #F0E6D8;
-  border-radius: 20rpx;
-  padding: 0 28rpx;
-  font-size: 30rpx;
-  color: #653D30;
-}
-.ph {
-  color: #B8A595;
-}
-
-.submit-btn {
-  margin-top: 16rpx;
-  background: #B8303A;
-  color: #FFFFFF;
-  font-size: 32rpx;
-  font-weight: 600;
-  border-radius: 999rpx;
-  height: 96rpx;
-  line-height: 96rpx;
-  transition: transform 0.15s ease;
-}
-.submit-btn[disabled] {
-  background: #FAD9D9;
-  color: #FFFFFF;
-}
-.submit-btn:active {
-  transform: scale(0.96);
-}
-
-.agreement {
-  margin-top: 28rpx;
+  color: #542B25;
   font-size: 22rpx;
-  color: #B8A595;
+  white-space: nowrap;
+}
+.brand-wave {
+  width: 100%;
+  height: 8rpx;
+  margin-top: 6rpx;
+  border-bottom: 5rpx solid #A9CBE2;
+  border-radius: 50%;
+}
+
+.hero {
+  width: 100%;
+  margin: 4rpx auto 0;
+}
+.hero-pigs { display: block; width: 100%; }
+
+.welcome-block {
+  position: relative;
+  padding: 18rpx 0 26rpx;
   text-align: center;
 }
+.welcome-title {
+  color: #A83238;
+  font-size: 48rpx;
+  font-weight: 900;
+  letter-spacing: 4rpx;
+}
+.welcome-sub {
+  margin-top: 8rpx;
+  color: #8A6553;
+  font-size: 27rpx;
+}
+.welcome-underline {
+  width: 170rpx;
+  height: 9rpx;
+  margin: 4rpx 12% 0 auto;
+  border-bottom: 5rpx solid #F4B6B2;
+  border-radius: 50%;
+  transform: rotate(-2deg);
+}
 
+.form-card {
+  box-sizing: border-box;
+  padding: 30rpx 34rpx 26rpx;
+  border: 2rpx solid #F0DCD1;
+  border-radius: 38rpx;
+  background: rgba(255,255,255,.72);
+  box-shadow: 0 8rpx 20rpx rgba(101,61,48,.08);
+}
+.field { margin-bottom: 24rpx; }
+.password-field { margin-bottom: 0; }
+.field-label {
+  margin: 0 0 10rpx 8rpx;
+  color: #542B25;
+  font-size: 30rpx;
+  font-weight: 800;
+}
+.input-shell {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 82rpx;
+  padding: 0 22rpx;
+  border: 2rpx solid #F0DCD1;
+  border-radius: 22rpx;
+  background: #FFF9F1;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input-shell.focused {
+  border-color: #A9CBE2;
+  box-shadow: 0 0 0 4rpx rgba(169,203,226,.22);
+}
+.field-symbol {
+  position: relative;
+  width: 36rpx;
+  height: 38rpx;
+  margin-right: 18rpx;
+  flex-shrink: 0;
+}
+.user-symbol::before {
+  position: absolute;
+  top: 0;
+  left: 11rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border: 3rpx solid #8D817B;
+  border-radius: 50%;
+  content: '';
+}
+.user-symbol::after {
+  position: absolute;
+  bottom: 0;
+  left: 4rpx;
+  width: 28rpx;
+  height: 15rpx;
+  border: 3rpx solid #8D817B;
+  border-bottom: 0;
+  border-radius: 20rpx 20rpx 0 0;
+  content: '';
+}
+.lock-symbol::before {
+  position: absolute;
+  top: 1rpx;
+  left: 9rpx;
+  width: 18rpx;
+  height: 19rpx;
+  border: 3rpx solid #8D817B;
+  border-bottom: 0;
+  border-radius: 14rpx 14rpx 0 0;
+  content: '';
+}
+.lock-symbol::after {
+  position: absolute;
+  left: 4rpx;
+  bottom: 0;
+  width: 30rpx;
+  height: 23rpx;
+  border: 3rpx solid #8D817B;
+  border-radius: 6rpx;
+  background: #FFF9F1;
+  content: '';
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 78rpx;
+  line-height: 78rpx;
+  color: #542B25;
+  font-size: 27rpx;
+}
+.ph { color: #A79B95; }
+.password-toggle {
+  min-width: 62rpx;
+  padding: 10rpx 0 10rpx 10rpx;
+  color: #8A6553;
+  font-size: 22rpx;
+  text-align: center;
+}
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12rpx 4rpx 18rpx;
+}
+.forgot-link {
+  color: #542B25;
+  font-size: 24rpx;
+  border-bottom: 4rpx solid #F4B6B2;
+}
+.submit-btn,.register-btn {
+  box-sizing: border-box;
+  width: calc(100% - 16rpx);
+  padding: 0;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 999rpx;
+  font-size: 32rpx;
+  font-weight: 800;
+  transition: transform .12s ease, opacity .12s ease;
+}
+.submit-btn {
+  margin: 18rpx 8rpx 0;
+  color: #FFFFFF;
+  background: #A83238;
+}
+.submit-btn::after,.register-btn::after { border: 0; }
+.submit-btn[disabled] { color: rgba(255,255,255,.86); background: #C97B7E; }
+.submit-btn:active,.register-btn:active { transform: scale(.98); opacity: .9; }
+.register-btn {
+  margin: 18rpx 8rpx 0;
+  border: 2rpx solid #542B25;
+  color: #542B25;
+  background: rgba(255,255,255,.6);
+}
+.agreement {
+  margin-top: 22rpx;
+  color: #9A8980;
+  font-size: 20rpx;
+  line-height: 1.8;
+  text-align: center;
+}
+.agreement-link { color: #A83238; }
+.bottom-wave {
+  position: absolute;
+  z-index: 0;
+  right: -8%;
+  bottom: 0;
+  left: -8%;
+  height: 54rpx;
+  border-top: 7rpx solid #F4B6B2;
+  border-radius: 48% 54% 0 0 / 26rpx 24rpx 0 0;
+  background: rgba(250,217,217,.48);
+  pointer-events: none;
+}
+
+@media (max-width: 360px) {
+  .login-page { padding-right: 22rpx; padding-left: 22rpx; }
+  .brand-divider { margin-right: 14rpx; margin-left: 14rpx; }
+  .brand-name { font-size: 54rpx; }
+  .brand-sub { font-size: 19rpx; }
+  .form-card { padding-right: 26rpx; padding-left: 26rpx; }
+  .welcome-title { font-size: 44rpx; }
+}

@@ -1,22 +1,34 @@
-// 智约学生端登录页（阶段七整改：Apple 风格 + 完整品牌视觉）
+// 智约学生端登录页：仅调整展示交互，真实登录接口与成功跳转保持原样。
 // 保留真实认证 API，不静态 Token、不假登录、不改变后端 RBAC。
 const { login } = require('../../api/index')
-const { mascot, decoration } = require('../../utils/mascot')
 
 Page({
   data: {
     username: '',
     password: '',
     loading: false,
-    mascotWelcome: mascot('pigWelcome'),
-    mascotAvatar: mascot('pigAvatar'),
-    decSparkle: decoration('sparkle'),
+    showPassword: false,
+    passwordFocus: false,
+    focusField: '',
   },
   onUsernameInput(e) {
     this.setData({ username: e.detail.value })
   },
   onPasswordInput(e) {
     this.setData({ password: e.detail.value })
+  },
+  onInputFocus(e) {
+    const field = e.currentTarget.dataset.field || ''
+    this.setData({ focusField: field })
+  },
+  onInputBlur() {
+    this.setData({ focusField: '', passwordFocus: false })
+  },
+  togglePassword() {
+    this.setData({ showPassword: !this.data.showPassword })
+  },
+  focusPassword() {
+    this.setData({ passwordFocus: true })
   },
   onSubmit() {
     const { username, password } = this.data
@@ -45,10 +57,28 @@ Page({
         this.setData({ loading: false })
       })
   },
-  goPrivacy() {
+  goPrivacy(e) {
+    const type = e && e.currentTarget && e.currentTarget.dataset.type
+    const isService = type === 'service'
     wx.showModal({
-      title: '隐私与服务协议',
-      content: '智约尊重并保护用户隐私。本平台仅收集预约所需的必要信息，用于空间预约与信用管理。',
+      title: isService ? '服务协议' : '用户隐私保护指引',
+      content: '当前小程序未配置该文件的完整内容，请联系平台管理员获取正式文本。',
+      showCancel: false,
+      confirmText: '知道了',
+    })
+  },
+  goForgotPassword() {
+    wx.showModal({
+      title: '忘记密码',
+      content: '当前小程序未提供自助找回密码服务，请联系平台管理员处理账号密码。',
+      showCancel: false,
+      confirmText: '知道了',
+    })
+  },
+  goRegister() {
+    wx.showModal({
+      title: '注册账号',
+      content: '当前小程序尚未配置注册页面，请联系平台管理员开通账号。',
       showCancel: false,
       confirmText: '知道了',
     })

@@ -1,44 +1,83 @@
 <view class="login-page">
-  <!-- 品牌视觉区 -->
-  <view class="hero">
-    <image class="hero-pig" src="{{mascotWelcome}}" mode="aspectFit" />
-    <view class="brand-title">智约</view>
-    <view class="brand-sub">校园共享空间预约平台</view>
-    <view class="welcome">发现并预约属于你的校园空间</view>
-    <image class="hero-sparkle" src="{{decSparkle}}" mode="aspectFit" />
+  <view class="login-content">
+    <view class="brand-row">
+      <image class="brand-logo" src="/assets/mascot/logo.png" mode="aspectFit" />
+      <view class="brand-divider"></view>
+      <view class="brand-copy">
+        <view class="brand-name">智约</view>
+        <view class="brand-sub">校园共享空间预约平台</view>
+        <view class="brand-wave"></view>
+      </view>
+    </view>
+
+    <view class="hero">
+      <image class="hero-pigs" src="/assets/mascot/reading_duo.png" mode="widthFix" />
+    </view>
+
+    <view class="welcome-block">
+      <view class="welcome-title">欢迎回来</view>
+      <view class="welcome-sub">登录智约，预约你的校园空间</view>
+      <view class="welcome-underline"></view>
+    </view>
+
+    <view class="form-card">
+      <view class="field">
+        <view class="field-label">账号</view>
+        <view class="input-shell {{focusField === 'username' ? 'focused' : ''}}">
+          <view class="field-symbol user-symbol"></view>
+          <input
+            class="input"
+            placeholder="请输入学号或账号"
+            placeholder-class="ph"
+            value="{{username}}"
+            confirm-type="next"
+            bindconfirm="focusPassword"
+            adjust-position
+            cursor-spacing="24"
+            bindinput="onUsernameInput"
+            bindfocus="onInputFocus"
+            bindblur="onInputBlur"
+            data-field="username"
+          />
+        </view>
+      </view>
+
+      <view class="field password-field">
+        <view class="field-label">密码</view>
+        <view class="input-shell {{focusField === 'password' ? 'focused' : ''}}">
+          <view class="field-symbol lock-symbol"></view>
+          <input
+            class="input"
+            placeholder="请输入密码"
+            placeholder-class="ph"
+            password="{{!showPassword}}"
+            focus="{{passwordFocus}}"
+            value="{{password}}"
+            confirm-type="done"
+            adjust-position
+            cursor-spacing="24"
+            bindinput="onPasswordInput"
+            bindconfirm="onSubmit"
+            bindfocus="onInputFocus"
+            bindblur="onInputBlur"
+            data-field="password"
+          />
+          <view class="password-toggle" bindtap="togglePassword">{{showPassword ? '隐藏' : '显示'}}</view>
+        </view>
+      </view>
+
+      <view class="forgot-row"><text class="forgot-link" bindtap="goForgotPassword">忘记密码？</text></view>
+
+      <button class="submit-btn" loading="{{loading}}" disabled="{{loading}}" bindtap="onSubmit">登录</button>
+      <button class="register-btn" bindtap="goRegister">注册账号</button>
+
+      <view class="agreement">
+        <text>登录即代表同意 </text>
+        <text class="agreement-link" data-type="privacy" bindtap="goPrivacy">《用户隐私保护指引》</text>
+        <text> 与 </text>
+        <text class="agreement-link" data-type="service" bindtap="goPrivacy">《服务协议》</text>
+      </view>
+    </view>
   </view>
-
-  <!-- 登录表单 -->
-  <view class="form-card">
-    <view class="field">
-      <view class="field-label">账号</view>
-      <input
-        class="input"
-        placeholder="请输入学号或账号"
-        placeholder-class="ph"
-        value="{{username}}"
-        bindinput="onUsernameInput"
-      />
-    </view>
-    <view class="field">
-      <view class="field-label">密码</view>
-      <input
-        class="input"
-        placeholder="请输入密码"
-        placeholder-class="ph"
-        password
-        value="{{password}}"
-        bindinput="onPasswordInput"
-        bindconfirm="onSubmit"
-      />
-    </view>
-
-    <button class="submit-btn" loading="{{loading}}" disabled="{{loading}}" bindtap="onSubmit">
-      登录
-    </button>
-
-    <view class="agreement" bindtap="goPrivacy">
-      登录即代表同意《用户隐私保护指引》与《服务协议》
-    </view>
-  </view>
+  <view class="bottom-wave"></view>
 </view>
