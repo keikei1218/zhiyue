@@ -328,6 +328,18 @@ def util_ctx():
     created_hours_ids = []
     created_booking_ids = []
     try:
+        # 动态获取 PTEST 测试账号 id（不再硬编码开发库的固定 id）。
+        # ensure_test_accounts 在会话级 fixture 中已创建/初始化 PTEST_* 账号，
+        # 这里按 student_no 反查真实 id，兼容全新测试库（id 从 1 起）。
+        from app.models.user import User
+
+        stu_a = session.query(User).filter(User.student_no == STUDENT_A).first()
+        stu_b = session.query(User).filter(User.student_no == STUDENT_B).first()
+        if stu_a is None or stu_b is None:
+            raise RuntimeError(
+                "PTEST 测试账号未就绪，请确认 conftest 的 test_accounts_ready 已执行"
+            )
+
         # college 1 场地（授权给 VENUE_ADMIN 测试，非 venue 1 但同学院）
         v1 = Venue(
             name="S7UTIL_COLLEGE1", status="ENABLED", college_id=1,
@@ -358,7 +370,7 @@ def util_ctx():
         b1 = Booking(
             booking_no="S7UTIL_B1",
             venue_id=v1.id,
-            user_id=2404,  # PTEST_STU_A
+            user_id=stu_a.id,
             start_at=datetime(2026, 11, 2, 9, 0),
             end_at=datetime(2026, 11, 2, 10, 0),
             status=BOOKING_STATUS_COMPLETED,
@@ -371,7 +383,7 @@ def util_ctx():
         b2 = Booking(
             booking_no="S7UTIL_B2",
             venue_id=v2.id,
-            user_id=2405,  # PTEST_STU_B
+            user_id=stu_b.id,
             start_at=datetime(2026, 11, 2, 9, 0),
             end_at=datetime(2026, 11, 2, 11, 0),
             status=BOOKING_STATUS_COMPLETED,

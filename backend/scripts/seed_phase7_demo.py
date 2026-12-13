@@ -348,6 +348,12 @@ def _sync_venue(session: Session, spec: dict, college: College) -> Venue:
 
 
 def main() -> int:
+    # 环境保护（fail-closed）：必须在任何数据库写入之前执行。
+    # production 或未显式声明环境时直接拒绝，防止测试数据写入正式库。
+    from scripts.seed_guard import require_seed_env
+
+    require_seed_env()
+
     session: Session = get_session_factory()()
     try:
         college = _get_or_create_college(session)

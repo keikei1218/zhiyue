@@ -37,7 +37,10 @@ from app.core.responses import ApiError, api_error_handler, fail, ok
 setup_logging(settings.app_env.upper() if settings.app_env == "production" else "INFO")
 logger = logging.getLogger("app")
 
-# 生产环境安全校验：拒绝默认弱 JWT 密钥（开发环境不拦截）。
+# 环境隔离安全校验（fail-closed）：
+# 1. app_env 取值合法；2. 环境 ↔ 数据库名一致性；3. 生产环境拒绝默认弱 JWT 密钥。
+settings.validate_env()
+settings.validate_env_db_match()
 settings.validate_jwt_secret()
 
 app = FastAPI(
