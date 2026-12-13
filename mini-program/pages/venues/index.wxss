@@ -237,6 +237,11 @@
   width: 44rpx;
   height: 44rpx;
 }
+.card-photo-img {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+}
 .card-body {
   flex: 1;
   margin-left: 20rpx;

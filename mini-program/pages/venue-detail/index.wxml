@@ -10,7 +10,16 @@
     <view class="detail-title"><view class="back-mark" bindtap="onBack">‹</view><text>场地详情</text><image src="/assets/mascot/reading_pig.png" mode="aspectFit"/></view>
     <!-- 头部 -->
     <view class="header">
-      <view class="header-icon"><image class="header-icon-img" src="{{venue.icon}}" mode="aspectFit" /></view>
+      <view class="header-icon">
+        <image
+          wx:if="{{venue.imageUrl && !imageFailed}}"
+          class="header-photo-img"
+          src="{{venue.imageUrl}}"
+          mode="aspectFill"
+          binderror="onImageError"
+        />
+        <image wx:else class="header-icon-img" src="{{venue.icon}}" mode="aspectFit" />
+      </view>
       <view class="header-main">
         <view class="header-name">{{venue.name}}</view>
         <view class="header-tags">

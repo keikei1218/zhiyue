@@ -14,6 +14,7 @@ Page({
     loading: true,
     errorMsg: '',
     venue: null,
+    imageFailed: false,
   },
 
   onLoad(options) {
@@ -23,7 +24,7 @@ Page({
   },
 
   fetchDetail() {
-    this.setData({ loading: true, errorMsg: '' })
+    this.setData({ loading: true, errorMsg: '', imageFailed: false })
     getVenueDetail(this.data.id)
       .then((data) => {
         this.setData({ loading: false, venue: this.normalize(data) })
@@ -33,6 +34,12 @@ Page({
         if (err && err.httpStatus === 404) msg = '场地不存在或未公开'
         this.setData({ loading: false, errorMsg: msg })
       })
+  },
+
+  // 场地真实图片加载失败 → 详情页头部回退到类别图标（独立状态，不影响其他页面）。
+  onImageError() {
+    if (this.data.imageFailed) return
+    this.setData({ imageFailed: true })
   },
 
   normalize(data) {

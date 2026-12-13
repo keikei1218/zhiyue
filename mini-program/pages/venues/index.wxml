@@ -101,7 +101,15 @@
     bindtap="onVenueTap"
   >
     <view class="card-icon-box">
-      <image class="card-icon-img" src="{{item.icon}}" mode="aspectFit" />
+      <image
+        wx:if="{{item.imageUrl && !item.imgFailed}}"
+        class="card-photo-img"
+        src="{{item.imageUrl}}"
+        mode="aspectFill"
+        data-id="{{item.id}}"
+        binderror="onVenueImageError"
+      />
+      <image wx:else class="card-icon-img" src="{{item.icon}}" mode="aspectFit" />
     </view>
     <view class="card-body">
       <view class="card-name">{{item.name}}</view>

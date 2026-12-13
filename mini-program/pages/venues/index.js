@@ -183,6 +183,7 @@ Page({
               v.capacity === null || v.capacity === undefined ? '容量待定' : `可容纳 ${v.capacity} 人`,
             equipmentLabels: v.equipment_labels || [],
             imageUrl: v.image_url,
+            imgFailed: false,
           }))
         )
         const total = data.total || 0
@@ -218,5 +219,14 @@ Page({
   onVenueTap(e) {
     const id = e.currentTarget.dataset.id
     wx.navigateTo({ url: `/pages/venue-detail/index?id=${id}` })
+  },
+
+  // 场地真实图片加载失败 → 该卡片回退到类别图标（仅当前卡片，不影响其他卡片）。
+  onVenueImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const items = this.data.items.map((v) =>
+      String(v.id) === String(id) && !v.imgFailed ? { ...v, imgFailed: true } : v
+    )
+    this.setData({ items })
   },
 })

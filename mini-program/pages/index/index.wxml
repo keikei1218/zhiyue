@@ -106,7 +106,15 @@
       bindtap="onVenueTap"
     >
       <view class="venue-icon-box">
-        <image class="venue-icon-img" src="{{item.icon}}" mode="aspectFit" />
+        <image
+          wx:if="{{item.imageUrl && !item.imgFailed}}"
+          class="venue-photo-img"
+          src="{{item.imageUrl}}"
+          mode="aspectFill"
+          data-id="{{item.id}}"
+          binderror="onVenueImageError"
+        />
+        <image wx:else class="venue-icon-img" src="{{item.icon}}" mode="aspectFit" />
       </view>
       <view class="venue-info">
         <view class="venue-name">{{item.name}}</view>

@@ -26,6 +26,11 @@
   width: 60rpx;
   height: 60rpx;
 }
+.header-photo-img {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 28rpx;
+}
 .header-main {
   flex: 1;
   margin-left: 28rpx;
