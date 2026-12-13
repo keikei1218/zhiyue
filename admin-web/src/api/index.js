@@ -16,6 +16,16 @@ export function getHealth() {
   return request.get('/api/health')
 }
 
+// ============ 用户管理（API_CONTRACT_V1 9.2） ============
+export function listUsers(params) { return request.get('/api/admin/users', { params }) }
+export function getAdminUser(id) { return request.get(`/api/admin/users/${id}`) }
+export function updateUserRole(id, data) { return request.patch(`/api/admin/users/${id}/role`, data) }
+export function suspendUser(id, data) { return request.post(`/api/admin/users/${id}/suspend`, data) }
+
+// ============ 利用率统计与审计日志（API_CONTRACT_V1 10） ============
+export function getUtilizationStats(params) { return request.get('/api/admin/stats/utilization', { params }) }
+export function listAuditLogs(params) { return request.get('/api/admin/audit-logs', { params }) }
+
 // ============ 场地管理（S3-2） ============
 
 // 公开场地详情（含 weekly_hours，全角色可读；S3-6 详情聚合数据源）

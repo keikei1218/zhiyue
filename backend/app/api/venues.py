@@ -97,6 +97,28 @@ def _require_db() -> None:
         raise ApiError(Code.INTERNAL_ERROR, "服务暂时不可用", http_status=500)
 
 
+def _resolve_image_url(image_ref: str | None) -> str | None:
+    """把存储对象 key 解析为前端可访问的图片 URL。
+
+    - image_ref 为空 → 返回 None（前端用类别图标/渐变占位）；
+    - image_ref 已是完整 http(s) URL → 原样返回（兼容历史数据 / 外部图床）；
+    - 否则视为对象 key：local 后端返回 storage_base_url/{key}，s3 后端返回短时签名 URL。
+
+    每次请求重新解析（重新签名），避免临时 URL 过期后图片永久无法展示。
+    """
+    if not image_ref:
+        return None
+    if image_ref.startswith("http://") or image_ref.startswith("https://"):
+        return image_ref
+    try:
+        from app.services.storage_service import storage_service
+
+        return storage_service.get_access_url(image_ref)
+    except Exception:  # noqa: BLE001 - 存储不可用时降级返回原 key，不阻断列表
+        logger.warning("resolve image url failed for key=%s", image_ref, exc_info=True)
+        return image_ref
+
+
 def _lock_venue_row(db: Session, venue_id: int) -> Venue | None:
     """锁定父级场地行（当前读）。
 
@@ -145,7 +167,7 @@ def _to_brief(venue: Venue) -> VenueBrief:
         status=venue.status,
         publication_status=venue.publication_status,
         equipment=venue.equipment,
-        image_url=venue.image_url,
+        image_url=_resolve_image_url(venue.image_url),
         college_id=venue.college_id,
         college_name=venue.college.name if venue.college else None,
         capacity=venue.capacity,
@@ -178,7 +200,7 @@ def _to_public_item(venue: Venue, hours: list[HourItem]) -> PublicVenueItem:
         equipment=equipment,
         equipment_labels=[equipment_label(c) for c in equipment],
         description=venue.description,
-        image_url=venue.image_url,
+        image_url=_resolve_image_url(venue.image_url),
         college_name=venue.college.name if venue.college else None,
         weekly_hours=hours,
     )

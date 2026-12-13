@@ -1,21 +1,31 @@
-// 智约学生端：个人中心（阶段七整改）
-// - 第一屏：头像 + 姓名 + 账号身份（GET /api/users/me）
-// - 信用积分卡片：实时 GET /api/users/me/credit，不写死 100 分
-// - 功能入口：预约管理 / 信用管理 / 账户管理（退出登录）
+// 智约个人中心 — ZHiyue Doodle Campus
+// 奶油手绘校园风 + 双猪 IP + 信用分三阶段进度条
+// 信用阶段对齐业务规则卡 V1.1：
+//   0–50 限制预约（红） / 50–80 注意提升（黄） / 80–100 信用良好（绿）
 const { getCurrentUser, getCreditSummary } = require('../../api/index')
 const { handleUnauthorized } = require('../../utils/request')
 const { icon } = require('../../utils/icons')
+const { mascot, decoration } = require('../../utils/mascot')
 
-// 角色 -> 中文身份标签（用于个人中心展示，不改变后端 RBAC）。
+// 角色 -> 中文身份标签
 const ROLE_TEXT = {
   STUDENT: '学生',
   VENUE_ADMIN: '场地管理员',
   COLLEGE_ADMIN: '学院管理员',
 }
 
+// 信用分阶段判定（对齐业务规则卡 V1.1）
+// >=80 信用良好（绿）/ 50–79 注意提升（黄）/ <50 限制预约（红）
+function creditStage(score) {
+  if (score === null || score === undefined) return { stage: 'unknown', label: '加载中', color: '#B8A595', bg: '#F0E6D8', pig: 'pigAvatar', barPct: 0 }
+  if (score >= 80) return { stage: 'good', label: '信用良好', color: '#5B9D5B', bg: '#D9EAD3', pig: 'pigCreditGood', barPct: score }
+  if (score >= 50) return { stage: 'warn', label: '注意提升', color: '#D4A534', bg: '#F7E2C2', pig: 'pigCreditWarn', barPct: score }
+  return { stage: 'danger', label: '限制预约', color: '#D65555', bg: '#FAD9D9', pig: 'pigCreditDanger', barPct: score }
+}
+
 Page({
   data: {
-    user: null,           // { id, student_no, name, role, credit_score, suspended_until }
+    user: null,
     name: '',
     identityText: '',
     creditScore: null,
@@ -24,14 +34,31 @@ Page({
     noShowCount: 0,
     loading: false,
     errorMsg: '',
+    // 信用阶段
+    creditStage: 'unknown',
+    creditLabel: '加载中',
+    creditColor: '#B8A595',
+    creditBg: '#F0E6D8',
+    creditBarPct: 0,
+    creditPig: '',
+    // 素材
+    mascotAvatar: mascot('pigAvatar'),
+    decSparkle: decoration('sparkle'),
+    decWave: decoration('wave'),
+    pigCreditGood: mascot('pigCreditGood'),
+    pigCreditWarn: mascot('pigCreditWarn'),
+    pigCreditDanger: mascot('pigCreditDanger'),
     icons: {
-      calendar: icon('calendar'),
-      clock: icon('clock'),
-      location: icon('location'),
-      shield: icon('shield'),
-      file: icon('file'),
-      lock: icon('lock'),
-      logout: icon('logout', '#dc2626'),
+      calendar: icon('calendar', '#B8303A'),
+      clock: icon('clock', '#B8303A'),
+      location: icon('location', '#B8303A'),
+      shield: icon('shield', '#B8303A'),
+      file: icon('file', '#B8303A'),
+      lock: icon('lock', '#B8303A'),
+      logout: icon('logout', '#B8303A'),
+      settings: icon('settings', '#B8303A'),
+      help: icon('help', '#B8303A'),
+      info: icon('shield', '#A9CBE2'),
     },
   },
 
@@ -40,7 +67,6 @@ Page({
   },
 
   onShow() {
-    // 从信用/申诉页返回时刷新积分，保证数字最新。
     this.fetchCredit()
   },
 
@@ -77,12 +103,20 @@ Page({
   fetchCredit() {
     return getCreditSummary()
       .then((data) => {
+        const score = data.credit_score
+        const st = creditStage(score)
         const until = data.suspended_until || ''
         this.setData({
-          creditScore: data.credit_score,
+          creditScore: score,
           suspended: !!data.suspended,
           suspendedUntilText: until ? until.slice(0, 16) : '',
           noShowCount: data.no_show_count || 0,
+          creditStage: st.stage,
+          creditLabel: st.label,
+          creditColor: st.color,
+          creditBg: st.bg,
+          creditBarPct: st.barPct,
+          creditPig: mascot(st.pig),
         })
       })
       .catch((err) => {
@@ -90,11 +124,9 @@ Page({
           handleUnauthorized()
           return
         }
-        // 信用加载失败不阻断个人中心，静默处理（下拉可重试）。
       })
   },
 
-  // 预约管理
   goMyBookings() {
     wx.navigateTo({ url: '/pages/my-bookings/index' })
   },
@@ -104,16 +136,12 @@ Page({
   goInUse() {
     wx.navigateTo({ url: '/pages/my-bookings/index?status=CHECKED_IN' })
   },
-
-  // 信用管理
   goCredit() {
     wx.navigateTo({ url: '/pages/credit/index' })
   },
   goAppeals() {
     wx.navigateTo({ url: '/pages/appeals/index' })
   },
-
-  // 账户管理
   goPrivacy() {
     wx.showModal({
       title: '隐私与服务协议',
@@ -122,14 +150,24 @@ Page({
       confirmText: '知道了',
     })
   },
+  goSettings() {
+    wx.showToast({ title: '设置功能即将上线', icon: 'none' })
+  },
+  goHelp() {
+    wx.showModal({
+      title: '使用帮助',
+      content: '1. 搜索或分类查找场地\n2. 选择时段创建预约\n3. 到场后扫码签到\n4. 信用分影响预约权限\n\n如有问题请联系管理员。',
+      showCancel: false,
+      confirmText: '知道了',
+    })
+  },
 
-  // 退出登录：二次确认 -> 清本地登录态 -> 回登录页（不删除数据库账户）。
   onLogout() {
     wx.showModal({
       title: '退出登录',
       content: '确定要退出当前账号吗？',
       confirmText: '退出',
-      confirmColor: '#e5484d',
+      confirmColor: '#B8303A',
       success: (res) => {
         if (res.confirm) {
           wx.removeStorageSync('zhiyue_token')

@@ -1,149 +1,372 @@
-/* 智约个人中心（清新绿主题：浅灰白背景 + 白卡片大圆角 + 线性图标） */
+/* ============================================================
+ * 智约个人中心 — ZHiyue Doodle Campus
+ * 奶油手绘校园风 + 信用分三阶段进度条
+ * ============================================================ */
+
 .profile {
   min-height: 100vh;
-  background: #f5f6f7;
-  padding: 32rpx 32rpx 120rpx;
+  background: #FFF9F1;
+  padding: 0 32rpx 120rpx;
   box-sizing: border-box;
 }
 
-/* 个人资料卡片 */
-.user-card {
-  display: flex;
-  align-items: center;
-  background: #ffffff;
-  border-radius: 28rpx;
-  padding: 44rpx 36rpx;
-}
-.avatar {
-  width: 120rpx;
-  height: 120rpx;
-  border-radius: 50%;
-  background: #e8f5e9;
-  color: #2e7d32;
-  font-size: 48rpx;
-  font-weight: 600;
+/* —— 页面标题 —— */
+.page-title-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 28rpx;
+  position: relative;
+  padding: 28rpx 0 34rpx;
+}
+.page-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #653D30;
+}
+.title-wave {
+  position: absolute;
+  top: 78rpx;
+  left: 50%;
+  width: 80rpx;
+  height: 12rpx;
+  margin-left: -40rpx;
+}
+
+/* —— ① 用户信息卡片 —— */
+.user-card {
+  display: flex;
+  align-items: center;
+  background: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 30rpx 28rpx;
+  border: 2rpx solid #EADBD0;
+  box-shadow: 0 4rpx 16rpx rgba(101, 61, 48, 0.06);
+  transition: transform 0.15s ease;
+}
+.user-card:active {
+  transform: scale(0.98);
+}
+.avatar-circle {
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: 50%;
+  background: #FAD9D9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  margin-right: 24rpx;
+}
+.avatar-pig {
+  width: 136rpx;
+  height: 126rpx;
 }
 .user-info {
   flex: 1;
   overflow: hidden;
 }
 .user-name {
-  font-size: 38rpx;
-  font-weight: 600;
-  color: #1a1a1a;
-  margin-bottom: 10rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #653D30;
+  margin-bottom: 8rpx;
 }
 .user-meta {
-  font-size: 26rpx;
-  color: #9ca3af;
+  font-size: 24rpx;
+  color: #B8A595;
+}
+.user-arrow {
+  font-size: 36rpx;
+  color: #B8A595;
+  margin-left: 8rpx;
 }
 
-/* 信用积分卡片 */
+/* —— ② 信用分卡片 —— */
 .credit-card {
+  background: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 30rpx;
+  margin-top: 20rpx;
+  border: 2rpx solid #EADBD0;
+  box-shadow: 0 4rpx 16rpx rgba(101, 61, 48, 0.06);
+}
+.credit-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #e8f5e9;
-  border-radius: 28rpx;
-  padding: 40rpx 36rpx;
-  margin-top: 24rpx;
 }
-.credit-left {
-  flex: 1;
+.credit-title {
+  display: flex;
+  align-items: center;
 }
-.credit-label {
-  font-size: 26rpx;
-  color: #2e7d32;
-  margin-bottom: 10rpx;
+.credit-title text {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #653D30;
+  margin-left: 10rpx;
 }
-.credit-score-row {
+.credit-shield {
+  width: 36rpx;
+  height: 36rpx;
+}
+.credit-info-icon {
+  width: 32rpx;
+  height: 32rpx;
+  opacity: 0.5;
+}
+
+/* 分数 + 小猪 */
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4rpx;
+  min-height: 112rpx;
+}
+.score-main {
   display: flex;
   align-items: baseline;
 }
-.credit-score {
-  font-size: 72rpx;
-  font-weight: 700;
-  color: #1b5e20;
+.score-num {
+  font-size: 80rpx;
+  font-weight: 800;
   line-height: 1;
 }
-.credit-unit {
+.score-unit {
   font-size: 28rpx;
-  color: #2e7d32;
   margin-left: 8rpx;
 }
-.credit-sub {
-  font-size: 24rpx;
-  color: #6b7280;
-  margin-top: 14rpx;
+.credit-bar-wrap {
+  margin-top: 24rpx;
+  position: relative;
 }
-.suspend-tip {
-  font-size: 22rpx;
-  color: #b45309;
-  margin-top: 8rpx;
+.credit-pig-wrap {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: -102rpx;
+  width: 152rpx;
+  height: 112rpx;
 }
-.credit-arrow {
-  font-size: 40rpx;
-  color: #2e7d32;
-  margin-left: 16rpx;
+.score-pig {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 148rpx;
+  height: 102rpx;
+}
+.score-speech {
+  position: absolute;
+  top: -6rpx;
+  left: -44rpx;
+  z-index: 1;
+  padding: 8rpx 18rpx;
+  border: 2rpx solid #653D30;
+  border-radius: 30rpx;
+  background: #D9EAD3;
+  color: #653D30;
+  font-size: 20rpx;
+  white-space: nowrap;
 }
 
-/* 功能分组 */
-.group {
-  background: #ffffff;
+/* 三阶段渐变进度条 */
+.credit-bar-bg {
+  position: relative;
+  width: 100%;
+  height: 20rpx;
+  border: 5rpx solid #653D30;
+  box-sizing: border-box;
+  border-radius: 999rpx;
+  background: #F0E6D8;
+  overflow: visible;
+}
+.credit-bar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  transition: width 0.6s ease;
+}
+.credit-bar-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8rpx;
+}
+.credit-bar-scale text {
+  font-size: 20rpx;
+  color: #B8A595;
+}
+
+/* 阶段标签 */
+.credit-stage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+  margin-top: 18rpx;
+}
+.stage-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20rpx;
+  border-radius: 999rpx;
+  padding: 8rpx 12rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stage-danger { color: #A64646; background: #FAD9D9; }
+.stage-warn { color: #98602E; background: #F7E2C2; }
+.stage-good { color: #3F7D46; background: #D9EAD3; }
+.stage-pill text { font-size: 24rpx; margin-right: 6rpx; }
+.suspend-tag {
+  font-size: 20rpx;
+  color: #B8303A;
+  background: #FAD9D9;
+  border-radius: 999rpx;
+  padding: 6rpx 14rpx;
+  margin-left: 12rpx;
+}
+.noshow-tag {
+  font-size: 20rpx;
+  color: #8A6553;
+  margin-left: 12rpx;
+}
+
+/* —— ③④⑤ 功能分组卡片 —— */
+.group-card {
+  background: #FFFFFF;
   border-radius: 28rpx;
-  margin-top: 24rpx;
+  margin-top: 20rpx;
+  border: 2rpx solid #F0E6D8;
+  box-shadow: 0 4rpx 12rpx rgba(101, 61, 48, 0.05);
   overflow: hidden;
 }
-.group-title {
-  font-size: 26rpx;
-  color: #9ca3af;
-  padding: 28rpx 36rpx 8rpx;
+.group-head {
+  padding: 22rpx 24rpx 8rpx;
 }
+.group-title-pill {
+  display: inline-flex;
+  align-items: center;
+  background: #E4F0F8;
+  border-radius: 999rpx;
+  padding: 8rpx 20rpx;
+}
+.group-title-pill text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #4A7A9E;
+  margin-left: 8rpx;
+}
+.group-icon {
+  width: 28rpx;
+  height: 28rpx;
+}
+.cell-row {
+  padding: 0 28rpx 8rpx;
+}
+.triple-row,.duo-row {
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  min-height: 150rpx;
+  padding: 2rpx 18rpx 18rpx;
+}
+.quick-cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  color: #653D30;
+  font-size: 24rpx;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+.quick-cell image { width: 54rpx; height: 54rpx; }
+.quick-divider {
+  width: 2rpx;
+  height: 84rpx;
+  align-self: center;
+  background: #EADBD0;
+}
+.duo-row { padding-right: 170rpx; }
+.duo-row .quick-cell { flex: 0 0 46%; }
+.group-decoration {
+  position: absolute;
+  right: 8rpx;
+  bottom: -4rpx;
+  width: 164rpx;
+  height: 132rpx;
+  pointer-events: none;
+}
+.books-decoration { width: 142rpx; height: 120rpx; right: 8rpx; bottom: -2rpx; }
+.account-row { min-height: 156rpx; }
+.computer-decoration { width: 156rpx; height: 126rpx; right: 8rpx; bottom: 0; }
+.privacy-link {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 26rpx 18rpx;
+  padding-top: 14rpx;
+  border-top: 2rpx solid #F0E6D8;
+  color: #8A6553;
+  font-size: 22rpx;
+}
+.privacy-link text { font-size: 30rpx; }
 .cell {
   display: flex;
   align-items: center;
-  padding: 30rpx 36rpx;
-  border-bottom: 1rpx solid #f0f0f2;
+  padding: 26rpx 0;
+  transition: background 0.15s ease;
 }
-.cell:last-child {
-  border-bottom: none;
+.cell:active {
+  background: #FFFBF5;
 }
 .cell-icon {
-  width: 40rpx;
-  height: 40rpx;
-  margin-right: 24rpx;
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 20rpx;
   flex-shrink: 0;
 }
 .cell-label {
   flex: 1;
-  font-size: 30rpx;
-  color: #1a1a1a;
+  font-size: 28rpx;
+  color: #653D30;
 }
 .cell-arrow {
   font-size: 32rpx;
-  color: #d1d5db;
+  color: #B8A595;
+}
+.cell-divider {
+  height: 2rpx;
+  background: #F0E6D8;
+  margin-left: 56rpx;
 }
 
-/* 退出登录 */
+/* —— 退出登录 —— */
 .logout-btn {
-  margin-top: 40rpx;
-  background: #ffffff;
-  color: #dc2626;
-  font-size: 32rpx;
+  margin-top: 32rpx;
+  background: #FFFFFF;
+  color: #B8303A;
+  font-size: 30rpx;
+  font-weight: 600;
   text-align: center;
   border-radius: 28rpx;
-  padding: 30rpx;
+  padding: 28rpx;
+  border: 2rpx solid #FAD9D9;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.15s ease;
+}
+.logout-btn:active {
+  transform: scale(0.98);
+  background: #FAD9D9;
 }
 .logout-icon {
-  width: 36rpx;
-  height: 36rpx;
+  width: 32rpx;
+  height: 32rpx;
   margin-right: 12rpx;
 }
+

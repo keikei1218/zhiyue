@@ -11,31 +11,38 @@
     "pages/booking-detail/index",
     "pages/credit/index",
     "pages/appeals/index",
-    "pages/ai-find/index"
+    "pages/ai-find/index",
+    "pages/preview/index"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#f5f6f7",
+    "navigationBarBackgroundColor": "#FFF9F1",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "智约",
-    "backgroundColor": "#f5f6f7"
+    "backgroundColor": "#FFF9F1"
   },
   "tabBar": {
-    "color": "#9ca3af",
-    "selectedColor": "#2e7d32",
-    "backgroundColor": "#ffffff",
+    "color": "#B8A595",
+    "selectedColor": "#B8303A",
+    "backgroundColor": "#FFF9F1",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页"
+        "text": "首页",
+        "iconPath": "assets/nav/home.png",
+        "selectedIconPath": "assets/nav/home_active.png"
       },
       {
         "pagePath": "pages/venues/index",
-        "text": "找空间"
+        "text": "找空间",
+        "iconPath": "assets/nav/search.png",
+        "selectedIconPath": "assets/nav/search_active.png"
       },
       {
         "pagePath": "pages/profile/index",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "assets/nav/mine.png",
+        "selectedIconPath": "assets/nav/mine_active.png"
       }
     ]
   },

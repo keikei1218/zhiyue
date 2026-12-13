@@ -1,12 +1,14 @@
 .page {
-  padding: 24rpx;
-  background: #f5f6f7;
+  padding: 0 28rpx 40rpx;
+  background: #FFF9F1;
   min-height: 100vh;
   box-sizing: border-box;
 }
+.availability-title{display:flex;align-items:center;justify-content:space-between;padding:28rpx 4rpx 20rpx}.availability-title image{width:130rpx;height:110rpx}.title-main{display:block;font-size:38rpx;font-weight:800;color:#653D30}.title-sub{display:block;margin-top:8rpx;font-size:22rpx;color:#8A6553}
 .filters {
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: #FFFDF9;
+  border: 2rpx solid #EADBD0;
+  border-radius: 26rpx;
   padding: 28rpx;
   margin-bottom: 20rpx;
 }
@@ -17,36 +19,36 @@
 }
 .label {
   font-size: 28rpx;
-  color: #1a1a1a;
+  color: #653D30;
   width: 150rpx;
   flex-shrink: 0;
 }
 .picker {
-  border: 1rpx solid #e5e7eb;
+  border: 1rpx solid #EADBD0;
   border-radius: 12rpx;
   padding: 12rpx 20rpx;
   min-width: 240rpx;
   font-size: 28rpx;
-  background: #f9fafb;
+  background: #FFF9F1;
 }
 .input {
   flex: 1;
-  border: 1rpx solid #e5e7eb;
+  border: 1rpx solid #EADBD0;
   border-radius: 12rpx;
   padding: 12rpx 16rpx;
   font-size: 26rpx;
-  background: #f9fafb;
+  background: #FFF9F1;
 }
 .btn {
   margin-left: 16rpx;
   padding: 14rpx 28rpx;
-  background: #2e7d32;
+  background: #B8303A;
   color: #fff;
   border-radius: 14rpx;
   font-size: 26rpx;
 }
 .equip {
-  border-top: 1rpx solid #f0f0f2;
+  border-top: 1rpx solid #EADBD0;
   padding-top: 20rpx;
 }
 .equip .label {
@@ -54,7 +56,7 @@
 }
 .equip-tip {
   font-size: 24rpx;
-  color: #b45309;
+  color: #98602E;
   margin: 10rpx 0 16rpx;
 }
 .equip-list {
@@ -63,26 +65,27 @@
 }
 .equip-item {
   font-size: 24rpx;
-  color: #6b7280;
-  border: 1rpx solid #e5e7eb;
+  color: #8C6A5C;
+  border: 1rpx solid #EADBD0;
   border-radius: 30rpx;
   padding: 10rpx 22rpx;
   margin: 0 16rpx 16rpx 0;
 }
 .equip-item.checked {
-  color: #2e7d32;
-  background: #e8f5e9;
-  border-color: #2e7d32;
+  color: #B8303A;
+  background: #D9EAD3;
+  border-color: #B8303A;
 }
 .window {
   font-size: 24rpx;
-  color: #9ca3af;
+  color: #B39A8D;
   margin-bottom: 20rpx;
   text-align: center;
 }
 .card {
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: #FFFDF9;
+  border: 2rpx solid #EADBD0;
+  border-radius: 26rpx;
   padding: 28rpx;
   margin-bottom: 20rpx;
 }
@@ -94,37 +97,37 @@
 .name {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
 }
 .minutes {
   font-size: 24rpx;
-  color: #2e7d32;
+  color: #3F7D46;
 }
 .meta {
   font-size: 26rpx;
-  color: #9ca3af;
+  color: #B39A8D;
   margin-top: 10rpx;
 }
 .rule {
   margin-top: 14rpx;
   font-size: 24rpx;
-  color: #b45309;
+  color: #98602E;
 }
 .slots {
   margin-top: 20rpx;
-  border-top: 1rpx solid #f0f0f2;
+  border-top: 1rpx solid #EADBD0;
   padding-top: 16rpx;
 }
 .slots-title {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #8C6A5C;
 }
 .slot {
   display: inline-flex;
   align-items: center;
   font-size: 26rpx;
-  color: #2e7d32;
-  background: #e8f5e9;
+  color: #3F7D46;
+  background: #D9EAD3;
   border-radius: 16rpx;
   padding: 8rpx 16rpx;
   margin: 12rpx 12rpx 0 0;
@@ -134,7 +137,7 @@
 }
 .slot-btn {
   padding: 6rpx 18rpx;
-  background: #2e7d32;
+  background: #B8303A;
   color: #fff;
   border-radius: 12rpx;
   font-size: 24rpx;
@@ -142,12 +145,12 @@
 .state {
   text-align: center;
   font-size: 26rpx;
-  color: #9ca3af;
+  color: #B39A8D;
   padding: 40rpx 0;
 }
 .error {
-  background: #fee2e2;
-  color: #dc2626;
+  background: #FAD9D9;
+  color: #B8303A;
   font-size: 26rpx;
   border-radius: 16rpx;
   padding: 24rpx;
@@ -159,8 +162,9 @@
 .load-more {
   text-align: center;
   font-size: 28rpx;
-  color: #2e7d32;
-  background: #ffffff;
+  color: #B8303A;
+  background: #FFFDF9;
   border-radius: 24rpx;
   padding: 24rpx;
 }
+

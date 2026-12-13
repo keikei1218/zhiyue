@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile, File
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -22,7 +22,8 @@ from app.core.codes import Code
 from app.core.database import DB_READY, get_db
 from app.core.responses import ApiError, ok
 from app.core.time_utils import format_shanghai
-from app.models.booking_status import BOOKING_STATUSES
+from app.models.booking import Booking, BookingCheckin
+from app.models.booking_status import BOOKING_STATUSES, BOOKING_STATUS_CHECKED_IN
 from app.models.user import User
 from app.schemas.booking import (
     BookingCreateRequest,
@@ -39,6 +40,11 @@ from app.services.booking_service import (
     finish_booking,
     get_my_booking,
     list_my_bookings,
+)
+from app.services.storage_service import (
+    StorageError,
+    StorageUnavailable,
+    storage_service,
 )
 
 logger = logging.getLogger("app.booking")
@@ -245,4 +251,116 @@ def _to_detail(booking) -> BookingDetailData:
         approved_at=format_shanghai(booking.approved_at) if booking.approved_at else None,
         approve_comment=booking.approve_comment,
         matched_rules=booking.matched_rules,
+    )
+
+
+# --------------------------------------------------------------------------
+# 阶段八：签到照片（私有存储，签到业务规则不变）
+# --------------------------------------------------------------------------
+
+def _get_own_checked_in_booking(db: Session, *, user: User, booking_id: int) -> Booking:
+    """定位本人已签到的预约（用于签到照片上传 / 读取）。
+
+    - 越权 / 不存在统一 404（不泄露存在性）；
+    - 仅 CHECKED_IN 状态可关联照片（未签到不能补照片，不绕过签到规则）；
+    - 仅预约人本人可操作（管理员查看照片属后续扩展，本阶段不放开）。
+    """
+    booking = (
+        db.query(Booking)
+        .filter(Booking.id == booking_id, Booking.user_id == user.id)
+        .first()
+    )
+    if booking is None:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+    if booking.status != BOOKING_STATUS_CHECKED_IN:
+        raise ApiError(Code.BAD_REQUEST, "仅已签到的预约可上传签到照片", http_status=400)
+    return booking
+
+
+@router.post("/{booking_id}/checkin/photo")
+async def upload_checkin_photo_endpoint(
+    booking_id: int,
+    file: UploadFile = File(..., description="签到照片"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """上传本人已签到预约的照片（阶段八，私有存储）。
+
+    - 仅预约人本人可上传；仅 CHECKED_IN 状态可上传；
+    - 不改变签到状态 / 签到时间，不伪造签到记录；
+    - 照片私有存储，数据库仅保存对象 key。
+    """
+    _require_db()
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可上传签到照片", http_status=403)
+
+    booking = _get_own_checked_in_booking(db, user=user, booking_id=booking_id)
+
+    data = await file.read()
+    try:
+        result = storage_service.upload_image(
+            filename=file.filename or "checkin-photo",
+            content_type=file.content_type,
+            data=data,
+        )
+    except StorageUnavailable as exc:
+        from fastapi.responses import JSONResponse
+        from app.core.responses import fail
+
+        return JSONResponse(
+            status_code=503,
+            content=fail(Code.INTERNAL_ERROR, f"对象存储不可用：{exc}"),
+        )
+    except StorageError as exc:
+        raise ApiError(Code.VALIDATION_ERROR, str(exc), http_status=422)
+
+    # 若此前已有照片，覆盖 key（旧对象删除属可选清理，本阶段不强制）。
+    checkin = db.query(BookingCheckin).filter(BookingCheckin.booking_id == booking.id).first()
+    if checkin is None:
+        # 理论上已签到必然存在 checkin 记录；防御性兜底，不伪造 check_in_at。
+        checkin = BookingCheckin(
+            booking_id=booking.id,
+            qr_token=None,
+            check_in_at=booking.check_in_at,
+        )
+        db.add(checkin)
+    checkin.photo_key = result.object_key
+    db.commit()
+
+    return ok(
+        {
+            "booking_id": booking.id,
+            "photo_key": result.object_key,
+            "url": storage_service.get_access_url(result.object_key),
+        }
+    )
+
+
+@router.get("/{booking_id}/checkin/photo")
+def get_checkin_photo_url_endpoint(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """获取本人已签到预约的签到照片临时访问 URL（私有存储）。
+
+    - 仅预约人本人可读取（越权 / 不存在统一 404）；
+    - 返回短时签名 URL（s3）或本地可访问地址（local）。
+    """
+    _require_db()
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可读取签到照片", http_status=403)
+
+    booking = _get_own_checked_in_booking(db, user=user, booking_id=booking_id)
+
+    checkin = db.query(BookingCheckin).filter(BookingCheckin.booking_id == booking.id).first()
+    if checkin is None or not checkin.photo_key:
+        raise ApiError(Code.NOT_FOUND, "签到照片不存在", http_status=404)
+
+    return ok(
+        {
+            "booking_id": booking.id,
+            "photo_key": checkin.photo_key,
+            "url": storage_service.get_access_url(checkin.photo_key),
+        }
     )

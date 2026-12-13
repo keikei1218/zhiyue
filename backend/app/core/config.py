@@ -1,13 +1,30 @@
 """应用配置：从环境变量 / .env 读取，提供默认值便于无数据库时启动。"""
+import os
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# .env 固定解析到 backend/.env（不依赖进程当前工作目录）。
-# S5-2：NO_SHOW worker 由项目根目录的 BAT / systemd 启动时 CWD 不是 backend，
-# 相对 ".env" 会漏读 DB_READY / DATABASE_URL，导致 worker 连不上真实 MySQL。
-_ENV_FILE = str(Path(__file__).resolve().parents[2] / ".env")
+# 后端目录（backend/），所有环境变量文件都固定在此目录，不依赖进程 CWD。
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+# 环境变量文件选择（第一阶段整改：DEV / TEST / PROD 三层隔离）：
+# 1. 显式 ENV_FILE 环境变量优先（如 ENV_FILE=.env.test）；
+# 2. 否则按 APP_ENV 自动匹配 .env.<env>（development→.env，test→.env.test，
+#    production→.env.prod）；
+# 3. 兜底 .env。
+# 这样 TEST / PROD 拥有独立连接配置，不会继承开发环境配置。
+def _resolve_env_file() -> str:
+    explicit = os.getenv("ENV_FILE")
+    if explicit:
+        return str(_BACKEND_DIR / explicit) if not Path(explicit).is_absolute() else explicit
+    app_env = os.getenv("APP_ENV", "").strip().lower()
+    if app_env in ("test", "production"):
+        return str(_BACKEND_DIR / f".env.{app_env}")
+    return str(_BACKEND_DIR / ".env")
+
+
+_ENV_FILE = _resolve_env_file()
 
 
 class Settings(BaseSettings):
@@ -29,6 +46,26 @@ class Settings(BaseSettings):
     # 数据库是否就绪：默认 False。只有安装 MySQL 8、建库并执行迁移后，
     # 才通过环境变量 DB_READY=true 显式开启真实连接。
     db_ready: bool = False
+
+    # =====================================================================
+    # 环境隔离（第一阶段整改）：DEV / TEST / PROD 三层隔离。
+    # ---------------------------------------------------------------------
+    # app_env 取值约定：
+    #   development  → 本地开发库（默认 zhiyue）
+    #   test         → 独立测试库（zhiyue_test），运行 pytest 必须显式指定
+    #   production   → 云端正式库（未部署前禁止误用）
+    #
+    # 每个环境拥有独立的数据库连接配置（database_url 由对应 .env 文件注入）：
+    #   development → backend/.env
+    #   test        → backend/.env.test
+    #   production  → backend/.env.prod（云端注入，不落盘）
+    #
+    # 以下三个字段用于「环境与数据库名一致性」硬校验，防止误连：
+    #   db_expected_name       当前环境应当连接的库名
+    #   env_db_safety_check    是否启用「环境 ↔ 数据库名」强校验（fail-closed）
+    # =====================================================================
+    db_expected_name: str = ""  # 期望数据库名；留空表示不强制校验库名
+    env_db_safety_check: bool = False  # 环境↔库名强校验开关
 
     jwt_secret: str = "change_me"
     jwt_algorithm: str = "HS256"
@@ -58,6 +95,58 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+    # 合法的 app_env 取值（fail-closed 白名单）。
+    _KNOWN_ENVS = ("development", "test", "production")
+
+    def validate_env(self) -> None:
+        """校验 app_env 取值合法（fail-closed）。
+
+        未知环境值直接抛错，避免通过拼写错误或占位值绕过环境隔离逻辑。
+        """
+        if self.app_env not in self._KNOWN_ENVS:
+            raise RuntimeError(
+                f"非法 APP_ENV={self.app_env!r}。"
+                f"仅允许 {', '.join(self._KNOWN_ENVS)} 之一；"
+                "请通过对应 .env 文件显式配置（.env / .env.test / .env.prod）。"
+            )
+
+    def _db_name_from_url(self) -> str:
+        """从 database_url 解析库名（仅用于安全校验，不暴露凭据）。"""
+        try:
+            from sqlalchemy.engine import make_url
+
+            url = make_url(self.database_url)
+            return (url.database or "").split("?")[0]
+        except Exception:  # noqa: BLE001 - 解析失败交由调用方决定是否 fail-closed
+            return ""
+
+    def validate_env_db_match(self) -> None:
+        """环境 ↔ 数据库名一致性硬校验（fail-closed）。
+
+        触发条件：env_db_safety_check=true 且 db_expected_name 非空。
+        - TEST 环境连接了非 zhiyue_test 库 → 拒绝；
+        - PROD 环境连接了 zhiyue_test / zhiyue（开发库）→ 拒绝；
+        从源头上防止「测试环境误连正式库」和「正式环境误连测试库」。
+
+        注意：仅在 db_ready 为 true（真实连接）时才强制，避免无数据库阶段误伤。
+        """
+        if not self.env_db_safety_check:
+            return
+        if not self.db_ready:
+            return
+        expected = (self.db_expected_name or "").strip()
+        if not expected:
+            return
+
+        actual = self._db_name_from_url()
+        if actual and actual != expected:
+            raise RuntimeError(
+                f"环境 {self.app_env!r} 期望连接数据库 {expected!r}，"
+                f"但当前 database_url 指向 {actual!r}。"
+                "已拒绝启动（fail-closed），请检查对应环境变量文件，"
+                "防止测试环境误连正式库或正式环境误连测试库。"
+            )
 
     def validate_jwt_secret(self) -> None:
         """生产环境安全防线：拒绝使用默认弱密钥。

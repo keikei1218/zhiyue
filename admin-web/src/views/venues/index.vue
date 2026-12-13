@@ -1067,7 +1067,8 @@ async function handleImageUpload(options) {
     const fd = new FormData()
     fd.append('file', options.file)
     const data = await uploadImage(fd)
-    form.image_url = data.url || data.object_key || ''
+    // 数据库统一保存对象 key（object_key），展示时由后端签名生成可访问 URL。
+    form.image_url = data.object_key || data.url || ''
     ElMessage.success('图片上传成功')
   } catch (err) {
     ElMessage.error(err.message || '图片上传失败')

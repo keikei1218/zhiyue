@@ -116,6 +116,10 @@ class BookingCheckin(Base):
     # 扫码得到的二维码标识（用于校验与场地匹配）。
     qr_token: Mapped[str | None] = mapped_column(String(128), nullable=True, comment="二维码标识")
     check_in_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, comment="签到时间")
+    # 签到照片对象 key（私有存储，仅保存 key 不保存二进制；签到后可补传）。
+    photo_key: Mapped[str | None] = mapped_column(
+        String(500), nullable=True, comment="签到照片对象 key（私有存储）"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now(), comment="记录创建时间"
     )

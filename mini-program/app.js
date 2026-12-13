@@ -1,9 +1,10 @@
 // 智约学生端小程序入口（M1-4：登录态恢复）
 App({
   globalData: {
-    // 后端 API 基础地址：本地模拟器统一用 127.0.0.1（避免 localhost 解析到 IPv6 ::1 导致连接失败）
-    // 真机调试时改为局域网 IP，例如：http://192.168.x.x:8000
-    apiBaseUrl: 'http://127.0.0.1:8000',
+    // 后端 API 基础地址：公网联调统一走腾讯云服务器 IP（Nginx /api 反代到 FastAPI）。
+    // 说明：当前无域名与 HTTPS，仅用于开发调试，不宣称正式上线；
+    // 微信开发者工具需开启「不校验合法域名、TLS 版本及 HTTPS 证书」方可访问 HTTP。
+    apiBaseUrl: 'http://129.204.149.242',
     userInfo: null,
   },
   onLaunch() {

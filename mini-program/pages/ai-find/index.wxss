@@ -1,9 +1,10 @@
 .ai-page {
   padding: 24rpx;
-  background: #f5f6f7;
+  background: #FFF9F1;
   min-height: 100vh;
   box-sizing: border-box;
 }
+.ai-mascot{display:flex;justify-content:flex-end;height:120rpx;margin-bottom:6rpx}.ai-mascot image{width:150rpx;height:130rpx}
 
 .ai-intro {
   margin-bottom: 24rpx;
@@ -11,16 +12,16 @@
 .ai-intro-title {
   font-size: 40rpx;
   font-weight: 700;
-  color: #1a1a1a;
+  color: #653D30;
 }
 .ai-intro-sub {
   font-size: 26rpx;
-  color: #6b7280;
+  color: #8C6A5C;
   margin-top: 8rpx;
 }
 
 .ai-input-box {
-  background: #ffffff;
+  background: #FFFDF9;
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -29,7 +30,7 @@
   width: 100%;
   min-height: 140rpx;
   font-size: 30rpx;
-  color: #1a1a1a;
+  color: #653D30;
   line-height: 1.6;
 }
 .ai-actions {
@@ -40,11 +41,11 @@
 }
 .ai-example {
   font-size: 26rpx;
-  color: #2e7d32;
+  color: #B8303A;
 }
 .ai-btn {
-  background: #2e7d32;
-  color: #ffffff;
+  background: #B8303A;
+  color: #FFFDF9;
   font-size: 28rpx;
   font-weight: 600;
   padding: 16rpx 40rpx;
@@ -60,18 +61,18 @@
 }
 .ai-loading {
   font-size: 30rpx;
-  color: #1a1a1a;
+  color: #653D30;
   font-weight: 600;
 }
 .ai-loading-sub {
   font-size: 26rpx;
-  color: #9ca3af;
+  color: #B39A8D;
   margin-top: 12rpx;
 }
 
 .ai-missing,
 .ai-error {
-  background: #fff7e6;
+  background: #FFF2D9;
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -79,31 +80,31 @@
 .ai-missing-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #b45309;
+  color: #98602E;
 }
 .ai-missing-text {
   font-size: 28rpx;
-  color: #92400e;
+  color: #80502F;
   margin-top: 12rpx;
 }
 .ai-missing-tip {
   font-size: 24rpx;
-  color: #b45309;
+  color: #98602E;
   margin-top: 8rpx;
 }
 .ai-error-text {
   font-size: 28rpx;
-  color: #dc2626;
+  color: #B8303A;
 }
 .ai-error-action,
 .ai-empty-action {
   font-size: 26rpx;
-  color: #2e7d32;
+  color: #B8303A;
   margin-top: 12rpx;
 }
 
 .ai-condition {
-  background: #ffffff;
+  background: #FFFDF9;
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -111,7 +112,7 @@
 .ai-condition-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
   margin-bottom: 16rpx;
 }
 .ai-condition-grid {
@@ -120,7 +121,7 @@
   gap: 16rpx;
 }
 .ai-condition-item {
-  background: #f5f6f7;
+  background: #FFF9F1;
   border-radius: 16rpx;
   padding: 16rpx 20rpx;
   min-width: 180rpx;
@@ -128,18 +129,18 @@
 .ai-condition-label {
   display: block;
   font-size: 22rpx;
-  color: #9ca3af;
+  color: #B39A8D;
 }
 .ai-condition-value {
   display: block;
   font-size: 28rpx;
-  color: #1a1a1a;
+  color: #653D30;
   font-weight: 500;
   margin-top: 4rpx;
 }
 .ai-degraded {
   font-size: 22rpx;
-  color: #b45309;
+  color: #98602E;
   margin-top: 12rpx;
 }
 
@@ -149,7 +150,7 @@
 .ai-candidates-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
   margin-bottom: 16rpx;
 }
 
@@ -159,11 +160,11 @@
 }
 .ai-empty-text {
   font-size: 28rpx;
-  color: #9ca3af;
+  color: #B39A8D;
 }
 
 .ai-card {
-  background: #ffffff;
+  background: #FFFDF9;
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 20rpx;
@@ -176,13 +177,13 @@
 .ai-card-name {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #653D30;
   flex: 1;
 }
 .ai-card-tag {
   font-size: 22rpx;
-  color: #2e7d32;
-  background: #e8f5e9;
+  color: #B8303A;
+  background: #D9EAD3;
   padding: 6rpx 16rpx;
   border-radius: 20rpx;
 }
@@ -191,11 +192,11 @@
 }
 .ai-card-loc {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #8C6A5C;
 }
 .ai-card-reason {
   font-size: 26rpx;
-  color: #6b7280;
+  color: #8C6A5C;
   margin-top: 12rpx;
   line-height: 1.5;
 }
@@ -209,18 +210,19 @@
 }
 .ai-card-time {
   font-size: 26rpx;
-  color: #1a1a1a;
+  color: #653D30;
   font-weight: 600;
 }
 .ai-card-approval {
   font-size: 22rpx;
-  color: #b45309;
-  background: #fff7e6;
+  color: #98602E;
+  background: #FFF2D9;
   padding: 4rpx 12rpx;
   border-radius: 12rpx;
 }
 .ai-card-go {
   font-size: 26rpx;
-  color: #2e7d32;
+  color: #B8303A;
   font-weight: 600;
 }
+

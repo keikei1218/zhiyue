@@ -195,6 +195,16 @@ def build(cur, target: date) -> dict:
 
 
 def main() -> None:
+    # 环境保护（fail-closed）：必须在任何数据库连接/写入之前执行。
+    # production 或未显式声明环境时直接拒绝，防止测试数据写入正式库。
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    _sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+    from scripts.seed_guard import require_seed_env  # noqa: E402
+
+    require_seed_env()
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", help="功能场景的目标日期 YYYY-MM-DD（默认明天，处于 72h 窗口内）")
     args = ap.parse_args()

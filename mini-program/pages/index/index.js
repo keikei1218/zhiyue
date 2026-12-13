@@ -1,21 +1,49 @@
-// 智约学生端首页（阶段七重构 + 首页筛选修复）
-// 品牌标识 + 搜索框 + 分类入口 + 真实场地卡片 + 找空间入口。
+// 智约学生端首页 — ZHiyue Doodle Campus 奶油手绘校园风
+// 品牌区 + 双猪欢迎插画 + 搜索 + AI找位横幅 + 分类 + 真实场地卡片
 // 数据来自真实后端 API（getVenues / getVenueCategories），不写死、不编造。
 //
-// 本轮修复：首页分类/搜索不再跳转 tabBar 页面（wx.navigateTo 对 tabBar 页面无效），
-// 而是在本页直接复用找空间页已验证的 getVenues 查询（同参结构：category/keyword），
-// 真正更新「可预约空间」列表；点「找空间」再通过 globalData 把筛选条件带过去。
+// 品牌素材使用 assets/ 目录下的真实 PNG（用户提供），不再使用自创 SVG。
+// 业务逻辑完全保留：分类/搜索仍在本页真实调用 getVenues。
 const { getVenues, getVenueCategories, getHealth } = require('../../api/index')
-const { categoryText, categoryIcon } = require('../../utils/dict')
+const { categoryText } = require('../../utils/dict')
+const { icon } = require('../../utils/icons')
 
-// 首页分类固定包含「全部」+ 受控分类枚举（与后端 VENUE_CATEGORIES 一致，不把中文当后端参数）。
+// 名称缺少面向学生的 display_name 时，不把内部测试编码当场地名展示。
+const INTERNAL_TEST_NAME = /^(?:S\d+T?_|PTEST_|TEST_|AUTO_|E2E_)/i
+
+// —— 品牌素材路径（用户提供真实 PNG）——
+const ASSET = {
+  logo: '/assets/mascot/logo.png',
+  readingDuo: '/assets/mascot/reading_duo.png',
+  aiSearch: '/assets/mascot/ai_search.png',
+}
+
+// 分类图标 PNG 路径映射（保留彩色圆角底的原始素材）
+const CATEGORY_ICON = {
+  STUDY_ROOM: '/assets/category/study.png',
+  GROUP_ROOM: '/assets/category/meeting.png',
+  ACTIVITY_ROOM: '/assets/category/activity.png',
+  CLASSROOM: '/assets/category/classroom.png',
+  OTHER: '/assets/category/other.png',
+}
+
+// 场地卡片图标 PNG 路径映射（按场地类型匹配）
+const VENUE_ICON = {
+  STUDY_ROOM: '/assets/icons/book.png',
+  GROUP_ROOM: '/assets/icons/people.png',
+  ACTIVITY_ROOM: '/assets/category/activity.png',
+  CLASSROOM: '/assets/icons/classroom_furniture.png',
+  OTHER: '/assets/category/other.png',
+}
+
+// 首页分类固定包含「全部」+ 受控分类枚举（与后端 VENUE_CATEGORIES 一致）。
 const HOME_CATEGORY_TEMPLATE = [
-  { code: '', label: '全部', icon: '' },
-  { code: 'STUDY_ROOM', label: '自习空间', icon: '' },
-  { code: 'GROUP_ROOM', label: '小组研讨室', icon: '' },
-  { code: 'ACTIVITY_ROOM', label: '活动空间', icon: '' },
-  { code: 'CLASSROOM', label: '普通教室', icon: '' },
-  { code: 'OTHER', label: '其他场地', icon: '' },
+  { code: '', label: '全部', icon: '', bg: '#FAD9D9' },
+  { code: 'STUDY_ROOM', label: '自习空间', icon: CATEGORY_ICON.STUDY_ROOM, bg: '#E4F0F8' },
+  { code: 'GROUP_ROOM', label: '小组研讨室', icon: CATEGORY_ICON.GROUP_ROOM, bg: '#FAD9D9' },
+  { code: 'ACTIVITY_ROOM', label: '活动空间', icon: CATEGORY_ICON.ACTIVITY_ROOM, bg: '#E4F0F8' },
+  { code: 'CLASSROOM', label: '普通教室', icon: CATEGORY_ICON.CLASSROOM, bg: '#F7E2C2' },
+  { code: 'OTHER', label: '其他场地', icon: CATEGORY_ICON.OTHER, bg: '#FAD9D9' },
 ]
 
 Page({
@@ -29,9 +57,16 @@ Page({
     errorMsg: '',
     loaded: false,
     total: 0,
+    // —— 品牌素材（真实 PNG）——
+    brandLogo: ASSET.logo,
+    heroIllustration: ASSET.readingDuo,
+    aiSearchImg: ASSET.aiSearch,
+    loadingImg: ASSET.logo,
+    // —— 功能图标（保留 SVG data URI，无对应 PNG 素材）——
+    iconBell: icon('bell', '#653D30'),
+    iconSearch: icon('search', '#653D30'),
   },
 
-  // 请求序号：快速连点分类/搜索时，旧请求的响应不得覆盖新请求的结果。
   _requestSeq: 0,
 
   onLoad() {
@@ -41,7 +76,6 @@ Page({
   },
 
   onShow() {
-    // 从找空间/详情返回时刷新，保证数据最新；分类为空则先补齐。
     if (this.data.categories.length === 0) this.fetchCategories()
     this.fetchList(true)
   },
@@ -56,30 +90,31 @@ Page({
       .catch(() => this.setData({ health: null }))
   },
 
-  // 分类入口：真实受控分类列表 + 前置「全部」。
   fetchCategories() {
     return getVenueCategories()
       .then((data) => {
-        const all = [{ code: '', label: '全部', icon: '' }]
+        const bgMap = {
+          STUDY_ROOM: '#E4F0F8',
+          GROUP_ROOM: '#FAD9D9',
+          ACTIVITY_ROOM: '#E4F0F8',
+          CLASSROOM: '#F7E2C2',
+          OTHER: '#FAD9D9',
+        }
+        const all = [{ code: '', label: '全部', icon: '', bg: '#FAD9D9' }]
         const list = (data.items || []).map((c) => ({
           code: c.code,
           label: c.label || categoryText(c.code),
-          icon: categoryIcon(c.code),
+          icon: CATEGORY_ICON[c.code] || '',
+          bg: bgMap[c.code] || '#FAD9D9',
         }))
         this.setData({ categories: all.concat(list) })
       })
       .catch(() => {
-        // 分类加载失败不阻断首页；提供静态兜底（受控枚举）。
-        const fallback = HOME_CATEGORY_TEMPLATE.map((c) => ({
-          ...c,
-          icon: c.code ? categoryIcon(c.code) : '',
-        }))
+        const fallback = HOME_CATEGORY_TEMPLATE.map((c) => ({ ...c }))
         this.setData({ categories: fallback })
       })
   },
 
-  // 可预约空间列表：复用找空间页已验证的 getVenues 查询（category/keyword 同参）。
-  // 初始/清除条件时 category、keyword 均为空 -> 返回全部已发布且公开的场地。
   fetchList(reset) {
     const seq = ++this._requestSeq
     this.setData({ loading: true, errorMsg: '' })
@@ -88,28 +123,33 @@ Page({
       category: this.data.activeCategory,
       keyword: (this.data.keyword || '').trim(),
       page: 1,
-      pageSize: 100, // 首页一次性拉全量（受后端 le=100 上限），由前端按结果渲染
+      pageSize: 100,
     })
       .then((data) => {
-        // 过期响应丢弃，避免快速连点旧请求覆盖新结果。
         if (seq !== this._requestSeq) return
-        const rows = (data.items || []).map((v) => ({
-          id: v.id,
-          name: v.display_name_label || v.display_name,
-          categoryLabel: v.category_label || categoryText(v.category),
-          icon: categoryIcon(v.category),
-          building: v.building,
-          floor: v.floor,
-          roomLabel: v.room_label,
-          location: v.location,
-          capacity: v.capacity,
-          capacityText: v.capacity === null || v.capacity === undefined ? '容量待定' : `可容纳 ${v.capacity} 人`,
-          equipmentLabels: v.equipment_labels || [],
-          imageUrl: v.image_url,
-        }))
+        const rows = (data.items || [])
+          .filter((v) => {
+            const displayName = (v.display_name_label || v.display_name || '').trim()
+            const internalName = (v.name || '').trim()
+            return displayName ? !INTERNAL_TEST_NAME.test(displayName) : !INTERNAL_TEST_NAME.test(internalName)
+          })
+          .map((v) => ({
+            id: v.id,
+            name: (v.display_name_label || v.display_name || '').trim(),
+            categoryLabel: v.category_label || categoryText(v.category),
+            icon: VENUE_ICON[v.category] || CATEGORY_ICON[v.category] || '',
+            building: v.building,
+            floor: v.floor,
+            roomLabel: v.room_label,
+            location: v.location,
+            capacity: v.capacity,
+            capacityText: v.capacity === null || v.capacity === undefined ? '容量待定' : `可容纳 ${v.capacity} 人`,
+            equipmentLabels: v.equipment_labels || [],
+            imageUrl: v.image_url,
+          }))
         this.setData({
           featuredVenues: rows,
-          total: data.total || rows.length,
+          total: rows.length,
           loading: false,
           loaded: true,
         })
@@ -129,18 +169,14 @@ Page({
     this.setData({ keyword: e.detail.value })
   },
 
-  // 重试：重新按当前筛选条件加载。
   onRetry() {
     this.fetchList(true)
   },
 
-  // 搜索：在本页直接按关键词查询（不再跳转 tabBar 页面）。
   onSearch() {
     this.fetchList(true)
   },
 
-  // 分类入口：在本页直接按分类查询（不再跳转 tabBar 页面）。
-  // code 为空串表示「全部」，恢复所有公开场地。
   onCategoryTap(e) {
     const code = e.currentTarget.dataset.code || ''
     if (code === this.data.activeCategory) return
@@ -148,13 +184,11 @@ Page({
     this.fetchList(true)
   },
 
-  // 场地卡片：进入详情。
   onVenueTap(e) {
     const id = e.currentTarget.dataset.id
     wx.navigateTo({ url: `/pages/venue-detail/index?id=${id}` })
   },
 
-  // 找空间入口：切换 tabBar 页，并通过 globalData 一次性传递当前筛选条件。
   goFind() {
     const app = getApp()
     app.globalData.pendingVenueFilter = {
@@ -164,7 +198,6 @@ Page({
     wx.switchTab({ url: '/pages/venues/index' })
   },
 
-  // AI 找位入口。
   goAiFind() {
     if (!wx.getStorageSync('zhiyue_token')) {
       wx.showToast({ title: '请先登录', icon: 'none' })
@@ -174,7 +207,6 @@ Page({
     wx.navigateTo({ url: '/pages/ai-find/index' })
   },
 
-  // 我的信用。
   goCredit() {
     if (!wx.getStorageSync('zhiyue_token')) {
       wx.showToast({ title: '请先登录', icon: 'none' })
@@ -184,7 +216,6 @@ Page({
     wx.navigateTo({ url: '/pages/credit/index' })
   },
 
-  // 我的申诉。
   goAppeals() {
     if (!wx.getStorageSync('zhiyue_token')) {
       wx.showToast({ title: '请先登录', icon: 'none' })
@@ -192,5 +223,10 @@ Page({
       return
     }
     wx.navigateTo({ url: '/pages/appeals/index' })
+  },
+
+  // 通知（占位，后续接消息中心）
+  onBellTap() {
+    wx.showToast({ title: '暂无新消息', icon: 'none' })
   },
 })

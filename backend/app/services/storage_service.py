@@ -47,6 +47,10 @@ class StorageUnavailable(StorageError):
     """存储后端未配置或不可用（如缺少云桶凭据）。"""
 
 
+class StorageNotFound(StorageError):
+    """对象不存在（删除 / 读取不存在的 key 时抛出）。"""
+
+
 @dataclass
 class UploadResult:
     """上传结果。"""
@@ -99,9 +103,29 @@ class LocalStorage:
     def public_url(self, key: str) -> str:
         return f"{settings.storage_base_url}/{key}"
 
+    def delete(self, key: str) -> None:
+        """删除本地对象（不存在视为幂等成功，不抛错）。"""
+        path = self.root / key
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as exc:  # pragma: no cover - 磁盘异常
+            raise StorageError(f"删除对象失败：{exc}") from exc
+
+    def presigned_get_url(self, key: str, expires: int = 3600) -> str:
+        """本地后端无签名能力，直接返回公开 URL（开发联调用）。
+
+        生产 s3 后端会返回真实短时签名 URL；本地模式仅用于开发，
+        签名语义不适用，直接返回可访问地址即可。
+        """
+        return self.public_url(key)
+
 
 class S3Storage:
-    """AWS S3 兼容存储后端（生产用，懒加载 boto3，避免开发环境强制依赖）。"""
+    """AWS S3 兼容存储后端（生产用，懒加载 boto3，避免开发环境强制依赖）。
+
+    腾讯云 COS 提供 S3 兼容接口，通过 endpoint_url 指向
+    ``https://cos.<region>.myqcloud.com`` 即可复用本后端。
+    """
 
     def __init__(self) -> None:
         self._client = None
@@ -140,6 +164,22 @@ class S3Storage:
             return f"{base}/{settings.s3_bucket}/{key}"
         return f"https://{settings.s3_bucket}.s3.amazonaws.com/{key}"
 
+    def delete(self, key: str) -> None:
+        """删除对象（幂等：删除不存在的对象不报错）。"""
+        self.client.delete_object(Bucket=settings.s3_bucket, Key=key)
+
+    def presigned_get_url(self, key: str, expires: int = 3600) -> str:
+        """生成私有桶对象的短时签名访问 URL（GET）。
+
+        用于场地图片 / 签到照片 / 申诉附件等私有对象的受控访问：
+        不把对象长期公开，凭签名 URL 在 expires 秒内有效。
+        """
+        return self.client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": settings.s3_bucket, "Key": key},
+            ExpiresIn=expires,
+        )
+
 
 class StorageService:
     """统一存储服务入口。"""
@@ -173,6 +213,22 @@ class StorageService:
             file_size=len(data),
             uploaded_at=now,
         )
+
+    def delete_object(self, key: str) -> None:
+        """删除对象（幂等）。
+
+        仅删除指定 key 的对象；不存在时静默成功。日志不输出密钥。
+        """
+        self._backend.delete(key)
+        logger.info("storage delete ok: key=%s", key)
+
+    def get_access_url(self, key: str, *, expires: int = 3600) -> str:
+        """生成对象的短时访问 URL（私有桶用签名，本地用公开地址）。
+
+        用于场地图片 / 签到照片等私有对象：后端鉴权通过后，
+        返回短时有效链接，避免对象长期公开暴露。
+        """
+        return self._backend.presigned_get_url(key, expires=expires)
 
 
 # 模块级单例。
