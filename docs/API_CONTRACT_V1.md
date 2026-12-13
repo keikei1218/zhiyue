@@ -1,8 +1,8 @@
 # 智约平台 API 接口契约 V1
 
-> 版本：V1.0（第一阶段）
+> 版本：V1.1（第一阶段 + 对象存储接入）
 > 依据：业务规则卡确认单 V1.1、需求说明书 V1.2、项目总文档 V1.0
-> 状态：契约设计稿（本批仅设计，不实现业务接口）
+> 状态：已实现（含 COS 对象存储与签到照片私有存储）
 > 参与：唐子淇、梁润怡
 
 ---
@@ -14,7 +14,7 @@
 3. [场地列表、详情与空闲时段查询](#3-场地列表详情与空闲时段查询)
 4. [创建预约、查询预约、取消预约](#4-创建预约查询预约取消预约)
 5. [预约审批](#5-预约审批)
-6. [二维码签到与提前结束](#6-二维码签到与提前结束)
+6. [二维码签到、提前结束与签到照片](#6-二维码签到提前结束与签到照片)
 7. [信用分及变动记录](#7-信用分及变动记录)
 8. [爽约处理与申诉](#8-爽约处理与申诉)
 9. [管理端场地、用户与预约管理](#9-管理端场地用户与预约管理)
@@ -511,7 +511,7 @@ POST /api/admin/bookings/{booking_id}/approve
 
 ---
 
-## 6. 二维码签到与提前结束
+## 6. 二维码签到、提前结束与签到照片
 
 ### 6.1 扫码签到
 
@@ -583,6 +583,56 @@ POST /api/bookings/{booking_id}/finish
 ```
 
 > 仅 `CHECKED_IN` 状态可提前结束；按正常完成处理 +5 分，释放剩余时间。
+
+### 6.3 签到照片上传与读取（对象存储，私有）
+
+```
+POST /api/bookings/{booking_id}/checkin/photo
+```
+
+**认证**：学生本人（Bearer Token）。
+
+**说明**：仅预约人本人、且预约处于 `CHECKED_IN` 状态时可上传签到照片。照片经后端白名单校验（jpg/png/gif/webp，≤5MB）后上传至对象存储（COS 私有桶），数据库仅保存对象 key，不保存图片二进制。上传不改变签到状态与签到时间，不伪造签到记录。
+
+**请求**：`multipart/form-data`，字段 `file`（图片文件）。
+
+**响应（成功）**：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "booking_id": 1001,
+    "photo_key": "uploads/20261213/xxxx.jpg",
+    "url": "https://zhiyue-prod-xxx.cos.ap-guangzhou.myqcloud.com/uploads/20261213/xxxx.jpg?q-sign-algorithm=..."
+  }
+}
+```
+
+```
+GET /api/bookings/{booking_id}/checkin/photo
+```
+
+**认证**：学生本人（Bearer Token）。
+
+**说明**：仅预约人本人可读取本人签到照片；越权 / 不存在统一返回 `404`（不泄露存在性）。返回短时签名 URL（`expires=3600`），私有对象凭签名访问。
+
+**响应（成功）**：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "booking_id": 1001,
+    "photo_key": "uploads/20261213/xxxx.jpg",
+    "url": "https://zhiyue-prod-xxx.cos.ap-guangzhou.myqcloud.com/uploads/20261213/xxxx.jpg?q-sign-algorithm=..."
+  }
+}
+```
+
+> 错误码：非学生上传/读取返回 `403`（`FORBIDDEN`）；未签到预约上传返回 `400`；无照片读取返回 `404`。
 
 ---
 
@@ -738,7 +788,7 @@ GET /api/appeals/my/{appeal_id}
 POST /api/uploads
 ```
 
-> **实现状态说明**：本接口为契约预留设计，**第一阶段不实现真实文件存储**。后续阶段接入对象存储（如云存储/OSS）后落地；当前不得用 Mock 文件伪装成已实现。
+> **实现状态说明**：已接入腾讯云 COS 对象存储（S3 兼容），生产环境使用私有桶 + 签名 URL 访问；数据库仅保存对象 key，不保存文件二进制。
 
 **请求**（`multipart/form-data`）：
 
@@ -1269,29 +1319,31 @@ GET /api/admin/audit-logs
 | 10 | `POST /api/bookings/{id}/checkin` | 扫码签到 | 学生本人 |
 | 11 | `POST /api/bookings/{id}/finish` | 提前结束 | 学生本人 |
 | 12 | `POST /api/bookings/{id}/appeal` | 提交申诉 | 学生本人 |
-| 13 | `POST /api/uploads` | 附件上传（后续实现） | 学生本人 |
-| 14 | `GET /api/users/me/credit` | 我的信用分 | 学生本人 |
-| 15 | `GET /api/users/me/credit-records` | 积分流水 | 学生本人 |
-| 16 | `GET /api/admin/bookings/pending` | 待审批列表 | 管理员 |
-| 17 | `POST /api/admin/bookings/{id}/approve` | 审批预约 | 管理员 |
-| 18 | `GET /api/admin/venues` | 场地管理列表 | 管理员 |
-| 19 | `POST /api/admin/venues` | 新增场地 | 学院管理员 |
-| 20 | `PUT /api/admin/venues/{id}` | 编辑场地 | 管理员 |
-| 21 | `PATCH /api/admin/venues/{id}/status` | 停用/启用 | 学院管理员 |
-| 22 | `POST /api/admin/venues/{id}/maintenance` | 维护窗口 | 管理员 |
-| 23 | `GET /api/admin/users` | 用户列表 | 学院管理员 |
-| 24 | `PATCH /api/admin/users/{id}/role` | 调整角色 | 学院管理员 |
-| 25 | `POST /api/admin/users/{id}/suspend` | 停权处理 | 学院管理员 |
-| 26 | `GET /api/admin/bookings` | 管理端预约列表 | 管理员 |
-| 27 | `GET /api/admin/no-shows` | 爽约名单 | 管理员 |
-| 28 | `POST /api/admin/appeals/{id}/review` | 审核申诉 | 管理员 |
-| 29 | `GET /api/admin/stats/utilization` | 利用率统计 | 管理员 |
-| 30 | `GET /api/admin/audit-logs` | 操作日志 | 管理员 |
-| 31 | `GET /api/appeals/my` | 我的申诉列表 | 学生本人 |
-| 32 | `GET /api/appeals/my/{id}` | 我的申诉详情 | 学生本人 |
-| 33 | `GET /api/admin/appeals` | 申诉列表（可按状态筛选） | 管理员 |
-| 34 | `GET /api/admin/appeals/pending` | 待审核申诉列表 | 管理员 |
-| 35 | `GET /api/admin/appeals/{id}` | 申诉详情 | 管理员 |
+| 13 | `POST /api/bookings/{id}/checkin/photo` | 上传签到照片（COS 私有存储） | 学生本人 |
+| 14 | `GET /api/bookings/{id}/checkin/photo` | 读取签到照片（签名 URL） | 学生本人 |
+| 15 | `POST /api/uploads/images` | 图片上传（管理员，COS 存储） | 管理员 |
+| 16 | `GET /api/users/me/credit` | 我的信用分 | 学生本人 |
+| 17 | `GET /api/users/me/credit-records` | 积分流水 | 学生本人 |
+| 18 | `GET /api/admin/bookings/pending` | 待审批列表 | 管理员 |
+| 19 | `POST /api/admin/bookings/{id}/approve` | 审批预约 | 管理员 |
+| 20 | `GET /api/admin/venues` | 场地管理列表 | 管理员 |
+| 21 | `POST /api/admin/venues` | 新增场地 | 学院管理员 |
+| 22 | `PUT /api/admin/venues/{id}` | 编辑场地 | 管理员 |
+| 23 | `PATCH /api/admin/venues/{id}/status` | 停用/启用 | 学院管理员 |
+| 24 | `POST /api/admin/venues/{id}/maintenance` | 维护窗口 | 管理员 |
+| 25 | `GET /api/admin/users` | 用户列表 | 学院管理员 |
+| 26 | `PATCH /api/admin/users/{id}/role` | 调整角色 | 学院管理员 |
+| 27 | `POST /api/admin/users/{id}/suspend` | 停权处理 | 学院管理员 |
+| 28 | `GET /api/admin/bookings` | 管理端预约列表 | 管理员 |
+| 29 | `GET /api/admin/no-shows` | 爽约名单 | 管理员 |
+| 30 | `POST /api/admin/appeals/{id}/review` | 审核申诉 | 管理员 |
+| 31 | `GET /api/admin/stats/utilization` | 利用率统计 | 管理员 |
+| 32 | `GET /api/admin/audit-logs` | 操作日志 | 管理员 |
+| 33 | `GET /api/appeals/my` | 我的申诉列表 | 学生本人 |
+| 34 | `GET /api/appeals/my/{id}` | 我的申诉详情 | 学生本人 |
+| 35 | `GET /api/admin/appeals` | 申诉列表（可按状态筛选） | 管理员 |
+| 36 | `GET /api/admin/appeals/pending` | 待审核申诉列表 | 管理员 |
+| 37 | `GET /api/admin/appeals/{id}` | 申诉详情 | 管理员 |
 
 ---
 

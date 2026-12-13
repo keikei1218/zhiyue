@@ -141,12 +141,18 @@ class S3Storage:
                 raise StorageUnavailable("缺少 boto3 依赖，无法使用 s3 后端") from exc
             if not settings.s3_access_key_id or not settings.s3_secret_access_key:
                 raise StorageUnavailable("对象存储凭据缺失：S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY")
+            # 腾讯云 COS 仅接受 virtual-hosted-style 域名（bucket.cos.region.myqcloud.com），
+            # 不接受 boto3 默认的 path-style（cos.region.myqcloud.com/bucket），否则报
+            # PathStyleDomainForbidden。这里显式指定 addressing_style=virtual。
+            from botocore.config import Config
+
             self._client = boto3.client(
                 "s3",
                 endpoint_url=settings.s3_endpoint_url or None,
                 region_name=settings.s3_region or None,
                 aws_access_key_id=settings.s3_access_key_id,
                 aws_secret_access_key=settings.s3_secret_access_key,
+                config=Config(s3={"addressing_style": "virtual"}),
             )
         return self._client
 

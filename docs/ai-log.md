@@ -127,6 +127,13 @@
 - **采纳情况**：采纳。完成全页面视觉统一、品牌素材归档与去底、小程序 API 地址改局域网 IP 支持真机。
 - **发现的问题**：手机热点 IP 动态变化，真机调试需以 `ipconfig` 里 WLAN 最新 IP 为准（`ce0a718 fix` 注释明确）。
 
+### 16. COS 对象存储生产接入与签到照片闭环（阶段八）
+
+- **任务**：将对象存储接入腾讯云 COS 私有桶，打通场地图片与签到照片「上传 → 私有存储 → 签名 URL → 显示」完整链路。
+- **提示词要点**：依据 `0355e94 feat(miniprogram): display venue photos with fallback`、`8a14035 feat(storage): integrate COS storage and check-in photos` 等提交归纳——要求 AI 实现 S3 兼容的 COS 后端（`STORAGE_BACKEND=s3`）、`addressing_style=virtual`、签到照片 `photo_key` 字段与 `0008` 迁移，以及上传/读取接口的权限隔离；具体提示词原文不可追溯，标「待核实」。
+- **采纳情况**：采纳。完成 COS 私有桶接入（签名 URL 访问）、`0008_checkin_photo` 迁移（`booking_checkins` 新增可空 `photo_key`）、签到照片上传与读取接口（仅预约人本人 + `CHECKED_IN` 状态）。
+- **发现的问题**：腾讯云 COS 仅接受 virtual-hosted-style 域名，boto3 需显式 `Config(s3={"addressing_style": "virtual"})`，否则报 `PathStyleDomainForbidden`；私有桶公开 URL 返回 403，需存对象 key 并每次请求重新签名。
+
 ---
 
 ## 三、关键修复记录汇总

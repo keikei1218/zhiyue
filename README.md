@@ -1,6 +1,6 @@
 # 「智约」校园共享空间预约平台
 
-> 面向校园共享空间的预约与管理平台，覆盖学生端预约、管理端场地运营、扫码签到、爽约处理、信用管理与 AI 找位。当前**代码功能已实现**阶段一至阶段八（后端、学生端小程序、管理后台、AI 找位、信用系统等模块均已完成开发）；**生产环境已验收**的为：后端、MySQL、Nginx 与管理后台已部署至腾讯云 Lighthouse 并跑通；学生端小程序与云端后端的联调仍在进行中，尚未正式上线。
+> 面向校园共享空间的预约与管理平台，覆盖学生端预约、管理端场地运营、扫码签到、爽约处理、信用管理与 AI 找位。当前**代码功能已实现**阶段一至阶段八（后端、学生端小程序、管理后台、AI 找位、信用系统、腾讯云 COS 对象存储等模块均已完成开发）；**生产环境已验收并跑通全链路**的为：后端、MySQL、Nginx、管理后台与对象存储（场地图片、签到照片上传 → COS 私有存储 → 签名 URL 访问）均已部署至腾讯云 Lighthouse 并验证通过；学生端小程序与云端后端的联调仍在进行中，尚未正式上线。
 
 ## 项目仓库
 
@@ -20,8 +20,8 @@
 | 阶段四 | 预约与审批 | ✅ 完成 |
 | 阶段五 | 签到与信用 | ✅ 完成 |
 | 阶段六 | 信用与申诉 | ✅ 完成 |
-| 阶段七 | 学生端产品化 + AI 找位 + 对象存储 | ✅ 完成（本地存储已实现，云对象存储尚未接入） |
-| 阶段八 | 公有云部署 | ✅ 完成（云服务器已上线） |
+| 阶段七 | 学生端产品化 + AI 找位 + 对象存储 | ✅ 完成（本地存储与腾讯云 COS 均已接入） |
+| 阶段八 | 公有云部署 | ✅ 完成（云服务器已上线，COS 生产链路已验收） |
 
 ## 项目成员与分工
 
@@ -62,7 +62,7 @@ flowchart LR
 
     subgraph 数据层
         DB[(MySQL 8.0<br/>zhiyue / zhiyue_test / zhiyue_prod)]
-        OBJ[对象存储<br/>本地 local 已实现<br/>云存储未接入]
+        OBJ[对象存储<br/>腾讯云 COS 私有桶<br/>+ 签名 URL 访问]
     end
 
     subgraph 外部服务
@@ -83,8 +83,8 @@ flowchart LR
 | 学生端 | 微信原生小程序 | `mini-program/`，登录/首页/找空间/详情/空档/预约/我的/信用/申诉/AI 找位 |
 | 管理端 | Vue 3 + Vite 5 + Element Plus + Pinia + Vue Router + Axios | `admin-web/`，登录、场地、预约审批、爽约、申诉、用户、统计、日志 |
 | 后端 | Python + FastAPI + Pydantic v2 + SQLAlchemy 2.0 + Alembic | `backend/`，统一响应信封 `{code, message, data}` |
-| 数据库 | MySQL 8.0（开发 `zhiyue` / 测试 `zhiyue_test` / 生产 `zhiyue_prod`，utf8mb4） | 表结构由 Alembic 管理，迁移链 `0001 → 0007` |
-| 对象存储 | 本地存储 `local`（云对象存储 S3/COS 尚未接入） | `STORAGE_BACKEND` 可配置，当前仅 `local` 生效 |
+| 数据库 | MySQL 8.0（开发 `zhiyue` / 测试 `zhiyue_test` / 生产 `zhiyue_prod`，utf8mb4） | 表结构由 Alembic 管理，迁移链 `0001 → 0008` |
+| 对象存储 | 腾讯云 COS（S3 兼容接口，`STORAGE_BACKEND=s3`），开发可用本地 `local` | 私有桶 + 短时签名 URL；数据库仅存对象 key |
 | 测试 | pytest + httpx + 真实 MySQL | 30 个测试文件；不使用 SQLite 替代 |
 | 部署 | 腾讯云 Lighthouse（Ubuntu 22.04）+ systemd + Nginx | 阶段八已上线 |
 
@@ -100,7 +100,7 @@ zhiyue/
 │   │   ├── schemas/             # Pydantic 请求/响应模型
 │   │   ├── services/            # 业务逻辑（预约、信用、签到、AI 找位等）
 │   │   └── tasks/               # 后台任务（爽约结算 Worker）
-│   ├── alembic/versions/        # 0001 ~ 0007 共 7 个迁移
+│   ├── alembic/versions/        # 0001 ~ 0008 共 8 个迁移
 │   ├── scripts/                 # init_db.sql、seed_dev.py、seed_phase7_demo.py、seed_guard.py 等
 │   ├── tests/                   # 30 个测试文件
 │   ├── .env.example             # 开发环境变量模板
@@ -195,7 +195,7 @@ flowchart LR
 | `JWT_ALGORITHM` | 否 | `HS256` | JWT 算法 |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | 否 | `60` | Token 有效期（分钟） |
 | `CORS_ORIGINS` | 否 | `http://localhost:5173` | 允许的跨域来源 |
-| `STORAGE_BACKEND` | 否 | `local` | 对象存储：local / s3 |
+| `STORAGE_BACKEND` | 否 | `local` / `s3` | 对象存储后端（生产用 `s3` 走腾讯云 COS） |
 | `STORAGE_LOCAL_DIR` | 否 | `./storage` | 本地存储目录 |
 | `STORAGE_BASE_URL` | 否 | `/storage` | 存储访问前缀 |
 | `AI_PROVIDER` | 否 | 空 | AI 服务商（不配置走降级） |
@@ -217,7 +217,7 @@ cd backend && .venv/Scripts/python.exe -m pytest -q
 cd admin-web && npm run build
 ```
 
-验收结论：阶段七已通过（学生端深度整改 PASS，AI 找位真实模型跑通，对象存储为本地模式）；阶段八已完成云部署。详见 `docs/PHASE7_FINAL_ACCEPTANCE_REPORT.md` 与 `docs/audit/`。
+验收结论：阶段七已通过（学生端深度整改 PASS，AI 找位真实模型跑通，对象存储支持本地与腾讯云 COS 双后端）；阶段八已完成云部署，COS 生产链路（场地图片、签到照片上传 → 私有存储 → 签名 URL 访问）已验收跑通。详见 `docs/PHASE7_FINAL_ACCEPTANCE_REPORT.md` 与 `docs/audit/`。
 
 ## 业务规则摘要
 
