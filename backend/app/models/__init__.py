@@ -18,6 +18,7 @@ from app.models.no_show import NoShowSettlement
 from app.models.appeal import Appeal, AppealAttachment
 from app.models.audit_log import AuditLog
 from app.models.venue_qr_credential import VenueQrCredential
+from app.models.venue_numeric_code import VenueNumericCode
 
 __all__ = [
     "Base",
@@ -37,4 +38,5 @@ __all__ = [
     "AppealAttachment",
     "AuditLog",
     "VenueQrCredential",
+    "VenueNumericCode",
 ]

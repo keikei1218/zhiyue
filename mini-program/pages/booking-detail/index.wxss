@@ -107,6 +107,7 @@
   font-size: 30rpx;
   border-radius: 20rpx;
   line-height: 2.6;
+  white-space: nowrap;
 }
 .btn::after {
   border: none;
@@ -124,7 +125,7 @@
   color: #FFFDF9;
   background: #B8303A;
 }
-.btn-testcode {
+.btn-numeric {
   color: #B8303A;
   background: #FFFDF9;
   border: 1rpx solid #B8303A;
@@ -137,21 +138,21 @@
   opacity: 0.5;
 }
 
-/* S5-1 开发测试码输入区 */
-.testcode-card {
+/* 数字码签到输入区 */
+.numeric-card {
   margin-top: 8rpx;
 }
-.testcode-tip {
+.numeric-tip {
   font-size: 24rpx;
   color: #B39A8D;
   margin-bottom: 16rpx;
 }
-.testcode-row {
+.numeric-row {
   display: flex;
   gap: 16rpx;
   align-items: center;
 }
-.testcode-input {
+.numeric-input {
   flex: 1;
   height: 72rpx;
   padding: 0 20rpx;
@@ -160,7 +161,7 @@
   border-radius: 12rpx;
   background: #FFF9F1;
 }
-.btn-testcode-submit {
+.btn-numeric-submit {
   width: 140rpx;
   height: 72rpx;
   line-height: 72rpx;
@@ -170,10 +171,10 @@
   background: #B8303A;
   border-radius: 16rpx;
 }
-.btn-testcode-submit::after {
+.btn-numeric-submit::after {
   border: none;
 }
-.btn-testcode-submit[disabled] {
+.btn-numeric-submit[disabled] {
   opacity: 0.5;
 }
 

@@ -30,6 +30,7 @@ from app.core.codes import BUSINESS_CODES, Code
 from app.core.config import settings
 from app.core.responses import ApiError
 from app.services.qr_credential import validate_credential
+from app.services.numeric_code import find_valid_numeric_code
 from app.core.special_rules import (
     ACTIVITY_TYPES,
     EQUIPMENT_TYPES,
@@ -53,6 +54,7 @@ from app.models.booking_status import (
 )
 from app.models.credit import CreditAccount, CreditRecord
 from app.models.venue_qr_credential import VenueQrCredential
+from app.models.venue_numeric_code import VenueNumericCode
 from app.models.user import User
 from app.models.venue import Venue, VenueHours, VenueMaintenance
 from app.models.venue_special_rule import VenueSpecialRule
@@ -1114,28 +1116,82 @@ def _get_valid_credential(
     return cred
 
 
-def checkin_booking(
+def _complete_checkin(
+    db: Session,
+    *,
+    user: User,
+    booking: Booking,
+    now: datetime,
+    credential_value: str,
+    method: str,
+) -> dict:
+    """签到状态转换统一核心（二维码与数字码共用）。
+
+    前置：调用方已持有 Venue -> User -> Booking 锁，且已通过：
+    - 预约归属当前用户；
+    - 状态为 PENDING_CHECKIN；
+    - 请求 venue_id 与预约 venue_id 一致；
+    - 凭证 / 数字码有效且绑定场地；
+    - 时间窗口校验。
+
+    本函数只负责**最终状态转换**，保证二维码与数字码两种入口落到
+    同一套逻辑，杜绝两套签到规则漂移：
+
+    - 状态 PENDING_CHECKIN -> CHECKED_IN；
+    - 写服务端时间 check_in_at；
+    - 写 BookingCheckin（记录凭证值，用于审计追溯）；
+    - 写审计日志；
+    - 同一事务提交。
+
+    method 取值约定：``qr``（二维码） / ``numeric``（数字码），
+    仅用于审计 detail 与日志，不参与业务判定。
+    """
+    method_label = "扫码" if method == "qr" else "数字码"
+
+    booking.status = BOOKING_STATUS_CHECKED_IN
+    booking.check_in_at = now
+
+    db.add(
+        BookingCheckin(
+            booking_id=booking.id,
+            qr_token=credential_value,
+            check_in_at=now,
+        )
+    )
+
+    _write_audit(
+        db,
+        operator_id=user.id,
+        action=AUDIT_ACTION_CHECKIN,
+        booking_id=booking.id,
+        detail=f"{method_label}签到预约 {booking.booking_no}（场地 {booking.venue_id}）",
+    )
+
+    db.commit()
+    logger.info(
+        "booking checked in: id=%s no=%s user=%s method=%s check_in_at=%s",
+        booking.id, booking.booking_no, user.id, method, now,
+    )
+    return {
+        "id": booking.id,
+        "status": booking.status,
+        "check_in_at": format_shanghai(booking.check_in_at),
+    }
+
+
+def _checkin_precheck(
     db: Session,
     *,
     user: User,
     booking_id: int,
     venue_id: int,
-    qr_token: str,
-) -> dict:
-    """本人扫码签到（S5-1）。
-
-    校验顺序（与契约 §6.1、需求 V1.2 §4.1.3 一致）：
-    1. 预约属于当前用户（越权 / 不存在统一 404）；
-    2. 凭证有效且绑定场地（无效 / 场地不匹配统一 30013）；
-    3. 预约状态必须为 PENDING_CHECKIN（其他状态 30011）；
-    4. 请求 venue_id 与预约 venue_id 一致（30013）；
-    5. 当前时间在签到窗口内（早于开始前 10 分钟 30014 / 晚于开始后 20 分钟 30015）；
-    6. 通过后在同一事务内：状态转 CHECKED_IN + 写 check_in_at + 写 BookingCheckin + 审计。
-
-    时间一律由 ``now_shanghai()`` 生成，不信任客户端；禁止客户端提交
-    user_id / check_in_at / status（Schema 已 extra=forbid）。
+) -> tuple[Booking, datetime]:
+    """签到前置校验（二维码与数字码共用）：锁序 + 归属 + 状态 + 场地 + 时间窗口。
 
     锁序：Venue -> User -> Booking（与 S4-3/S4-5/S4-6 一致，无锁序反转）。
+
+    返回 ``(booking, now)``，此时已持有预约行锁，后续凭证校验与状态转换
+    均在同一事务内完成，保证并发下同一预约仅发生一次有效状态转换。
     """
     now = now_shanghai()
 
@@ -1148,72 +1204,113 @@ def checkin_booking(
     if probe is None or probe.user_id != user.id:
         raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
 
+    _lock_venue(db, probe.venue_id)
+    _lock_user_row(db, user.id)
+    booking = _lock_booking(db, booking_id)
+    if booking is None:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    # 锁内重新校验所有者（当前读）。
+    if booking.user_id != user.id:
+        raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
+
+    # 状态机：仅 PENDING_CHECKIN 可签到（二维码 / 数字码同一口径）。
+    if booking.status != BOOKING_STATUS_PENDING_CHECKIN:
+        raise _biz("STATE_INVALID", "当前预约状态不允许签到")
+
+    # 请求 venue_id 与预约 venue_id 一致（防伪造 venue_id）。
+    if venue_id != booking.venue_id:
+        raise _biz("QR_VENUE_MISMATCH", "二维码/数字码场地与预约不匹配")
+
+    # 时间窗口（含两端边界，服务端北京时间）。
+    early_boundary = booking.start_at - timedelta(minutes=CHECKIN_EARLY_MINUTES)
+    late_boundary = booking.start_at + timedelta(minutes=CHECKIN_LATE_MINUTES)
+    if now < early_boundary:
+        raise _biz("CHECKIN_TOO_EARLY", "预约开始前 10 分钟才可签到")
+    if now > late_boundary:
+        raise _biz("CHECKIN_TOO_LATE", "预约开始后 20 分钟签到已截止")
+
+    return booking, now
+
+
+def checkin_booking(
+    db: Session,
+    *,
+    user: User,
+    booking_id: int,
+    venue_id: int,
+    qr_token: str,
+) -> dict:
+    """本人扫码签到（S5-1，二维码主入口）。
+
+    校验顺序（与契约 §6.1、需求 V1.2 §4.1.3 一致）：
+    1. 预约属于当前用户（越权 / 不存在统一 404）；
+    2. 凭证有效且绑定场地（无效 / 场地不匹配统一 30013）；
+    3. 预约状态必须为 PENDING_CHECKIN（其他状态 30011）；
+    4. 请求 venue_id 与预约 venue_id 一致（30013）；
+    5. 当前时间在签到窗口内（早于开始前 10 分钟 30014 / 晚于开始后 20 分钟 30015）；
+    6. 通过后由统一核心 ``_complete_checkin`` 完成状态转换。
+
+    时间一律由 ``now_shanghai()`` 生成，不信任客户端；禁止客户端提交
+    user_id / check_in_at / status（Schema 已 extra=forbid）。
+    """
     try:
-        # 锁序：Venue -> User -> Booking。
-        _lock_venue(db, probe.venue_id)
-        _lock_user_row(db, user.id)
-        booking = _lock_booking(db, booking_id)
-        if booking is None:
-            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
-
-        # 锁内重新校验所有者（当前读）。
-        if booking.user_id != user.id:
-            raise ApiError(Code.NOT_FOUND, "预约不存在", http_status=404)
-
-        # 状态机：仅 PENDING_CHECKIN 可签到。
-        if booking.status != BOOKING_STATUS_PENDING_CHECKIN:
-            raise _biz("STATE_INVALID", "当前预约状态不允许签到")
-
-        # 请求 venue_id 与预约 venue_id 一致（防伪造 venue_id）。
-        if venue_id != booking.venue_id:
-            raise _biz("QR_VENUE_MISMATCH", "二维码场地与预约不匹配")
-
-        # 凭证校验（绑定场地 + 有效 + 未过期）。
+        booking, now = _checkin_precheck(
+            db, user=user, booking_id=booking_id, venue_id=venue_id
+        )
+        # 二维码凭证校验（绑定场地 + 有效 + 未过期）。
         _get_valid_credential(db, token=qr_token, venue_id=booking.venue_id)
-
-        # 时间窗口（含两端边界，服务端北京时间）。
-        early_boundary = booking.start_at - timedelta(minutes=CHECKIN_EARLY_MINUTES)
-        late_boundary = booking.start_at + timedelta(minutes=CHECKIN_LATE_MINUTES)
-        if now < early_boundary:
-            raise _biz("CHECKIN_TOO_EARLY", "预约开始前 10 分钟才可签到")
-        if now > late_boundary:
-            raise _biz("CHECKIN_TOO_LATE", "预约开始后 20 分钟签到已截止")
-
-        # 状态转换 + 签到时间 + 签到记录 + 审计（同一事务）。
-        booking.status = BOOKING_STATUS_CHECKED_IN
-        booking.check_in_at = now
-
-        db.add(
-            BookingCheckin(
-                booking_id=booking.id,
-                qr_token=qr_token,
-                check_in_at=now,
-            )
+        return _complete_checkin(
+            db, user=user, booking=booking, now=now,
+            credential_value=qr_token, method="qr",
         )
-
-        _write_audit(
-            db,
-            operator_id=user.id,
-            action=AUDIT_ACTION_CHECKIN,
-            booking_id=booking.id,
-            detail=f"签到预约 {booking.booking_no}（场地 {booking.venue_id}）",
-        )
-
-        db.commit()
-        logger.info(
-            "booking checked in: id=%s no=%s user=%s check_in_at=%s",
-            booking.id, booking.booking_no, user.id, now,
-        )
-        return {
-            "id": booking.id,
-            "status": booking.status,
-            "check_in_at": format_shanghai(booking.check_in_at),
-        }
-
     except ApiError:
         db.rollback()
         raise
     except OperationalError:
         db.rollback()
         logger.exception("booking checkin operational error")
+        raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None
+
+
+def checkin_booking_by_numeric_code(
+    db: Session,
+    *,
+    user: User,
+    booking_id: int,
+    venue_id: int,
+    code: str,
+) -> dict:
+    """本人数字码签到（签到双通道：数字码备用入口）。
+
+    与二维码签到复用同一套前置校验（``_checkin_precheck``）与状态转换
+    （``_complete_checkin``），仅凭证判定不同——改为数字码校验：
+
+    - 数字码存在、有效、未过期、绑定本场地、未使用、未超错误次数；
+    - 校验失败累加 ``failed_attempts``（错误次数限制）；
+    - 校验通过标记 ``used_at``（一次性，不可重复签到）。
+
+    任一拒绝统一 30013；时间窗口 / 状态机与二维码完全一致。
+    """
+    try:
+        booking, now = _checkin_precheck(
+            db, user=user, booking_id=booking_id, venue_id=venue_id
+        )
+        # 数字码校验（fail-closed，任一不满足抛 30013）。
+        numeric_code = find_valid_numeric_code(
+            db, code=code, venue_id=booking.venue_id, now=now
+        )
+        # 标记一次性消费（同一事务内与状态转换一起提交）。
+        numeric_code.used_at = now
+        numeric_code.failed_attempts = 0  # 成功后清零，防止残留错误计数误导。
+        return _complete_checkin(
+            db, user=user, booking=booking, now=now,
+            credential_value=code, method="numeric",
+        )
+    except ApiError:
+        db.rollback()
+        raise
+    except OperationalError:
+        db.rollback()
+        logger.exception("booking numeric checkin operational error")
         raise ApiError(Code.INTERNAL_ERROR, "服务繁忙，请稍后重试", http_status=500) from None

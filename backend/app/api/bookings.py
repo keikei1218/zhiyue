@@ -32,10 +32,12 @@ from app.schemas.booking import (
     BookingListItem,
     CheckinData,
     CheckinRequest,
+    NumericCheckinRequest,
 )
 from app.services.booking_service import (
     cancel_booking,
     checkin_booking,
+    checkin_booking_by_numeric_code,
     create_booking,
     finish_booking,
     get_my_booking,
@@ -205,6 +207,44 @@ def checkin_booking_endpoint(
         booking_id=booking_id,
         venue_id=payload.venue_id,
         qr_token=payload.qr_token,
+    )
+    return ok(CheckinData(**data).model_dump())
+
+
+@router.post("/{booking_id}/checkin/numeric")
+def checkin_numeric_booking_endpoint(
+    booking_id: int,
+    payload: NumericCheckinRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """数字码签到本人预约（签到双通道：数字码备用入口）。
+
+    - 身份一律取自 Token，不接受客户端传入 user_id / check_in_at / status；
+    - 仅纯学生可签到（管理员账号不具备学生预约资格，返回 403）；
+    - 与二维码签到复用同一套前置校验与状态转换（``_checkin_precheck`` +
+      ``_complete_checkin``），仅凭证判定改为数字码；
+    - 数字码校验失败统一 30013，并累加错误次数（错误次数限制）；
+    - 校验通过标记一次性消费（``used_at``），不可重复签到；
+    - 越权 / 不存在统一 404。
+    """
+    _require_db()
+
+    if not scopes.is_student(user):
+        raise ApiError(Code.FORBIDDEN, "仅学生可签到", http_status=403)
+
+    code = (payload.code or "").strip()
+    if not code:
+        raise ApiError(Code.VALIDATION_ERROR, "数字码不能为空", http_status=422)
+
+    # 数字码校验失败时，错误次数累加已在服务层 find_valid_numeric_code 内
+    # 以独立短事务完成（不依赖本事务），此处无需额外处理。
+    data = checkin_booking_by_numeric_code(
+        db,
+        user=user,
+        booking_id=booking_id,
+        venue_id=payload.venue_id,
+        code=code,
     )
     return ok(CheckinData(**data).model_dump())
 

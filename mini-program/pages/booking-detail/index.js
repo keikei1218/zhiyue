@@ -2,8 +2,8 @@
 // 复用 utils/request.js 与 api/index.js；身份由后端从 Token 解析，前端不传 user_id。
 // 只展示后端真实返回的字段，不伪造审批人 / 意见 / 信用分等信息；
 // S4-5 新增：按状态展示「取消预约 / 提前结束」入口，二次确认 + 防重复提交；
-// S5-1 新增：仅 PENDING_CHECKIN 展示「扫码签到」入口，wx.scanCode + 开发测试码输入。
-const { getMyBookingDetail, cancelBooking, finishBooking, checkinBooking } = require('../../api/index')
+// S5-1 新增：仅 PENDING_CHECKIN 展示「扫码签到（主）/ 数字签到（备）」双通道入口。
+const { getMyBookingDetail, cancelBooking, finishBooking, checkinBooking, checkinByNumericCode } = require('../../api/index')
 const { handleUnauthorized } = require('../../utils/request')
 
 const STATUS_TEXT = {
@@ -55,8 +55,8 @@ Page({
     errorMsg: '',
     booking: null,
     submitting: false,
-    showTestCodeInput: false, // 开发测试码输入框显隐
-    testCode: '',             // 开发测试码内容
+    showNumericInput: false, // 数字码输入框显隐
+    numericCode: '',         // 数字码内容
   },
 
   onLoad(options) {
@@ -206,16 +206,16 @@ Page({
       })
   },
 
-  // ===== S5-1 签到 =====
+  // ===== S5-1 签到（双通道：扫码为主，数字码为备） =====
 
-  // 扫码签到入口：优先 wx.scanCode 读取真实二维码。
+  // 扫码签到入口（主）：wx.scanCode 优先调起真机摄像头扫真实二维码。
   onCheckinTap() {
     if (this.data.submitting) return
     const booking = this.data.booking
     if (!booking || !booking.canCheckin) return
 
     wx.scanCode({
-      onlyFromCamera: false,
+      onlyFromCamera: true,          // 优先真机摄像头，不跳相册选图
       scanType: ['qrCode'],
       success: (res) => {
         // 二维码内容约定为纯 token 或 JSON {token: "..."}。
@@ -224,16 +224,30 @@ Page({
           wx.showToast({ title: '二维码无效，请重试', icon: 'none' })
           return
         }
-        this.doCheckin(token)
+        this.doQrCheckin(token)
       },
       fail: (err) => {
-        // 用户取消扫码：不弹错误，仅提示可改用测试码。
-        if (err && (err.errMsg || '').indexOf('cancel') >= 0) {
-          wx.showToast({ title: '已取消扫码', icon: 'none' })
+        const errMsg = (err && err.errMsg) || ''
+        if (errMsg.indexOf('cancel') >= 0) {
+          // 用户主动取消扫码：轻提示，允许改用数字签到。
+          wx.showToast({ title: '已取消扫码，可改用数字签到', icon: 'none' })
           return
         }
-        // 模拟器可能无摄像头：提示可输入测试码。
-        wx.showToast({ title: '扫码失败，可改用测试码', icon: 'none' })
+        if (errMsg.indexOf('auth') >= 0 || errMsg.indexOf('permission') >= 0) {
+          // 摄像头权限被拒。
+          wx.showModal({
+            title: '无法使用摄像头',
+            content: '摄像头权限被拒绝，可改用数字签到完成本次签到。',
+            confirmText: '数字签到',
+            cancelText: '取消',
+            success: (res) => {
+              if (res.confirm) this.onToggleNumeric()
+            },
+          })
+          return
+        }
+        // 其他扫码失败（如设备无摄像头）。
+        wx.showToast({ title: '扫码失败，可改用数字签到', icon: 'none' })
       },
     })
   },
@@ -255,35 +269,56 @@ Page({
     return s
   },
 
-  // 显示/隐藏开发测试码输入框。
-  onToggleTestCode() {
-    this.setData({ showTestCodeInput: !this.data.showTestCodeInput, testCode: '' })
+  // 显示/隐藏数字码输入框（备用签到方式）。
+  onToggleNumeric() {
+    this.setData({ showNumericInput: !this.data.showNumericInput, numericCode: '' })
   },
 
-  onTestCodeInput(e) {
-    this.setData({ testCode: e.detail.value })
+  onNumericCodeInput(e) {
+    this.setData({ numericCode: e.detail.value })
   },
 
-  // 提交测试码签到。
-  onTestCodeSubmit() {
+  // 提交数字签到（真实调用后端数字签到接口，不在前端判断正确性）。
+  onNumericCodeSubmit() {
     if (this.data.submitting) return
-    const token = (this.data.testCode || '').trim()
-    if (!token) {
-      wx.showToast({ title: '请输入测试码', icon: 'none' })
+    const booking = this.data.booking
+    const code = (this.data.numericCode || '').trim()
+    if (!code) {
+      wx.showToast({ title: '请输入数字码', icon: 'none' })
       return
     }
-    this.doCheckin(token)
+    this.doNumericCheckin(code)
   },
 
-  // 统一签到请求：两种入口（扫码 / 测试码）走同一 checkin API。
-  doCheckin(token) {
+  // 二维码签到：复用统一 checkin API。
+  doQrCheckin(token) {
     const booking = this.data.booking
     this.setData({ submitting: true })
     checkinBooking(this.data.id, { venue_id: booking.venue_id, qr_token: token })
       .then((data) => {
         wx.showToast({ title: '签到成功', icon: 'success' })
-        this.setData({ submitting: false, showTestCodeInput: false, testCode: '' })
-        // 刷新详情（状态已变为 CHECKED_IN，展示签到时间）。
+        this.setData({ submitting: false, showNumericInput: false, numericCode: '' })
+        this.fetchDetail()
+      })
+      .catch((err) => {
+        this.setData({ submitting: false })
+        if (err && err.httpStatus === 401) {
+          handleUnauthorized()
+          return
+        }
+        const msg = (err && err.message) || '签到失败'
+        wx.showToast({ title: msg, icon: 'none' })
+      })
+  },
+
+  // 数字签到：真实调用后端数字签到接口（与二维码复用同一套后端签到服务）。
+  doNumericCheckin(code) {
+    const booking = this.data.booking
+    this.setData({ submitting: true })
+    checkinByNumericCode(this.data.id, { venue_id: booking.venue_id, code })
+      .then((data) => {
+        wx.showToast({ title: '签到成功', icon: 'success' })
+        this.setData({ submitting: false, showNumericInput: false, numericCode: '' })
         this.fetchDetail()
       })
       .catch((err) => {

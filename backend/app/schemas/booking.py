@@ -303,6 +303,20 @@ class CheckinRequest(BaseModel):
     qr_token: str = Field(min_length=1, max_length=128, description="扫码得到的场地标识（或开发测试码）")
 
 
+class NumericCheckinRequest(BaseModel):
+    """数字码签到请求（签到双通道：数字码备用入口）。
+
+    - venue_id：预约对应的场地 ID；
+    - code：数字码（仅数字，服务端校验场地归属 / 有效期 / 错误次数 / 重复使用）；
+    - extra=forbid：禁止客户端提交 user_id / check_in_at / status 等服务端字段。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    venue_id: int = Field(ge=1, description="预约对应的场地 ID")
+    code: str = Field(min_length=1, max_length=32, description="数字码（仅数字）")
+
+
 class CheckinData(BaseModel):
     """签到成功响应数据（S5-1）。
 

@@ -90,6 +90,11 @@ const finishBooking = (bookingId) => post(`/api/bookings/${bookingId}/finish`)
 // 返回 { id, status, check_in_at }；签到时间由后端确定。
 const checkinBooking = (bookingId, data) => post(`/api/bookings/${bookingId}/checkin`, data)
 
+// 数字码签到本人预约（签到双通道：数字码备用入口）：仅 PENDING_CHECKIN 可签到。
+// data: { venue_id, code }；身份由后端从 Token 解析，前端不传 user_id。
+// 返回 { id, status, check_in_at }；数字码由后端校验（场地/有效期/错误次数/重复使用）。
+const checkinByNumericCode = (bookingId, data) => post(`/api/bookings/${bookingId}/checkin/numeric`, data)
+
 // S6-4 我的信用概览：{ credit_score, suspended, suspended_until, no_show_count }
 const getCreditSummary = () => get('/api/users/me/credit')
 
@@ -137,6 +142,7 @@ module.exports = {
   cancelBooking,
   finishBooking,
   checkinBooking,
+  checkinByNumericCode,
   getCreditSummary,
   getCreditRecords,
   submitAppeal,

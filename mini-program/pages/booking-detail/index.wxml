@@ -92,10 +92,10 @@
       >扫码签到</button>
       <button
         wx:if="{{booking.canCheckin}}"
-        class="btn btn-testcode"
+        class="btn btn-numeric"
         disabled="{{submitting}}"
-        bindtap="onToggleTestCode"
-      >测试码</button>
+        bindtap="onToggleNumeric"
+      >数字签到</button>
       <button
         wx:if="{{booking.canCancel}}"
         class="btn btn-cancel"
@@ -116,21 +116,22 @@
       >申诉</button>
     </view>
 
-    <!-- S5-1 开发测试码输入区（仅 PENDING_CHECKIN 时通过「测试码」按钮展开） -->
-    <view wx:if="{{showTestCodeInput}}" class="card testcode-card">
-      <view class="section-title">开发测试码签到</view>
-      <view class="testcode-tip">模拟器无摄像头时，可输入后端生成的开发测试码（仅开发/测试环境有效）。</view>
-      <view class="testcode-row">
+    <!-- 数字签到输入区（备用签到方式：仅 PENDING_CHECKIN 时通过「数字签到」按钮展开） -->
+    <view wx:if="{{showNumericInput}}" class="card numeric-card">
+      <view class="section-title">数字签到</view>
+      <view class="numeric-tip">扫码无法使用时，可输入场地数字码完成签到（数字码由场地管理员提供）。</view>
+      <view class="numeric-row">
         <input
-          class="testcode-input"
-          placeholder="请输入测试码"
-          value="{{testCode}}"
-          bindinput="onTestCodeInput"
+          class="numeric-input"
+          type="number"
+          placeholder="请输入数字码"
+          value="{{numericCode}}"
+          bindinput="onNumericCodeInput"
         />
         <button
-          class="btn-testcode-submit"
+          class="btn-numeric-submit"
           disabled="{{submitting}}"
-          bindtap="onTestCodeSubmit"
+          bindtap="onNumericCodeSubmit"
         >签到</button>
       </view>
     </view>
